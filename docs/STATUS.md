@@ -1,6 +1,8 @@
 # Revolis.AI — STAV NA JEDNEJ STRÁNKE
 
-> **2026-11-23 Main Green Gate:** draft PR #964. Code Contract Guard na `f100d7e3` je success. Nightly Chromium install na pinutom runneri je UNVERIFIED (dispatch HTTP 403). Merge/deploy/PROD nerobené. Tabuľka % sa NEMENÍ.
+> **2026-11-30 blog Q3:** článok `/blog/ceny-nehnutelnosti-3-stvrtrok-2026-male-byty` + sitemap `lastmod`. Draft PR. Merge/deploy/PROD nerobené. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-30**.
+
+> **2026-11-23 Main Green Gate:** zmergované do `main` ako #964 (`8d61d2f9`). Code Contract Guard na `f100d7e3` bol success. Tabuľka % sa NEMENÍ.
 
 > **2026-11-17 ADAF:** read-only preflight (13 sekcií) a rozhodovacia brána Ústavy v2: founder „A" → **BACKLOG**, odomkne ho Stripe krok C a prvá platiaca agentúra. Nič nenasadené, PROD nezmenená. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-17**.
 
@@ -66,13 +68,13 @@
 
 <!-- SESSION:START -->
 ## Session: postup v % (zdroj pre `.claude/hooks/session-progress.sh`)
-Cieľ: Main Green Gate — zelené required checks na draft PR
+Cieľ: Blog Q3 2026 článok + sitemap lastmod (draft PR)
 > % = podiel hotových míľnikov (rovnaká váha, nie odhad práce). Míľnik sa odškrtne iba s dôkazom z toho istého turnu.
-- [x] 1 — Contract: dve nové porušenia na snapshots route; po oprave lokálne NOVÉ 0 a GitHub Zmluva kódu success na f100d7e3
-- [x] 2 — Nightly logy 44511986576 a 45168513746: Playwright 1.59.1 odmieta chromium na ubuntu26.04-x64
-- [x] 3 — Pin ubuntu-24.04 v nightly-playwright.yml a preview-playwright-smoke.yml, guard nezmenený
-- [ ] 4 — Required checks zelené na aktuálnej hlave draft PR #964
-- [ ] 5 — Nightly install overený dispatchom alebo ďalším cronom (dispatch z tohto behu = HTTP 403)
+- [x] 1 — Článok v blog.ts (presný copy, published: true, dátum 2026-11-30)
+- [x] 2 — Sitemap URL + lastmod; tri drafty mimo sitemapu
+- [x] 3 — Marketing vitest 91/91, tsc 0, next build --webpack
+- [ ] 4 — CI „Lint, test, build“ na heade draft PR
+- [ ] 5 — Merge (iba founder GO; v tomto GO zakázané)
 <!-- SESSION:END -->
 
 ## Hotové 2026-10-07 — s dôkazom (REALVIA-SEC-01)

@@ -1,3 +1,11 @@
+## 2026-11-30 — BUILD: blog Q3 2026 + sitemap lastmod (draft PR)
+**GO:** Founder 30. 11. 2026 13:15 (relayed via Priority Revolis). Draft PR. Merge, ready-for-review a deploy zakázané.
+**Čo:** článok `ceny-nehnutelnosti-3-stvrtrok-2026-male-byty` v `apps/marketing/lib/blog.ts` (`published: true`, dátum `2026-11-30`, presný copy z GO); sitemap `lastModified` = dátum článku / `2026-11-16` pre statické stránky. Drafty `crm-pre-realitnych-maklerov-ako-vybrat` a `ai-inzerat-nehnutelnosti` ostávajú `published: false`. `hypoteky-2027-nove-pravidla-ltv-nbs` v katalógu nie je.
+**Dôkaz:** marketing vitest 91/91; `tsc --noEmit` 0; `next build --webpack` SSG dvoch publikovaných slugov; CRM `marketing-blog.verification` 1/1.
+**Nerobené:** merge, deploy, `vercel.json`, ceny, `.env`.
+**BUILD/BACKLOG:** BUILD (publikácia až po merge foundera).
+**Rollback:** revert vetvy `cursor/blog-ceny-q3-2026-611f`.
+
 ## 2026-11-23 — Main Green Gate (CI repair, BUILD v rozsahu opravy, bez merge)
 **GO:** zadanie „make main CI green again", presne jeden draft PR, nikdy merge / ready / deploy / PROD / secrets / RLS.
 **Čo:** Code Contract Guard padal na dvoch nových porušeniach `check-api-contract.mjs` v `apps/crm/src/app/api/ai-control-tower/snapshots/route.ts` (rate-limit + usage-metrics). Route doplnená, guard nezmenený. Nightly Playwright padal v `Install Playwright Chromium`, lebo Playwright 1.59.1 nepodporuje chromium na ubuntu26.04-x64 (`ubuntu-latest`). `nightly-playwright.yml` a `preview-playwright-smoke.yml` pinuté na `ubuntu-24.04`, rovnako ako `saas-grade-pipeline.yml`.
