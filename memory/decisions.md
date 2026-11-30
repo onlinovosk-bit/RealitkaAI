@@ -12,6 +12,13 @@
 **BUILD/BACKLOG:** BUILD (indexácia až po merge a nasadení foundera).
 **Rollback:** revert vetvy `cursor/marketing-technical-seo-ba3d`.
 
+## 2026-11-30 — Blog hypotéky 2027 LTV (BUILD, draft PR)
+**GO:** Founder 30. 11. 2026 14:05, priamo. Nový draft PR, nikdy merge / ready / deploy.
+**Čo:** Článok `/blog/hypoteky-2027-nove-pravidla-ltv-nbs` (`published: true`, dátum 2026-11-30). Copy z GO bez skracovania. Sitemap lastmod cez helper z #972 (už v main ako `84260fde`).
+**Dôkaz:** `apps/marketing` npm test 92/92; `npx tsc --noEmit` exit 0; `npx next build --webpack` SSG slugu; CRM verification 1/1. GitHub #972 `merged: true`.
+**Rollback:** revert draft PR. Žiadna migrácia, žiadny PROD zápis.
+**BUILD/BACKLOG:** BUILD (existujúci blog katalóg). Merge nie je súčasť tohto rozhodnutia.
+
 ## 2026-11-30 — BUILD: publikovať existujúce blog drafty (ten istý draft PR)
 **GO:** Founder 30. 11. 2026 13:21 (relayed via Priority Revolis). Ten istý draft PR. Merge zakázaný.
 **Čo:** rebase na `origin/main` `8d61d2f9` (#964). `published: true` na `crm-pre-realitnych-maklerov-ako-vybrat` a `ai-inzerat-nehnutelnosti` (copy bez zmeny). `hypoteky-2027-nove-pravidla-ltv-nbs` na main nie je — nevytvorené.

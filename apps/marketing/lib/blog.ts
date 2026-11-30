@@ -44,6 +44,96 @@ const MONTHS_SK = [
 
 const ARTICLES: BlogArticle[] = [
   {
+    slug: HYPOTEKY_2027_ARTICLE_SLUG,
+    title: 'Hypotéky 2027: nové pravidlá LTV od NBS a čo to znamená pre makléra',
+    description:
+      'Od 1. 1. 2027 NBS mení limity LTV pri hypotékach. Mladí na prvé bývanie môžu ísť do 90 %, limit 70 % pri tretej nehnuteľnosti platí až od júla.',
+    keyword: 'hypotéky 2027',
+    author: 'Andrej Ondruš',
+    date: '2026-11-30',
+    published: true,
+    body: `# Hypotéky 2027: nové pravidlá LTV od NBS a čo to znamená pre makléra
+
+Od 1. januára 2027 mení Národná banka Slovenska (NBS) pravidlá, koľko z hodnoty nehnuteľnosti môže banka požičať. Mladí pri kúpe prvého bývania môžu ísť až do 90 %, pri tretej a ďalšej nehnuteľnosti sa limit sprísni na 70 %. Toto sprísnenie však nezačína v januári, ale až 1. júla 2027.
+
+Európska centrálna banka (ECB) 29. októbra 2026 svoje sadzby nezmenila, no podľa NBS už v septembri stáli nové hypotéky v priemere 3,9 %. Ceny nehnuteľností v treťom štvrťroku aj tak rástli. Pre maklérov to znamená iné otázky hneď pri prvom kontakte.
+
+## ECB v októbri sadzby nezmenila, ďalšie rozhodnutie je 17. decembra
+
+Rada guvernérov ECB [29. októbra 2026](https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html) ponechala tri kľúčové sadzby bez zmeny. Depozitná sadzba ostala na **2,50 %**, sadzba hlavných refinančných operácií na **2,65 %** a sadzba jednodňových úverov na **2,90 %**. ECB upozornila, že ceny energií ďalej rastú a predstavujú riziko vyššej inflácie. K ďalšiemu smerovaniu sadzieb sa vopred nezaväzuje.
+
+Najbližšie menovopolitické rozhodnutie je podľa [kalendára ECB](https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html) naplánované na **17. decembra 2026**. Ako dopadne, nevieme a klientom to netvrdíme. Je to však dátum, ktorý môže ovplyvniť ponuky bánk na začiatku roka.
+
+V komentári z [3. novembra 2026](https://nbs.sk/komentare/drahsie-hypoteky-zatial-rast-cien-nehnutelnosti-nepribrzdili/) NBS uvádza, že priemerná sadzba nových úverov na bývanie vzrástla z **3,8 % v júni na 3,9 % v septembri**.
+
+## Drahšie hypotéky zatiaľ ceny nezastavili
+
+Očakávaný útlm trhu podľa toho istého komentára NBS v lete nenastal. Priemerná ponuková cena bývania v treťom štvrťroku 2026 dosiahla **3 120 €/m²**, medzištvrťročne o **2,6 %** (o 78 €/m²) viac. Medziročné tempo rastu sa zrýchlilo na **10,9 %**.
+
+NBS to vysvetľuje silným dopytom: domácnosti podľa nej pravdepodobne urýchlili kúpy ešte pred ďalším zdražením úverov. Prírastok nových hypoték ostal vysoký a spomaľovať začal až ku koncu štvrťroka. Septembrové údaje o čerpaní hypoték podľa NBS naznačujú, že tento impulz má **obmedzenú životnosť**.
+
+## Čo sa mení od 1. januára 2027 — a čo až od 1. júla
+
+Zmeny obsahuje [opatrenie NBS č. 3/2026 z 28. septembra 2026](https://nbs.sk/dokument/13564064-a078-4a9c-9f14-978bcbedd342/stiahnut), uverejnené vo Vestníku NBS 5. októbra 2026, s účinnosťou od 1. januára 2027. NBS ich zhrnula aj v [správe z 30. septembra 2026](https://nbs.sk/aktuality/nbs-upravuje-pravidla-pri-hypotekach/) a v [otázkach a odpovediach k novým limitom LTV](https://nbs.sk/financna-stabilita/otazky-a-odpovede-k-zavedeniu-rozdielnych-limitov-pre-ltv/).
+
+Ukazovateľ LTV vyjadruje, aká časť hodnoty nehnuteľnosti sa financuje hypotékou. Po novom budú platiť tri základné limity:
+
+- **Mladí do 35 rokov, prvé bývanie: až 90 %.** Žiadateľ má ku dňu podania žiadosti najviac 35 rokov, žiadny z dlžníkov nevlastní rezidenčnú nehnuteľnosť a aspoň jeden z účelov úveru je kúpa alebo výstavba. Podmienky musia spĺňať aj všetci spoludlžníci.
+- **Tretia a ďalšia nehnuteľnosť: najviac 70 %.** Týka sa dlžníkov, ktorí spolu vlastnia dve a viac rezidenčných nehnuteľností, bez ohľadu na vek, účel úveru či prenájom. Rovnaký limit platí, ak banka počet nehnuteľností nezistí.
+- **Všetci ostatní: naďalej 80 %.**
+
+Tieto limity nenabehnú naraz. Od **1. januára do 30. júna 2027** platí 90 % pre prvé bývanie mladých a **80 % pre všetky ostatné úvery**, teda aj pre kúpu tretej nehnuteľnosti. Banky v tomto období môžu ísť nad 80 % až do 90 % najviac pri **20 %** objemu nových úverov na bývanie za predchádzajúci štvrťrok.
+
+**Limit 70 % pri tretej a ďalšej nehnuteľnosti začína až 1. júla 2027.** Výnimka do 90 % sa potom zužuje: od 1. júla do 31. decembra 2027 na najviac **10 %** objemu za predchádzajúci štvrťrok a od 1. januára 2028 na najviac **9 %** za predchádzajúci štvrťrok, a zároveň najviac **7 %** za predchádzajúci polrok.
+
+Podľa NBS v roku 2025 kúpili viac ako polovicu bytov a domov ľudia, ktorí už aspoň jednu nehnuteľnosť mali, a približne pätina úverov smerovala klientom s aspoň dvoma nehnuteľnosťami.
+
+Banky overia počet nehnuteľností v katastri, z informácie nie staršej ako 30 dní od podania žiadosti. Počítajú sa rezidenčné nehnuteľnosti na Slovensku — domy, byty aj apartmány zapísané ako nebytové priestory, vrátane spoluvlastníckych podielov od aspoň 50 %. Nepočítajú sa pozemky, stavby zapísané ako budovy pre šport a rekreáciu, rozostavaná nehnuteľnosť, ktorej výstavba sa ide financovať, ani nehnuteľnosti v zahraničí.
+
+**90 % pre mladých nie je nárok.** NBS určuje len horné limity. Banka môže požičať menej, alebo úver neposkytnúť vôbec.
+
+## Splátka a príjem: DSTI ostáva, pri DTI pribúda výnimka
+
+Limit schopnosti splácať (DSTI) sa nemení. [Podľa NBS](https://nbs.sk/financna-stabilita/nastroje-fs/dsti/) môžu splátky všetkých dlhov tvoriť najviac **60 %** príjmu domácnosti po odpočítaní životného minima, vrátane rezervy na nárast úrokovej sadzby o 2 percentuálne body, najviac na 6 %. NBS DSTI pre mladých neuvoľňuje, lebo by to podľa nej výrazne zvýšilo rizikovosť úverov.
+
+Na stránke k DSTI NBS uvádza príklad overený 30. 11. 2026: manželia s dvoma deťmi a čistým príjmom 2 400 € pri sadzbe **3,7 %** a splatnosti 30 rokov môžu mať splátku najviac **977,53 €** a úver najviac **168 423,72 €**. Je to ilustratívny príklad NBS pri 3,7 %, nie ponuka banky; v septembri 2026 bola priemerná sadzba nových hypoték 3,9 %.
+
+Štandardný limit celkovej zadlženosti (DTI) ostáva **8-násobok** ročného príjmu. Aby sa 90 % financovanie dalo reálne využiť, opatrenie č. 3/2026 od 1. januára 2027 zvyšuje hornú hranicu osobitnej výnimky z **9 na 10** pre úvery na bývanie žiadateľom, ktorí spĺňajú podmienky daňového bonusu. Aj táto výnimka je objemovo obmedzená a o jej použití rozhoduje banka.
+
+## Čo to znamená pre makléra
+
+1. **Pýtajte sa hneď na vek a počet nehnuteľností.** Kupujúci, ktorý už vlastní dva byty, bude od 1. júla 2027 potrebovať aspoň 30 % vlastných zdrojov, ak nedostane úzku výnimku banky.
+2. **Nepomýľte termíny.** Sprísnenie na 70 % začína až 1. júla 2027. V prvom polroku ostáva pre týchto klientov základný limit 80 %. Pri rozbehnutom obchode overte s hypotekárnym špecialistom, podľa ktorých pravidiel banka žiadosť posúdi — rozhoduje dátum uzatvorenia zmluvy.
+3. **Označte si mladých záujemcov bez vlastného bývania.** Od januára im môže stačiť 10 % vlastných zdrojov, nie je to však nárok. Keďže DSTI ostáva na 60 %, o výške úveru často rozhodne splátka, nie len nový limit LTV.
+4. **Upozornite klientov na kataster.** Ak banka od júla 2027 počet nehnuteľností nezistí, platí limit 70 %. Vyhnete sa tak prekvapeniam pri spoluvlastníctve, zdedenej nehnuteľnosti alebo apartmáne zapísanom ako nebytový priestor.
+5. **Počítajte so splátkou, nielen s cenou.** Pri sadzbách okolo 3,9 % rozhoduje to, čo klient zvládne mesačne splácať. Príklad NBS je dobrý začiatok rozhovoru, presný výpočet však vždy robí banka.
+6. **Sledujte 17. december a odpovedajte rýchlo.** Rozhodnutie ECB môže ovplyvniť ponuky bánk na začiatok roka. Po zverejnení pošlite váhajúcim záujemcom krátku vecnú správu, bez predpovede, ako dopadne. Keď sa pravidlá menia, kupujúci odchádzajú k tomu, kto odpovie prvý a vecne.
+
+## Rýchlosť rozhoduje aj pri zmene pravidiel
+
+Keď klienti porovnávajú vlastné zdroje, splátku aj termín podania žiadosti, víťazí maklér, ktorý nestráca čas administratívou. **Revolis.ai** je AI CRM pre realitných maklérov. Dopyty, ktoré vám prídu e-mailom z realitných portálov, sa v CRM uložia samé aj s kontaktom. AI dopyty zoradí, aby ste hneď videli, ktorým sa venovať teraz. Z parametrov nehnuteľnosti vám pripraví text inzerátu, vy ho len doladíte. Kontakty, dopyty aj nehnuteľnosti máte na jednom mieste. V aplikácii nájdete aj orientačný odhad ceny.
+
+Ak to chcete vyskúšať na vlastných dopytoch, Revolis.ai ponúka **14-dňovú skúšku zdarma bez karty**. [Vytvoriť účet na app.revolis.ai](https://app.revolis.ai/register)
+
+---
+
+## Zdroje
+
+- Európska centrálna banka: Monetary policy decisions, 29. 10. 2026. https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html
+- Európska centrálna banka: Meetings of the Governing Council and the General Council (kalendár zasadnutí), stav k 30. 11. 2026. https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html
+- Národná banka Slovenska: Rýchly komentár „Drahšie hypotéky zatiaľ rast cien nehnuteľností nepribrzdili“ (R. Vrbovský), zverejnené 3. 11. 2026. https://nbs.sk/komentare/drahsie-hypoteky-zatial-rast-cien-nehnutelnosti-nepribrzdili/ (zdroj dát NBS: United Classifieds, NARKS, NBS)
+- Národná banka Slovenska: „NBS upravuje pravidlá pri hypotékach“, 30. 9. 2026. https://nbs.sk/aktuality/nbs-upravuje-pravidla-pri-hypotekach/
+- Národná banka Slovenska: Otázky a odpovede k zavedeniu rozdielnych limitov pre LTV, stav k 30. 11. 2026. https://nbs.sk/financna-stabilita/otazky-a-odpovede-k-zavedeniu-rozdielnych-limitov-pre-ltv/
+- Národná banka Slovenska: Opatrenie č. 3/2026 z 28. 9. 2026, ktorým sa mení opatrenie č. 10/2016 o posúdení schopnosti spotrebiteľa splácať úver na bývanie; Vestník NBS čiastka 35/2026 zo 5. 10. 2026, účinnosť 1. 1. 2027. https://nbs.sk/dokument/13564064-a078-4a9c-9f14-978bcbedd342/stiahnut
+- Národná banka Slovenska: Úplné znenie opatrenia č. 10/2016 v znení opatrenia č. 3/2026 (oznámenie č. 251/2026 Z. z.), stav k 30. 11. 2026. https://nbs.sk/dokument/24f81e42-8e1a-43fc-a6c7-92c0632f3d20/stiahnut/?force=true
+- Národná banka Slovenska: Vestník NBS, čiastka 35/2026 zo 5. 10. 2026. https://nbs.sk/legislativa/vestnik-nbs/2026-2/
+- Národná banka Slovenska: Ukazovateľ schopnosti splácať (DSTI), stav k 30. 11. 2026. https://nbs.sk/financna-stabilita/nastroje-fs/dsti/
+- Národná banka Slovenska: Ukazovateľ celkovej zadlženosti (DTI), stav k 30. 11. 2026. https://nbs.sk/financna-stabilita/nastroje-fs/dti/
+- Revolis.ai – popis funkcií, stav k 30. 11. 2026. https://www.revolis.ai
+`,
+  },
+
+  {
     slug: Q3_2026_ARTICLE_SLUG,
     title: 'Ceny nehnuteľností v 3. štvrťroku 2026: malé byty ťahajú trh',
     description:

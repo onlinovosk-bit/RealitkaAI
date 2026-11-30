@@ -6,6 +6,7 @@ import sitemap from '../app/sitemap'
 import {
   AI_LISTING_ARTICLE_SLUG,
   CRM_CHECKLIST_ARTICLE_SLUG,
+  HYPOTEKY_2027_ARTICLE_SLUG,
   Q3_2026_ARTICLE_SLUG,
   blogArticlePath,
   listAllArticles,
@@ -75,6 +76,7 @@ describe('sitemap()', () => {
       '/balik',
       '/blog',
       `/blog/${Q3_2026_ARTICLE_SLUG}`,
+      `/blog/${HYPOTEKY_2027_ARTICLE_SLUG}`,
       `/blog/${AI_LISTING_ARTICLE_SLUG}`,
       `/blog/${CRM_CHECKLIST_ARTICLE_SLUG}`,
       '/blog/ceny-nehnutelnosti-2026-sadzby-nove-ltv',
@@ -85,6 +87,7 @@ describe('sitemap()', () => {
       'https://www.revolis.ai/balik',
       'https://www.revolis.ai/blog',
       'https://www.revolis.ai/blog/ceny-nehnutelnosti-3-stvrtrok-2026-male-byty',
+      'https://www.revolis.ai/blog/hypoteky-2027-nove-pravidla-ltv-nbs',
       'https://www.revolis.ai/blog/ai-inzerat-nehnutelnosti',
       'https://www.revolis.ai/blog/crm-pre-realitnych-maklerov-ako-vybrat',
       'https://www.revolis.ai/blog/ceny-nehnutelnosti-2026-sadzby-nove-ltv',
@@ -93,6 +96,7 @@ describe('sitemap()', () => {
       '2026-11-16',
       '2026-11-16',
       '2026-11-16',
+      '2026-11-30',
       '2026-11-30',
       '2026-11-30',
       '2026-11-16',
@@ -105,6 +109,7 @@ describe('sitemap()', () => {
       false,
     )
     expect(PUBLIC_SITEMAP_PATHS).not.toContain('/blog/crm-pre-realitnych-maklerov')
+    expect(PUBLIC_SITEMAP_PATHS).toContain(`/blog/${HYPOTEKY_2027_ARTICLE_SLUG}`)
 
     const published = listPublishedArticles()
     expect(published.length).toBeGreaterThan(0)
