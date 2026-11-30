@@ -1,3 +1,33 @@
+## Session 2026-11-30 (SEO sitemap test bez pevného draft slugu)
+### Dokončené
+- Draft-exclusion v sitemap teste ide cez fixture `published: false` a cez `listAllArticles()` kde `published !== true`.
+- Konkrétny slug hypoték 2027 sa v teste už nevyžaduje ako neprítomný.
+### Rozpracované / Pending
+- CI na novom heade draft PR #974.
+- Merge zakázaný.
+### Kľúčové súbory zmenené
+- `apps/marketing/lib/blog.ts`: `selectPublishedArticles`, `listAllArticles`.
+- `apps/marketing/__tests__/seo.test.ts`, `blog.test.tsx`.
+### Ďalší krok
+Po zelenom CI nechať #974 draft. Merge až na výslovné GO.
+
+## Session 2026-11-30 (technické SEO marketing)
+### Dokončené
+- `apps/marketing/app/robots.ts`: menovaní crawleri opakujú allow `/` a existujúce disallow; sitemap URL ostáva.
+- `blogPostingJsonLd` na článkoch; `homepageJsonLd` v `app/layout.tsx`. Statická homepage už Organization + WebSite mala.
+- Sitemap test: každý `published: true` má `lastmod` z `date`; `hypoteky-2027-nove-pravidla-ltv-nbs` v sitemape nie je.
+- Marketing vitest 91/91, eslint zmenených súborov 0, tsc 0, `next build --webpack` (16 stránok, 4 blog slugy).
+### Rozpracované / Pending
+- CI „Lint, test, build“ na hlave draft PR.
+- Merge a nasadenie — zakázané bez samostatného GO.
+### Kľúčové súbory zmenené
+- `apps/marketing/app/robots.ts`: druhá skupina user-agentov.
+- `apps/marketing/lib/json-ld.ts`: `blogPostingJsonLd`.
+- `apps/marketing/app/layout.tsx`, `app/blog/[slug]/page.tsx`.
+- `apps/marketing/__tests__/seo.test.ts`, `blog.test.tsx`.
+### Ďalší krok
+Founder: review draft PR. Merge až na výslovné GO. Ďalšia stena mimo tohto PR: Stripe krok C (env price ID), tiež len na GO.
+
 ## Session 2026-11-30 (blog hypotéky 2027 LTV)
 ### Dokončené
 - Nový článok `/blog/hypoteky-2027-nove-pravidla-ltv-nbs` v `apps/marketing/lib/blog.ts` (`published: true`, dátum 2026-11-30, presný copy z GO 14:05).

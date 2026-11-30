@@ -1,6 +1,8 @@
 # Revolis.AI — STAV NA JEDNEJ STRÁNKE
 
-> **2026-11-30 Blog hypotéky 2027:** článok `/blog/hypoteky-2027-nove-pravidla-ltv-nbs` na draft PR z `main` `84260fde`. #972 je v main. Merge/deploy/PROD nerobené. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-30**.
+> **2026-11-30 technické SEO:** marketing `robots.ts` menuje crawlerov a opakuje existujúce disallow; layout a články majú JSON-LD; sitemap test viaže `lastmod` na `published: true` a obsahuje URL hypoték 2027. Draft PR #974 na `main` `745a214c`. Merge/deploy/PROD nerobené. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-30**.
+
+> **2026-11-30 Blog hypotéky 2027:** zmergované do `main` ako #973 (`745a214c`). Tabuľka % sa NEMENÍ.
 
 > **2026-11-30 blog publish drafts:** `crm-pre-realitnych-maklerov-ako-vybrat` a `ai-inzerat-nehnutelnosti` na `published: true` + sitemap. Zmergované do `main` ako #972 (`84260fde`). Tabuľka % sa NEMENÍ.
 
@@ -72,12 +74,12 @@
 
 <!-- SESSION:START -->
 ## Session: postup v % (zdroj pre `.claude/hooks/session-progress.sh`)
-Cieľ: Blog hypotéky 2027 LTV — nový draft PR
+Cieľ: Technické SEO marketingového webu (draft PR #974 na main #973)
 > % = podiel hotových míľnikov (rovnaká váha, nie odhad práce). Míľnik sa odškrtne iba s dôkazom z toho istého turnu.
-- [x] 1 — Vetva z aktuálneho main (`84260fde`, #972 už v main)
-- [x] 2 — Článok `hypoteky-2027-nove-pravidla-ltv-nbs` v `blog.ts`, `published: true`, lastmod z #972
-- [x] 3 — Marketing vitest 92/92, CRM verification 1/1, tsc 0, next build --webpack (slug v SSG)
-- [ ] 4 — Draft PR otvorený, CI „Lint, test, build“ na hlave
+- [x] 1 — robots.txt: menovaní crawleri, tie isté disallow, sitemap URL
+- [x] 2 — JSON-LD Organization + WebSite v layoute; BlogPosting na článkoch
+- [x] 3 — sitemap: každý `published: true` s lastmod z `date`; URL hypoték 2027 v očakávanom zozname
+- [ ] 4 — marketing vitest, tsc a CI „Lint, test, build“ na hlave po merge `745a214c`
 - [ ] 5 — Merge (iba founder GO; v tomto GO zakázané)
 <!-- SESSION:END -->
 

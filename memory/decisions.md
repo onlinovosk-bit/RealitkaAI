@@ -1,3 +1,17 @@
+## 2026-11-30 — BUILD: sitemap test bez pevného draft slugu (ten istý draft PR)
+**GO:** Founder 30. 11. 2026 — oprava testu na draft PR #974. Merge a ready-for-review zakázané.
+**Čo:** Vylúčenie nepublikovaného článku zo sitemap testu ide cez fixture `published: false` a cez riadky katalógu s `published !== true`. Test už netvrdí, že konkrétny slug hypoték 2027 v sitemape nie je.
+**Dôkaz:** marketing vitest 92/92; eslint zmenených súborov exit 0; tsc exit 0; CRM verification 1/1.
+**Rollback:** revert commitu na `cursor/marketing-technical-seo-ba3d`.
+
+## 2026-11-30 — BUILD: technické SEO marketingového webu (draft PR)
+**GO:** Founder 30. 11. 2026 — jeden draft PR v marketingovej appke (`/blog`, `/sitemap.xml`). Merge, ready-for-review, deploy, Vercel, Stripe, Supabase a tajomstvá zakázané.
+**Čo:** existujúci `apps/marketing/app/robots.ts` dostal menovaných crawlerov (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, PerplexityBot, Google-Extended, Bingbot, Googlebot) s rovnakým allow `/` a `ROBOTS_DISALLOW`. `homepageJsonLd` je v root layoute (statická homepage ho už mala). Článok používa `blogPostingJsonLd` z frontmatter; `dateModified` = jediné pole `date`. Sitemap test viaže každý `published: true` na `lastmod` a vynecháva nepublikovaný slug. Žiadny Offer.
+**Dôkaz:** marketing vitest 91/91; eslint zmenených súborov exit 0; `tsc --noEmit` exit 0; `next build --webpack` (Next 16.2.4 v tomto workspaces) vygeneroval robots.txt, sitemap.xml a BlogPosting v HTML štyroch slugov. CRM `marketing-blog.verification` 1/1.
+**Nerobené:** merge, deploy, zmena `vercel.json`, ceny, Offer schema.
+**BUILD/BACKLOG:** BUILD (indexácia až po merge a nasadení foundera).
+**Rollback:** revert vetvy `cursor/marketing-technical-seo-ba3d`.
+
 ## 2026-11-30 — Blog hypotéky 2027 LTV (BUILD, draft PR)
 **GO:** Founder 30. 11. 2026 14:05, priamo. Nový draft PR, nikdy merge / ready / deploy.
 **Čo:** Článok `/blog/hypoteky-2027-nove-pravidla-ltv-nbs` (`published: true`, dátum 2026-11-30). Copy z GO bez skracovania. Sitemap lastmod cez helper z #972 (už v main ako `84260fde`).

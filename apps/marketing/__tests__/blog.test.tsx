@@ -18,12 +18,15 @@ import {
   getPublishedArticle,
   getPublishedBlogPaths,
   lastModifiedForSitemapPath,
+  listAllArticles,
   listPublishedArticles,
 } from '../lib/blog'
 import {
   articleBreadcrumbJsonLd,
   blogCollectionJsonLd,
+  blogPostingJsonLd,
   jsonLdContainsForbiddenCommercialSchema,
+  jsonLdScript,
 } from '../lib/json-ld'
 import { renderMarkdown } from '../lib/markdown'
 import sitemap from '../app/sitemap'
@@ -192,8 +195,18 @@ describe('blog pages', () => {
     expect(html).toContain('REVOLIS')
     expect(html).toContain('pozrite si ukážku Revolis')
     expect(html).toContain('href="/demo"')
+    expect(html).toContain('"@type":"BlogPosting"')
     expect(html).toContain('"@type":"BreadcrumbList"')
     expect(html).toContain('Domov')
+    const posting = blogPostingJsonLd(getArticle(FIRST_ARTICLE_SLUG)!)
+    expect(posting.headline).toBe('Ceny nehnuteľností 2026: spomalenie, sadzby a nové LTV')
+    expect(posting.datePublished).toBe('2026-10-19')
+    expect(posting.dateModified).toBe('2026-10-19')
+    expect(posting.author).toEqual({ '@type': 'Person', name: 'Andrej Ondruš' })
+    expect(posting.publisher.name).toBe('Revolis.ai')
+    expect(posting.inLanguage).toBe('sk')
+    expect(html).toContain(jsonLdScript(posting))
+    expect(jsonLdContainsForbiddenCommercialSchema(posting)).toBe(false)
     expect(html).not.toMatch(/pilot/i)
     expect(html).not.toMatch(/cenník/i)
 
@@ -258,13 +271,21 @@ describe('blog sitemap contract', () => {
     expect(byUrl[`https://www.revolis.ai${ARTICLE_PATH}`]).toBe('2026-10-19')
   })
 
-  it('keeps missing and retired slugs out of the public sitemap', () => {
+  it('keeps retired slugs and any unpublished catalog article out of the public sitemap', () => {
     for (const slug of ['crm-pre-realitnych-maklerov']) {
       const draftPath = `/blog/${slug}`
       expect(PUBLIC_SITEMAP_PATHS).not.toContain(draftPath)
       expect(getPublishedBlogPaths()).not.toContain(draftPath)
       expect(sitemap().map((entry) => entry.url)).not.toContain(`https://www.revolis.ai${draftPath}`)
       expect(getPublishedArticle(slug)).toBeUndefined()
+    }
+    for (const article of listAllArticles()) {
+      if (article.published === true) continue
+      const draftPath = `/blog/${article.slug}`
+      expect(PUBLIC_SITEMAP_PATHS).not.toContain(draftPath)
+      expect(getPublishedBlogPaths()).not.toContain(draftPath)
+      expect(sitemap().map((entry) => entry.url)).not.toContain(`https://www.revolis.ai${draftPath}`)
+      expect(getPublishedArticle(article.slug)).toBeUndefined()
     }
     expect(getArticle(CRM_CHECKLIST_ARTICLE_SLUG)?.published).toBe(true)
     expect(getArticle(AI_LISTING_ARTICLE_SLUG)?.published).toBe(true)
