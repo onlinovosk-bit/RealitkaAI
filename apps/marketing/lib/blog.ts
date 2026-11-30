@@ -368,11 +368,20 @@ Ak chcete tento postup vyskúšať na vlastnej ponuke, Revolis je **14 dní zada
   },
 ]
 
-export function listPublishedArticles(): BlogArticle[] {
-  return ARTICLES.filter((article) => article.published).sort((a, b) => {
+export function listAllArticles(): readonly BlogArticle[] {
+  return ARTICLES
+}
+
+/** Published rows only. `published !== true` stays out of the sitemap. */
+export function selectPublishedArticles(articles: readonly BlogArticle[]): BlogArticle[] {
+  return articles.filter((article) => article.published === true).sort((a, b) => {
     if (a.date === b.date) return a.slug.localeCompare(b.slug)
     return a.date < b.date ? 1 : -1
   })
+}
+
+export function listPublishedArticles(): BlogArticle[] {
+  return selectPublishedArticles(ARTICLES)
 }
 
 export function getArticle(slug: string): BlogArticle | undefined {

@@ -6,10 +6,12 @@ import sitemap from '../app/sitemap'
 import {
   AI_LISTING_ARTICLE_SLUG,
   CRM_CHECKLIST_ARTICLE_SLUG,
-  HYPOTEKY_2027_ARTICLE_SLUG,
   Q3_2026_ARTICLE_SLUG,
   blogArticlePath,
+  listAllArticles,
   listPublishedArticles,
+  selectPublishedArticles,
+  type BlogArticle,
 } from '../lib/blog'
 import {
   homepageJsonLd,
@@ -103,7 +105,6 @@ describe('sitemap()', () => {
       false,
     )
     expect(PUBLIC_SITEMAP_PATHS).not.toContain('/blog/crm-pre-realitnych-maklerov')
-    expect(PUBLIC_SITEMAP_PATHS).not.toContain(`/blog/${HYPOTEKY_2027_ARTICLE_SLUG}`)
 
     const published = listPublishedArticles()
     expect(published.length).toBeGreaterThan(0)
@@ -115,7 +116,42 @@ describe('sitemap()', () => {
     }
     const articleEntries = entries.filter((entry) => /\/blog\/[^/]+$/.test(entry.url))
     expect(articleEntries).toHaveLength(published.length)
-    expect(urls).not.toContain(marketingUrl(`/blog/${HYPOTEKY_2027_ARTICLE_SLUG}`))
+    for (const article of listAllArticles()) {
+      if (article.published === true) continue
+      const path = blogArticlePath(article.slug)
+      expect(PUBLIC_SITEMAP_PATHS).not.toContain(path)
+      expect(urls).not.toContain(marketingUrl(path))
+    }
+  })
+
+  it('keeps an unpublished fixture out of sitemap paths and keeps its published sibling', () => {
+    const publishedFixture: BlogArticle = {
+      slug: 'fixture-publikovany-clanok',
+      title: 'Publikovaný fixture',
+      description: 'Popis',
+      keyword: 'fixture',
+      author: 'Autor',
+      date: '2026-02-02',
+      published: true,
+      body: 'Text',
+    }
+    const draftFixture: BlogArticle = {
+      slug: 'fixture-nepublikovany-clanok',
+      title: 'Nepublikovaný fixture',
+      description: 'Popis',
+      keyword: 'fixture',
+      author: 'Autor',
+      date: '2026-02-01',
+      published: false,
+      body: 'Text',
+    }
+    const selected = selectPublishedArticles([draftFixture, publishedFixture])
+    expect(selected.map((article) => article.slug)).toEqual([publishedFixture.slug])
+    expect(selected[0]?.date).toBe(publishedFixture.date)
+    expect(blogArticlePath(draftFixture.slug)).toBe('/blog/fixture-nepublikovany-clanok')
+    expect(selected.map((article) => blogArticlePath(article.slug))).not.toContain(
+      blogArticlePath(draftFixture.slug),
+    )
   })
 })
 

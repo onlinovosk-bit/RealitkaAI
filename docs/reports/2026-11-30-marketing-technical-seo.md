@@ -7,7 +7,7 @@ Rozsah: `apps/marketing` (www.revolis.ai, `/blog`, `/sitemap.xml`). Draft PR. Me
 - `app/robots.ts` ostal jediný robots route. Skupina `*` je nezmenená (`Allow: /`, `Disallow` `/api/`, `/app/`, `/private/`, `/zakulisie/`). Druhá skupina menuje GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, PerplexityBot, Google-Extended, Bingbot a Googlebot a opakuje tie isté allow aj disallow. `Sitemap: https://www.revolis.ai/sitemap.xml` a `Host` ostávajú.
 - Organization + WebSite (`homepageJsonLd`) sú v `app/layout.tsx`. Živá homepage `/` ide rewrite na `public/index.html`, ktorý ten istý graf už mal; layout pokrýva App Router stránky.
 - Článok má `BlogPosting`: `headline`, `datePublished`, `dateModified`, `author`, `publisher`, `inLanguage: sk`. Zdroj je existujúci frontmatter. Katalóg má jedno pole `date`, preto `dateModified` sa rovná `datePublished`. Žiadny Offer, cena, hodnotenie ani recenzia.
-- `sitemap()` už bral `listPublishedArticles()`. Test v `seo.test.ts` teraz pre každý `published: true` kontroluje URL a `lastModified === article.date` a že `hypoteky-2027-nove-pravidla-ltv-nbs` v sitemape nie je.
+- `sitemap()` už bral `listPublishedArticles()`. Test v `seo.test.ts` pre každý `published: true` kontroluje URL a `lastModified === article.date`. Vylúčenie draftu nerobí cez konkrétny slug: `selectPublishedArticles` na fixture s `published: false` a slučka cez riadky katalógu, kde `published !== true`.
 
 ## Ako overené (tento beh)
 

@@ -10,7 +10,6 @@ import {
   BLOG_INDEX_INTRO,
   CRM_CHECKLIST_ARTICLE_SLUG,
   FIRST_ARTICLE_SLUG,
-  HYPOTEKY_2027_ARTICLE_SLUG,
   Q3_2026_ARTICLE_SLUG,
   STATIC_SITEMAP_LASTMOD,
   formatBlogDate,
@@ -18,6 +17,7 @@ import {
   getPublishedArticle,
   getPublishedBlogPaths,
   lastModifiedForSitemapPath,
+  listAllArticles,
   listPublishedArticles,
 } from '../lib/blog'
 import {
@@ -225,17 +225,24 @@ describe('blog sitemap contract', () => {
     expect(byUrl[`https://www.revolis.ai${ARTICLE_PATH}`]).toBe('2026-10-19')
   })
 
-  it('keeps missing and retired slugs out of the public sitemap', () => {
-    for (const slug of ['crm-pre-realitnych-maklerov', HYPOTEKY_2027_ARTICLE_SLUG]) {
+  it('keeps retired slugs and any unpublished catalog article out of the public sitemap', () => {
+    for (const slug of ['crm-pre-realitnych-maklerov']) {
       const draftPath = `/blog/${slug}`
       expect(PUBLIC_SITEMAP_PATHS).not.toContain(draftPath)
       expect(getPublishedBlogPaths()).not.toContain(draftPath)
       expect(sitemap().map((entry) => entry.url)).not.toContain(`https://www.revolis.ai${draftPath}`)
       expect(getPublishedArticle(slug)).toBeUndefined()
     }
+    for (const article of listAllArticles()) {
+      if (article.published === true) continue
+      const draftPath = `/blog/${article.slug}`
+      expect(PUBLIC_SITEMAP_PATHS).not.toContain(draftPath)
+      expect(getPublishedBlogPaths()).not.toContain(draftPath)
+      expect(sitemap().map((entry) => entry.url)).not.toContain(`https://www.revolis.ai${draftPath}`)
+      expect(getPublishedArticle(article.slug)).toBeUndefined()
+    }
     expect(getArticle(CRM_CHECKLIST_ARTICLE_SLUG)?.published).toBe(true)
     expect(getArticle(AI_LISTING_ARTICLE_SLUG)?.published).toBe(true)
-    expect(getArticle(HYPOTEKY_2027_ARTICLE_SLUG)?.published).toBeUndefined()
   })
 })
 
