@@ -8,6 +8,12 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = join(__dirname, "../../../..");
 const SLUG = "ceny-nehnutelnosti-2026-sadzby-nove-ltv";
+const Q3_SLUG = "ceny-nehnutelnosti-3-stvrtrok-2026-male-byty";
+const HIDDEN_SLUGS = [
+  "crm-pre-realitnych-maklerov-ako-vybrat",
+  "ai-inzerat-nehnutelnosti",
+  "hypoteky-2027-nove-pravidla-ltv-nbs",
+] as const;
 
 function read(rel: string) {
   return readFileSync(join(ROOT, rel), "utf8");
@@ -22,14 +28,23 @@ describe("marketing public blog", () => {
 
     expect(blog).toContain(`slug: FIRST_ARTICLE_SLUG`);
     expect(blog).toContain(SLUG);
+    expect(blog).toContain(Q3_SLUG);
     expect(blog).toContain("Andrej Ondruš");
     expect(blog).toContain("2026-10-19");
+    expect(blog).toContain("2026-11-30");
     expect(blog).toContain("https://app.revolis.ai/register");
     expect(blog).not.toMatch(/pilot/i);
+    expect(blog).toMatch(/slug: CRM_CHECKLIST_ARTICLE_SLUG[\s\S]*published: false/);
+    expect(blog).toMatch(/slug: AI_LISTING_ARTICLE_SLUG[\s\S]*published: false/);
+    expect(blog).not.toContain(`slug: '${HIDDEN_SLUGS[2]}'`);
 
     expect(seo).toContain("'/blog'");
     expect(seo).toContain(`'/blog/${SLUG}'`);
     expect(seo).toContain(`https://www.revolis.ai/blog/${SLUG}`);
+    expect(seo).toContain(`https://www.revolis.ai/blog/${Q3_SLUG}`);
+    for (const slug of HIDDEN_SLUGS) {
+      expect(seo).not.toContain(`https://www.revolis.ai/blog/${slug}`);
+    }
 
     expect(crmIndex).toContain('redirect("/landing")');
     expect(crmArticle).toContain('redirect("/landing")');

@@ -13,9 +13,16 @@ export const BLOG_INDEX_PATH = '/blog' as const
 
 export const FIRST_ARTICLE_SLUG = 'ceny-nehnutelnosti-2026-sadzby-nove-ltv' as const
 
+export const Q3_2026_ARTICLE_SLUG = 'ceny-nehnutelnosti-3-stvrtrok-2026-male-byty' as const
+
 export const CRM_CHECKLIST_ARTICLE_SLUG = 'crm-pre-realitnych-maklerov-ako-vybrat' as const
 
 export const AI_LISTING_ARTICLE_SLUG = 'ai-inzerat-nehnutelnosti' as const
+
+export const HYPOTEKY_2027_ARTICLE_SLUG = 'hypoteky-2027-nove-pravidla-ltv-nbs' as const
+
+/** Last meaningful marketing-page update used as sitemap lastmod for static routes. */
+export const STATIC_SITEMAP_LASTMOD = '2026-11-16' as const
 
 export const BLOG_INDEX_INTRO =
   'Blog Revolis je pre maklérov, ktorí denne pracujú so slovenským trhom nehnuteľností. Píšeme o hypotékach a sadzbách, o legislatíve okolo úverov a predaja a o tom, ako to ovplyvní náber, obhliadku aj rozhovor s kupujúcim. Nájdete tu aj praktické tipy k dopytom, evidencii kontaktov a príprave inzerátu — bez slovníka pre IT oddelenie. Texty majú slúžiť pred hovorom s klientom: či sa oplatí čakať na novú sadzbu, ako sa pýtať na vlastné zdroje, alebo ako zložiť inzerát z parametrov, ktoré už kancelária má. Neporovnávame programy podľa mena a nesľubujeme čísla, ktoré nevieme doložiť. Články sú písané po slovensky a určené ľuďom v teréne, nie marketingovému oddeleniu. Cieľ je prehľad trhu a postup, ktorý sa dá použiť v kancelárii ešte v ten istý deň.'
@@ -36,6 +43,94 @@ const MONTHS_SK = [
 ] as const
 
 const ARTICLES: BlogArticle[] = [
+  {
+    slug: Q3_2026_ARTICLE_SLUG,
+    title: 'Ceny nehnuteľností v 3. štvrťroku 2026: malé byty ťahajú trh',
+    description:
+      'NBS: bývanie v 3. štvrťroku 2026 zdraželo o 2,6 %, najviac 1- a 2-izbové a staršie byty. ECB sadzby nezmenila. Čo z toho plynie pre maklérov?',
+    keyword: 'ceny nehnuteľností 3. štvrťrok 2026',
+    author: 'Andrej Ondruš',
+    date: '2026-11-30',
+    published: true,
+    body: `# Ceny nehnuteľností v 3. štvrťroku 2026: malé a staršie byty ťahajú trh
+
+Mnohí čakali, že drahšie hypotéky v lete pribrzdia realitný trh. Nestalo sa. Národná banka Slovenska (NBS) 3. novembra 2026 zverejnila dáta za 3. štvrťrok a jej komentár má výstižný názov: „Drahšie hypotéky zatiaľ rast cien nehnuteľností nepribrzdili“. Kupujúci sa podľa NBS ponáhľali kúpiť skôr, než úvery ešte viac zdražejú. Najviac to bolo vidieť na malých a starších bytoch.
+
+Pre makléra je táto správa zaujímavejšia v detailoch než v celoslovenskom priemere. Rozhoduje, aký typ bytu predávate a v ktorom kraji. Všetky čísla nižšie sú z primárnych zdrojov NBS a Európskej centrálnej banky (ECB).
+
+## Celkový obraz: +2,6 % za štvrťrok, +10,9 % medziročne
+
+Priemerná ponuková cena nehnuteľností na bývanie na Slovensku dosiahla v 3. štvrťroku 2026 **3 120 €/m²**. Oproti 2. štvrťroku je to **o 2,6 %** (o 78 €/m²) viac. Medziročný rast sa podľa NBS mierne zrýchlil na **10,9 %**. Ešte v 2. štvrťroku bol 9,5 %.
+
+NBS vysvetľuje, prečo trh nespomalil. Priemerná úroková sadzba nových hypoték stúpla z **3,8 % v júni na 3,9 % v septembri**. Prírastok nových úverov na bývanie však zostal vysoký a mierne spomaľovať začal až ku koncu štvrťroka. Podľa NBS to môže naznačovať, že domácnosti očakávali ďalšie zvyšovanie sadzieb, a preto kúpu urýchlili.
+
+Dôležitá je aj veta, ktorou NBS komentár uzatvára: letná úverová aktivita dala cenám krátkodobý impulz, no septembrové údaje o čerpaní hypoték naznačujú, že **jeho životnosť je obmedzená**. Inými slovami, ťahúň rastu z leta nemusí vydržať.
+
+## Malé byty zdraželi najviac, veľké zlacneli
+
+Najzaujímavejší je pohľad podľa typu nehnuteľnosti. NBS píše, že oproti predošlému štvrťroku zdraželi najviac jedno- a dvojizbové byty. Podľa jej tabuľky cien podľa typu nehnuteľnosti:
+
+- **1-izbové byty:** 4 224 €/m² (2. štvrťrok: 4 089 €/m²), teda približne **+3,3 %**.
+- **2-izbové byty:** 3 718 €/m² (2. štvrťrok: 3 629 €/m²), približne **+2,5 %**.
+- **3-izbové byty:** 3 198 €/m² (2. štvrťrok: 3 161 €/m²), približne **+1,2 %**.
+- **5-izbové a väčšie byty:** 2 913 €/m², teda **pokles o 7 %**. NBS dodáva, že ide o korekciu približne rovnako výrazného rastu v predošlom štvrťroku.
+
+Priemerná cena všetkých bytov vzrástla o **1,9 %** na **3 497 €/m²**. Domy zdraželi podobne, o **1,8 %** na **2 202 €/m²**. Podľa mesačných dát poskočili ceny bytov najmä v júli, kým domom sa najviac darilo ku koncu štvrťroka.
+
+### Staršie nehnuteľnosti predbehli novostavby
+
+Novostavby zdraželi len o **1,5 %**. NBS uvádza, že to nie je ani polovičné tempo v porovnaní so staršími nehnuteľnosťami. Podiel novostavieb v dátach NBS sa štvrťrok za štvrťrokom mierne znižuje a aktuálne tvoria **26 %**.
+
+## Ponuka sa zmenšuje a posúva k bytom
+
+Počet nových inzerátov bol podľa NBS **o 2 % nižší** ako pred rokom. Zároveň vzrástol podiel bytov v ponuke na **najvyššiu úroveň za tri roky**. Pre makléra to znamená dve veci. Dobrých nehnuteľností na predaj je menej, takže náber má väčšiu cenu. A pri bytoch je zároveň väčšia konkurencia v ponuke, takže inzerát musí vyniknúť.
+
+## Regióny: Banská Bystrica vedie, Košice mierne klesli
+
+Medzištvrťročné zmeny podľa krajov ukazujú veľké rozdiely:
+
+- **Banskobystrický kraj: +9,3 %** na 2 013 €/m². NBS to pripisuje okoliu krajského mesta a drahšiemu segmentu, kde do ponuky pribudlo viac novostavieb.
+- **Trnavský kraj: +4,4 %** na 2 155 €/m². Rast ťahali byty v okrese Dunajská Streda a domy v okrese Trnava. Podľa NBS je pritom bývanie v Trnavskom kraji pri zohľadnení priemerného platu a splátky hypotéky stále relatívne najdostupnejšie.
+- **Bratislavský kraj: +2,7 %** na 3 987 €/m². Najviac sa darilo okresom Bratislava IV a V. Bratislava mala stále najväčší vplyv na celoslovenský rast, no jej príspevok sa oproti prelomu rokov oslabil.
+- **Košický kraj: −0,3 %** na 2 789 €/m². Ako jediný kraj zaznamenal pokles.
+
+Najlacnejší ostáva Nitriansky kraj s priemerom **1 696 €/m²**.
+
+## Sadzby: ECB v októbri bez zmeny, ďalšie rozhodnutie 17. decembra
+
+Európska centrálna banka 29. októbra 2026 ponechala svoje tri kľúčové sadzby bez zmeny. Depozitná sadzba zostala na **2,50 %**, sadzba hlavných refinančných operácií na **2,65 %** a sadzba jednodňových úverov na **2,90 %**. ECB zároveň upozornila, že ceny energií ďalej rastú a predstavujú riziko vyššej inflácie. Dopredu sa nezaväzuje k žiadnemu smeru sadzieb a rozhoduje zasadnutie po zasadnutí.
+
+Najbližšie menovopolitické rozhodnutie ECB je naplánované na **17. decembra 2026**. Pre vašich klientov je to dátum, ktorý môže ovplyvniť ponuky bánk na začiatku roka.
+
+## Čo to znamená pre makléra
+
+1. **Pri 1- a 2-izbových bytoch rátajte so silným dopytom.** Práve tu NBS vidí najvyšší rast. Dopyty na malé byty vybavujte čo najrýchlejšie. Kto odpovie neskoro, často príde o záujemcu.
+2. **Pri veľkých bytoch buďte pri cene opatrní.** Byty s piatimi a viac izbami v 3. štvrťroku zlacneli o 7 %. Pri nábere ukážte predávajúcemu reálne dáta, nie len svoje očakávania.
+3. **Staršie byty nie sú druhá liga.** Rástli viac ako dvojnásobne rýchlejšie než novostavby. Pri nábere staršieho bytu je to dobrý argument pre predávajúceho.
+4. **Argumentujte krajom, nie celoslovenským priemerom.** Košický kraj mierne klesol, Banskobystrický rástol o 9,3 %. Celoslovenské +2,6 % sa na náberovom stretnutí v Košiciach nehodí.
+5. **Nepredpokladajte, že letné tempo vydrží.** Sama NBS píše, že impulz z letných hypoték má obmedzenú životnosť. Pripravte klientov na to, že rozhodovanie môže byť v zime pomalšie.
+6. **Sledujte 17. december.** Po rozhodnutí ECB pošlite kupujúcim v databáze krátku vecnú správu. Je to prirodzený dôvod ozvať sa ľuďom, ktorí s kúpou váhajú.
+
+## Rýchlosť rozhoduje aj v zime
+
+Keď je ponuka menšia a malé byty idú rýchlo, víťazí maklér, ktorý nestráca čas administratívou. **Revolis.ai** je AI CRM pre realitných maklérov. Dopyty, ktoré vám prídu e-mailom z realitných portálov, sa v CRM uložia samé aj s kontaktom. AI dopyty zoradí, aby ste hneď videli, ktorým sa venovať teraz. Z parametrov nehnuteľnosti vám pripraví text inzerátu, vy ho len doladíte. Kontakty, dopyty aj nehnuteľnosti máte na jednom mieste.
+
+Ak to chcete vyskúšať na vlastných dopytoch, Revolis.ai ponúka **14-dňovú skúšku zdarma bez karty**. [Vytvoriť účet na app.revolis.ai](https://app.revolis.ai/register)
+
+---
+
+## Zdroje
+
+- Národná banka Slovenska: Rýchly komentár „Drahšie hypotéky zatiaľ rast cien nehnuteľností nepribrzdili“ (R. Vrbovský), zverejnené 3. 11. 2026. https://nbs.sk/komentare/drahsie-hypoteky-zatial-rast-cien-nehnutelnosti-nepribrzdili/ (zdroj dát NBS: United Classifieds, NARKS, NBS)
+- Národná banka Slovenska: Ceny nehnuteľností na bývanie – štatistika za 3. štvrťrok 2026, stav k 30. 11. 2026. https://nbs.sk/statisticke-udaje/vybrane-makroekonomicke-ukazovatele/ceny-nehnutelnosti-na-byvanie/
+- NBS, export „Vývoj cien nehnuteľností na bývanie v SR“ (CSV), stav k 30. 11. 2026. https://nbs.sk/export/sk/real-estate-price-total/csv
+- NBS, export „Ceny nehnuteľností na bývanie podľa typu bytu a domu v €/m2“ (CSV), stav k 30. 11. 2026. https://nbs.sk/export/sk/real-estate-price-by-type/csv – percentuálne zmeny podľa počtu izieb (okrem −7 % pri najväčších bytoch, ktoré uvádza NBS) sú vypočítané z týchto údajov.
+- NBS, export „Ceny nehnuteľností na bývanie podľa krajov v €/m2“ (CSV), stav k 30. 11. 2026. https://nbs.sk/export/sk/real-estate-price-by-region/csv
+- Európska centrálna banka: Monetary policy decisions, 29. 10. 2026. https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html
+- Európska centrálna banka: Meetings of the Governing Council and the General Council (kalendár zasadnutí), stav k 30. 11. 2026. https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html
+- Revolis.ai – popis funkcií, stav k 30. 11. 2026. https://www.revolis.ai
+`,
+  },
   {
     slug: FIRST_ARTICLE_SLUG,
     title: 'Ceny nehnuteľností 2026: spomalenie, sadzby a nové LTV',
@@ -294,6 +389,17 @@ export function blogArticlePath(slug: string): string {
 
 export function getPublishedBlogPaths(): string[] {
   return [BLOG_INDEX_PATH, ...listPublishedArticles().map((article) => blogArticlePath(article.slug))]
+}
+
+export function lastModifiedForSitemapPath(path: string): string {
+  if (path === BLOG_INDEX_PATH) {
+    return listPublishedArticles()[0]?.date ?? STATIC_SITEMAP_LASTMOD
+  }
+  if (path.startsWith(`${BLOG_INDEX_PATH}/`)) {
+    const slug = path.slice(BLOG_INDEX_PATH.length + 1)
+    return getPublishedArticle(slug)?.date ?? STATIC_SITEMAP_LASTMOD
+  }
+  return STATIC_SITEMAP_LASTMOD
 }
 
 export function formatBlogDate(isoDate: string): string {
