@@ -31,15 +31,17 @@ import { PUBLIC_SITEMAP_PATHS } from '../lib/site'
 
 const ARTICLE_PATH = `/blog/${FIRST_ARTICLE_SLUG}`
 const Q3_ARTICLE_PATH = `/blog/${Q3_2026_ARTICLE_SLUG}`
+const HYPOTEKY_PATH = `/blog/${HYPOTEKY_2027_ARTICLE_SLUG}`
 
 describe('blog articles', () => {
   it('publishes the first market article with required metadata', () => {
     const articles = listPublishedArticles()
     const article = getPublishedArticle(FIRST_ARTICLE_SLUG)
 
-    expect(articles).toHaveLength(4)
+    expect(articles).toHaveLength(5)
     expect(articles.map((item) => item.slug)).toEqual([
       Q3_2026_ARTICLE_SLUG,
+      HYPOTEKY_2027_ARTICLE_SLUG,
       AI_LISTING_ARTICLE_SLUG,
       CRM_CHECKLIST_ARTICLE_SLUG,
       FIRST_ARTICLE_SLUG,
@@ -96,6 +98,41 @@ describe('blog articles', () => {
     expect(article?.body).not.toMatch(/pilot/i)
     expect(formatBlogDate('2026-11-30')).toBe('30. novembra 2026')
   })
+
+  it('publishes the hypotéky 2027 LTV article with the approved copy', () => {
+    const article = getPublishedArticle(HYPOTEKY_2027_ARTICLE_SLUG)
+    expect(article?.published).toBe(true)
+    expect(article?.slug).toBe('hypoteky-2027-nove-pravidla-ltv-nbs')
+    expect(article?.title).toBe('Hypotéky 2027: nové pravidlá LTV od NBS a čo to znamená pre makléra')
+    expect(article?.description).toBe(
+      'Od 1. 1. 2027 NBS mení limity LTV pri hypotékach. Mladí na prvé bývanie môžu ísť do 90 %, limit 70 % pri tretej nehnuteľnosti platí až od júla.',
+    )
+    expect(article?.keyword).toBe('hypotéky 2027')
+    expect(article?.author).toBe('Andrej Ondruš')
+    expect(article?.date).toBe('2026-11-30')
+    expect(article?.body.startsWith('# Hypotéky 2027: nové pravidlá LTV od NBS a čo to znamená pre makléra')).toBe(true)
+    expect(article?.body).toContain('https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html')
+    expect(article?.body).toContain('https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html')
+    expect(article?.body).toContain(
+      'https://nbs.sk/komentare/drahsie-hypoteky-zatial-rast-cien-nehnutelnosti-nepribrzdili/',
+    )
+    expect(article?.body).toContain('https://nbs.sk/aktuality/nbs-upravuje-pravidla-pri-hypotekach/')
+    expect(article?.body).toContain(
+      'https://nbs.sk/financna-stabilita/otazky-a-odpovede-k-zavedeniu-rozdielnych-limitov-pre-ltv/',
+    )
+    expect(article?.body).toContain('https://nbs.sk/dokument/13564064-a078-4a9c-9f14-978bcbedd342/stiahnut')
+    expect(article?.body).toContain(
+      'https://nbs.sk/dokument/24f81e42-8e1a-43fc-a6c7-92c0632f3d20/stiahnut/?force=true',
+    )
+    expect(article?.body).toContain('https://nbs.sk/legislativa/vestnik-nbs/2026-2/')
+    expect(article?.body).toContain('https://nbs.sk/financna-stabilita/nastroje-fs/dsti/')
+    expect(article?.body).toContain('https://nbs.sk/financna-stabilita/nastroje-fs/dti/')
+    expect(article?.body).toContain('https://www.revolis.ai')
+    expect(article?.body).toContain('https://app.revolis.ai/register')
+    expect(article?.body).toContain('14-dňovú skúšku zdarma bez karty')
+    expect(article?.body).toContain('Limit 70 % pri tretej a ďalšej nehnuteľnosti začína až 1. júla 2027.')
+    expect(article?.body).not.toMatch(/pilot/i)
+  })
 })
 
 describe('renderMarkdown', () => {
@@ -126,8 +163,10 @@ describe('blog pages', () => {
     expect(html).toContain('Prehľad pre maklérov')
     expect(html).toContain('Ceny nehnuteľností 2026: spomalenie, sadzby a nové LTV')
     expect(html).toContain('Ceny nehnuteľností v 3. štvrťroku 2026: malé byty ťahajú trh')
+    expect(html).toContain('Hypotéky 2027: nové pravidlá LTV od NBS a čo to znamená pre makléra')
     expect(html).toContain(`href="${ARTICLE_PATH}"`)
     expect(html).toContain(`href="${Q3_ARTICLE_PATH}"`)
+    expect(html).toContain(`href="${HYPOTEKY_PATH}"`)
     expect(html).toContain('19. októbra 2026')
     expect(html).toContain('30. novembra 2026')
     expect(html).toContain('slovenským trhom nehnuteľností')
@@ -160,6 +199,7 @@ describe('blog pages', () => {
 
     expect(await generateStaticParams()).toEqual([
       { slug: Q3_2026_ARTICLE_SLUG },
+      { slug: HYPOTEKY_2027_ARTICLE_SLUG },
       { slug: AI_LISTING_ARTICLE_SLUG },
       { slug: CRM_CHECKLIST_ARTICLE_SLUG },
       { slug: FIRST_ARTICLE_SLUG },
@@ -177,6 +217,7 @@ describe('blog sitemap contract', () => {
     expect(getPublishedBlogPaths()).toEqual([
       '/blog',
       Q3_ARTICLE_PATH,
+      HYPOTEKY_PATH,
       listingPath,
       checklistPath,
       ARTICLE_PATH,
@@ -184,12 +225,14 @@ describe('blog sitemap contract', () => {
     expect(PUBLIC_SITEMAP_PATHS).toContain('/blog')
     expect(PUBLIC_SITEMAP_PATHS).toContain(ARTICLE_PATH)
     expect(PUBLIC_SITEMAP_PATHS).toContain(Q3_ARTICLE_PATH)
+    expect(PUBLIC_SITEMAP_PATHS).toContain(HYPOTEKY_PATH)
     expect(PUBLIC_SITEMAP_PATHS).toContain(listingPath)
     expect(PUBLIC_SITEMAP_PATHS).toContain(checklistPath)
     const urls = sitemap().map((entry) => entry.url)
     expect(urls).toContain('https://www.revolis.ai/blog')
     expect(urls).toContain(`https://www.revolis.ai${ARTICLE_PATH}`)
     expect(urls).toContain(`https://www.revolis.ai${Q3_ARTICLE_PATH}`)
+    expect(urls).toContain(`https://www.revolis.ai${HYPOTEKY_PATH}`)
     expect(urls).toContain(`https://www.revolis.ai${listingPath}`)
     expect(urls).toContain(`https://www.revolis.ai${checklistPath}`)
   })
@@ -202,19 +245,21 @@ describe('blog sitemap contract', () => {
     expect(lastModifiedForSitemapPath('/balik')).toBe('2026-11-16')
     expect(lastModifiedForSitemapPath('/blog')).toBe('2026-11-30')
     expect(lastModifiedForSitemapPath(Q3_ARTICLE_PATH)).toBe('2026-11-30')
+    expect(lastModifiedForSitemapPath(HYPOTEKY_PATH)).toBe('2026-11-30')
     expect(lastModifiedForSitemapPath(`/blog/${AI_LISTING_ARTICLE_SLUG}`)).toBe('2026-11-16')
     expect(lastModifiedForSitemapPath(`/blog/${CRM_CHECKLIST_ARTICLE_SLUG}`)).toBe('2026-11-16')
     expect(lastModifiedForSitemapPath(ARTICLE_PATH)).toBe('2026-10-19')
     expect(byUrl['https://www.revolis.ai/']).toBe('2026-11-16')
     expect(byUrl['https://www.revolis.ai/blog']).toBe('2026-11-30')
     expect(byUrl[`https://www.revolis.ai${Q3_ARTICLE_PATH}`]).toBe('2026-11-30')
+    expect(byUrl[`https://www.revolis.ai${HYPOTEKY_PATH}`]).toBe('2026-11-30')
     expect(byUrl[`https://www.revolis.ai/blog/${AI_LISTING_ARTICLE_SLUG}`]).toBe('2026-11-16')
     expect(byUrl[`https://www.revolis.ai/blog/${CRM_CHECKLIST_ARTICLE_SLUG}`]).toBe('2026-11-16')
     expect(byUrl[`https://www.revolis.ai${ARTICLE_PATH}`]).toBe('2026-10-19')
   })
 
   it('keeps missing and retired slugs out of the public sitemap', () => {
-    for (const slug of ['crm-pre-realitnych-maklerov', HYPOTEKY_2027_ARTICLE_SLUG]) {
+    for (const slug of ['crm-pre-realitnych-maklerov']) {
       const draftPath = `/blog/${slug}`
       expect(PUBLIC_SITEMAP_PATHS).not.toContain(draftPath)
       expect(getPublishedBlogPaths()).not.toContain(draftPath)
@@ -223,7 +268,7 @@ describe('blog sitemap contract', () => {
     }
     expect(getArticle(CRM_CHECKLIST_ARTICLE_SLUG)?.published).toBe(true)
     expect(getArticle(AI_LISTING_ARTICLE_SLUG)?.published).toBe(true)
-    expect(getArticle(HYPOTEKY_2027_ARTICLE_SLUG)?.published).toBeUndefined()
+    expect(getArticle(HYPOTEKY_2027_ARTICLE_SLUG)?.published).toBe(true)
   })
 })
 

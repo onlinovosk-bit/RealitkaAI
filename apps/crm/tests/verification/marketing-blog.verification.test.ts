@@ -34,7 +34,8 @@ describe("marketing public blog", () => {
     expect(blog).not.toMatch(/pilot/i);
     expect(blog).toMatch(/slug: CRM_CHECKLIST_ARTICLE_SLUG[\s\S]{0,500}published: true/);
     expect(blog).toMatch(/slug: AI_LISTING_ARTICLE_SLUG[\s\S]{0,500}published: true/);
-    expect(blog).not.toContain(`slug: '${HYPOTEKY_SLUG}'`);
+    expect(blog).toMatch(/slug: HYPOTEKY_2027_ARTICLE_SLUG[\s\S]{0,500}published: true/);
+    expect(blog).toContain(HYPOTEKY_SLUG);
 
     expect(seo).toContain("'/blog'");
     expect(seo).toContain(`'/blog/${SLUG}'`);
@@ -42,7 +43,7 @@ describe("marketing public blog", () => {
     expect(seo).toContain(`https://www.revolis.ai/blog/${Q3_SLUG}`);
     expect(seo).toContain(`https://www.revolis.ai/blog/${CHECKLIST_SLUG}`);
     expect(seo).toContain(`https://www.revolis.ai/blog/${LISTING_SLUG}`);
-    expect(seo).not.toContain(`https://www.revolis.ai/blog/${HYPOTEKY_SLUG}`);
+    expect(seo).toContain(`https://www.revolis.ai/blog/${HYPOTEKY_SLUG}`);
 
     expect(crmIndex).toContain('redirect("/landing")');
     expect(crmArticle).toContain('redirect("/landing")');
