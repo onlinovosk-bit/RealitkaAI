@@ -37,8 +37,13 @@ describe('blog articles', () => {
     const articles = listPublishedArticles()
     const article = getPublishedArticle(FIRST_ARTICLE_SLUG)
 
-    expect(articles).toHaveLength(2)
-    expect(articles.map((item) => item.slug)).toEqual([Q3_2026_ARTICLE_SLUG, FIRST_ARTICLE_SLUG])
+    expect(articles).toHaveLength(4)
+    expect(articles.map((item) => item.slug)).toEqual([
+      Q3_2026_ARTICLE_SLUG,
+      AI_LISTING_ARTICLE_SLUG,
+      CRM_CHECKLIST_ARTICLE_SLUG,
+      FIRST_ARTICLE_SLUG,
+    ])
     expect(article?.slug).toBe(FIRST_ARTICLE_SLUG)
     expect(article?.title).toBe('Ceny nehnuteľností 2026: spomalenie, sadzby a nové LTV')
     expect(article?.description).toContain('NBS:')
@@ -155,6 +160,8 @@ describe('blog pages', () => {
 
     expect(await generateStaticParams()).toEqual([
       { slug: Q3_2026_ARTICLE_SLUG },
+      { slug: AI_LISTING_ARTICLE_SLUG },
+      { slug: CRM_CHECKLIST_ARTICLE_SLUG },
       { slug: FIRST_ARTICLE_SLUG },
     ])
     const meta = await generateMetadata({ params: Promise.resolve({ slug: FIRST_ARTICLE_SLUG }) })
@@ -164,15 +171,27 @@ describe('blog pages', () => {
 })
 
 describe('blog sitemap contract', () => {
-  it('exposes /blog and both published article slugs', () => {
-    expect(getPublishedBlogPaths()).toEqual(['/blog', Q3_ARTICLE_PATH, ARTICLE_PATH])
+  it('exposes /blog and all published article slugs', () => {
+    const checklistPath = `/blog/${CRM_CHECKLIST_ARTICLE_SLUG}`
+    const listingPath = `/blog/${AI_LISTING_ARTICLE_SLUG}`
+    expect(getPublishedBlogPaths()).toEqual([
+      '/blog',
+      Q3_ARTICLE_PATH,
+      listingPath,
+      checklistPath,
+      ARTICLE_PATH,
+    ])
     expect(PUBLIC_SITEMAP_PATHS).toContain('/blog')
     expect(PUBLIC_SITEMAP_PATHS).toContain(ARTICLE_PATH)
     expect(PUBLIC_SITEMAP_PATHS).toContain(Q3_ARTICLE_PATH)
+    expect(PUBLIC_SITEMAP_PATHS).toContain(listingPath)
+    expect(PUBLIC_SITEMAP_PATHS).toContain(checklistPath)
     const urls = sitemap().map((entry) => entry.url)
     expect(urls).toContain('https://www.revolis.ai/blog')
     expect(urls).toContain(`https://www.revolis.ai${ARTICLE_PATH}`)
     expect(urls).toContain(`https://www.revolis.ai${Q3_ARTICLE_PATH}`)
+    expect(urls).toContain(`https://www.revolis.ai${listingPath}`)
+    expect(urls).toContain(`https://www.revolis.ai${checklistPath}`)
   })
 
   it('stamps lastmod from the article date and a fixed date for static pages', () => {
@@ -183,28 +202,27 @@ describe('blog sitemap contract', () => {
     expect(lastModifiedForSitemapPath('/balik')).toBe('2026-11-16')
     expect(lastModifiedForSitemapPath('/blog')).toBe('2026-11-30')
     expect(lastModifiedForSitemapPath(Q3_ARTICLE_PATH)).toBe('2026-11-30')
+    expect(lastModifiedForSitemapPath(`/blog/${AI_LISTING_ARTICLE_SLUG}`)).toBe('2026-11-16')
+    expect(lastModifiedForSitemapPath(`/blog/${CRM_CHECKLIST_ARTICLE_SLUG}`)).toBe('2026-11-16')
     expect(lastModifiedForSitemapPath(ARTICLE_PATH)).toBe('2026-10-19')
     expect(byUrl['https://www.revolis.ai/']).toBe('2026-11-16')
     expect(byUrl['https://www.revolis.ai/blog']).toBe('2026-11-30')
     expect(byUrl[`https://www.revolis.ai${Q3_ARTICLE_PATH}`]).toBe('2026-11-30')
+    expect(byUrl[`https://www.revolis.ai/blog/${AI_LISTING_ARTICLE_SLUG}`]).toBe('2026-11-16')
+    expect(byUrl[`https://www.revolis.ai/blog/${CRM_CHECKLIST_ARTICLE_SLUG}`]).toBe('2026-11-16')
     expect(byUrl[`https://www.revolis.ai${ARTICLE_PATH}`]).toBe('2026-10-19')
   })
 
-  it('keeps unpublished articles out of the public sitemap', () => {
-    for (const slug of [
-      'crm-pre-realitnych-maklerov',
-      CRM_CHECKLIST_ARTICLE_SLUG,
-      AI_LISTING_ARTICLE_SLUG,
-      HYPOTEKY_2027_ARTICLE_SLUG,
-    ]) {
+  it('keeps missing and retired slugs out of the public sitemap', () => {
+    for (const slug of ['crm-pre-realitnych-maklerov', HYPOTEKY_2027_ARTICLE_SLUG]) {
       const draftPath = `/blog/${slug}`
       expect(PUBLIC_SITEMAP_PATHS).not.toContain(draftPath)
       expect(getPublishedBlogPaths()).not.toContain(draftPath)
       expect(sitemap().map((entry) => entry.url)).not.toContain(`https://www.revolis.ai${draftPath}`)
       expect(getPublishedArticle(slug)).toBeUndefined()
     }
-    expect(getArticle(CRM_CHECKLIST_ARTICLE_SLUG)?.published).toBe(false)
-    expect(getArticle(AI_LISTING_ARTICLE_SLUG)?.published).toBe(false)
+    expect(getArticle(CRM_CHECKLIST_ARTICLE_SLUG)?.published).toBe(true)
+    expect(getArticle(AI_LISTING_ARTICLE_SLUG)?.published).toBe(true)
     expect(getArticle(HYPOTEKY_2027_ARTICLE_SLUG)?.published).toBeUndefined()
   })
 })
@@ -216,7 +234,7 @@ describe('removed older CRM draft', () => {
   })
 })
 
-function expectDraftArticle(opts: {
+function expectCatalogArticle(opts: {
   slug: string
   title: string
   keyword: string
@@ -224,8 +242,8 @@ function expectDraftArticle(opts: {
 }) {
   const article = getArticle(opts.slug)
   expect(article).toBeDefined()
-  expect(getPublishedArticle(opts.slug)).toBeUndefined()
-  expect(article?.published).toBe(false)
+  expect(getPublishedArticle(opts.slug)?.slug).toBe(opts.slug)
+  expect(article?.published).toBe(true)
   expect(article?.title).toBe(opts.title)
   expect(article?.keyword).toBe(opts.keyword)
   expect(article?.author).toBe('Andrej Ondruš')
@@ -246,9 +264,9 @@ function expectDraftArticle(opts: {
   expect(words).toBeLessThanOrEqual(1200)
 }
 
-describe('draft CRM checklist article', () => {
-  it('stores unpublished selection-checklist metadata with merged portal and import claims', () => {
-    expectDraftArticle({
+describe('CRM checklist article', () => {
+  it('stores published selection-checklist metadata with merged portal and import claims', () => {
+    expectCatalogArticle({
       slug: CRM_CHECKLIST_ARTICLE_SLUG,
       title: 'Ako vybrať CRM pre realitných maklérov: 10 otázok pred rozhodnutím',
       keyword: 'ako vybrať CRM pre realitných maklérov',
@@ -279,9 +297,9 @@ describe('draft CRM checklist article', () => {
   })
 })
 
-describe('draft AI listing article', () => {
-  it('stores unpublished listing-copy metadata, H2 and content rules', () => {
-    expectDraftArticle({
+describe('AI listing article', () => {
+  it('stores published listing-copy metadata, H2 and content rules', () => {
+    expectCatalogArticle({
       slug: AI_LISTING_ARTICLE_SLUG,
       title: 'AI inzerát nehnuteľnosti: ako ho pripraviť rýchlo a bez chýb',
       keyword: 'AI inzerát nehnuteľnosti',

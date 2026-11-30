@@ -217,7 +217,7 @@ Ak chcete najprv vidieť, ako to vyzerá, [pozrite si ukážku Revolis](/demo). 
     keyword: 'ako vybrať CRM pre realitných maklérov',
     author: 'Andrej Ondruš',
     date: '2026-11-16',
-    published: false,
+    published: true,
     body: `# Ako vybrať CRM pre realitných maklérov: 10 otázok pred rozhodnutím
 
 Kancelária zvyčajne nekupuje ďalší program. Kupuje odpoveď na to, či dopyt z portálu skončí v evidencii, alebo v schránke, kým maklér stojí na obhliadke. Tento text je výberový checklist: desať otázok, ktoré si položte na ukážke alebo vo vlastnom účte, kým sa rozhodnete. Nie je to prehľad toho, čo má realitné CRM všeobecne vedieť. Tu ide o praktický výber.
@@ -299,7 +299,7 @@ Ak chcete checklist vyskúšať na vlastných dopytoch, Revolis je **14 dní zad
     keyword: 'AI inzerát nehnuteľnosti',
     author: 'Andrej Ondruš',
     date: '2026-11-16',
-    published: false,
+    published: true,
     body: `# AI inzerát nehnuteľnosti: ako ho pripraviť rýchlo a bez chýb
 
 Maklér nestráca obchody na obhliadke. Stráca ich v hodine, kým z parametrov bytu skladá text na portál, potom inú verziu na Facebook a ešte jednu do e-mailu záujemcom. **AI inzerát nehnuteľnosti** má tú hodinu skrátiť. Má ale jednu podmienku: text musí sedieť na fakty, ktoré kancelária naozaj má. Inak ide von sľub, ktorý na obhliadke neobstojí.

@@ -56,6 +56,8 @@ describe('sitemap()', () => {
       '/balik',
       '/blog',
       `/blog/${Q3_2026_ARTICLE_SLUG}`,
+      `/blog/${AI_LISTING_ARTICLE_SLUG}`,
+      `/blog/${CRM_CHECKLIST_ARTICLE_SLUG}`,
       '/blog/ceny-nehnutelnosti-2026-sadzby-nove-ltv',
     ])
     expect(urls).toEqual([
@@ -64,6 +66,8 @@ describe('sitemap()', () => {
       'https://www.revolis.ai/balik',
       'https://www.revolis.ai/blog',
       'https://www.revolis.ai/blog/ceny-nehnutelnosti-3-stvrtrok-2026-male-byty',
+      'https://www.revolis.ai/blog/ai-inzerat-nehnutelnosti',
+      'https://www.revolis.ai/blog/crm-pre-realitnych-maklerov-ako-vybrat',
       'https://www.revolis.ai/blog/ceny-nehnutelnosti-2026-sadzby-nove-ltv',
     ])
     expect(entries.map((entry) => entry.lastModified)).toEqual([
@@ -72,6 +76,8 @@ describe('sitemap()', () => {
       '2026-11-16',
       '2026-11-30',
       '2026-11-30',
+      '2026-11-16',
+      '2026-11-16',
       '2026-10-19',
     ])
     expect(urls.every((url) => url.startsWith('https://www.revolis.ai'))).toBe(true)
@@ -80,8 +86,6 @@ describe('sitemap()', () => {
       false,
     )
     expect(PUBLIC_SITEMAP_PATHS).not.toContain('/blog/crm-pre-realitnych-maklerov')
-    expect(PUBLIC_SITEMAP_PATHS).not.toContain(`/blog/${CRM_CHECKLIST_ARTICLE_SLUG}`)
-    expect(PUBLIC_SITEMAP_PATHS).not.toContain(`/blog/${AI_LISTING_ARTICLE_SLUG}`)
     expect(PUBLIC_SITEMAP_PATHS).not.toContain(`/blog/${HYPOTEKY_2027_ARTICLE_SLUG}`)
   })
 })

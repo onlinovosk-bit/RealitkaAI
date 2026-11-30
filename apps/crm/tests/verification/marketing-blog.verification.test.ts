@@ -9,18 +9,16 @@ import { describe, expect, it } from "vitest";
 const ROOT = join(__dirname, "../../../..");
 const SLUG = "ceny-nehnutelnosti-2026-sadzby-nove-ltv";
 const Q3_SLUG = "ceny-nehnutelnosti-3-stvrtrok-2026-male-byty";
-const HIDDEN_SLUGS = [
-  "crm-pre-realitnych-maklerov-ako-vybrat",
-  "ai-inzerat-nehnutelnosti",
-  "hypoteky-2027-nove-pravidla-ltv-nbs",
-] as const;
+const CHECKLIST_SLUG = "crm-pre-realitnych-maklerov-ako-vybrat";
+const LISTING_SLUG = "ai-inzerat-nehnutelnosti";
+const HYPOTEKY_SLUG = "hypoteky-2027-nove-pravidla-ltv-nbs";
 
 function read(rel: string) {
   return readFileSync(join(ROOT, rel), "utf8");
 }
 
 describe("marketing public blog", () => {
-  it("keeps the first article on the marketing host and in the sitemap contract", () => {
+  it("keeps published articles on the marketing host and in the sitemap contract", () => {
     const blog = read("apps/marketing/lib/blog.ts");
     const seo = read("apps/marketing/__tests__/seo.test.ts");
     const crmIndex = read("apps/crm/src/app/(marketing)/blog/page.tsx");
@@ -34,17 +32,17 @@ describe("marketing public blog", () => {
     expect(blog).toContain("2026-11-30");
     expect(blog).toContain("https://app.revolis.ai/register");
     expect(blog).not.toMatch(/pilot/i);
-    expect(blog).toMatch(/slug: CRM_CHECKLIST_ARTICLE_SLUG[\s\S]*published: false/);
-    expect(blog).toMatch(/slug: AI_LISTING_ARTICLE_SLUG[\s\S]*published: false/);
-    expect(blog).not.toContain(`slug: '${HIDDEN_SLUGS[2]}'`);
+    expect(blog).toMatch(/slug: CRM_CHECKLIST_ARTICLE_SLUG[\s\S]{0,500}published: true/);
+    expect(blog).toMatch(/slug: AI_LISTING_ARTICLE_SLUG[\s\S]{0,500}published: true/);
+    expect(blog).not.toContain(`slug: '${HYPOTEKY_SLUG}'`);
 
     expect(seo).toContain("'/blog'");
     expect(seo).toContain(`'/blog/${SLUG}'`);
     expect(seo).toContain(`https://www.revolis.ai/blog/${SLUG}`);
     expect(seo).toContain(`https://www.revolis.ai/blog/${Q3_SLUG}`);
-    for (const slug of HIDDEN_SLUGS) {
-      expect(seo).not.toContain(`https://www.revolis.ai/blog/${slug}`);
-    }
+    expect(seo).toContain(`https://www.revolis.ai/blog/${CHECKLIST_SLUG}`);
+    expect(seo).toContain(`https://www.revolis.ai/blog/${LISTING_SLUG}`);
+    expect(seo).not.toContain(`https://www.revolis.ai/blog/${HYPOTEKY_SLUG}`);
 
     expect(crmIndex).toContain('redirect("/landing")');
     expect(crmArticle).toContain('redirect("/landing")');
