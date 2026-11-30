@@ -1,5 +1,7 @@
 # Revolis.AI — STAV NA JEDNEJ STRÁNKE
 
+> **2026-11-30 technické SEO:** marketing `robots.ts` menuje crawlerov a opakuje existujúce disallow; layout a články majú JSON-LD; sitemap test viaže `lastmod` na `published: true`. Draft PR. Merge/deploy/PROD nerobené. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-30**.
+
 > **2026-11-30 blog publish drafts:** `crm-pre-realitnych-maklerov-ako-vybrat` a `ai-inzerat-nehnutelnosti` na `published: true` + sitemap. `hypoteky-2027-nove-pravidla-ltv-nbs` v katalógu nie je. Draft PR #972. Merge/deploy/PROD nerobené. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-30**.
 
 > **2026-11-30 blog Q3:** článok `/blog/ceny-nehnutelnosti-3-stvrtrok-2026-male-byty` + sitemap `lastmod`. Draft PR. Merge/deploy/PROD nerobené. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-30**.
@@ -70,13 +72,14 @@
 
 <!-- SESSION:START -->
 ## Session: postup v % (zdroj pre `.claude/hooks/session-progress.sh`)
-Cieľ: Blog Q3 + publish existujúcich draftov (draft PR #972)
+Cieľ: Technické SEO marketingového webu (draft PR)
 > % = podiel hotových míľnikov (rovnaká váha, nie odhad práce). Míľnik sa odškrtne iba s dôkazom z toho istého turnu.
-- [x] 1 — Rebase na aktuálny main (#964, `8d61d2f9`)
-- [x] 2 — `published: true` na checklist a AI inzerát; hypotéky-2027 chýba (nevytvorené)
-- [x] 3 — Marketing vitest 91/91, tsc 0, next build --webpack (4 slugy)
-- [ ] 4 — CI „Lint, test, build“ na heade draft PR
-- [ ] 5 — Merge (iba founder GO; v tomto GO zakázané)
+- [x] 1 — robots.txt: menovaní crawleri, tie isté disallow, sitemap URL
+- [x] 2 — JSON-LD Organization + WebSite v layoute; BlogPosting na článkoch
+- [x] 3 — sitemap: každý `published: true` s lastmod z `date`; nepublikovaný slug mimo
+- [x] 4 — marketing vitest 91/91, eslint zmenených súborov 0, tsc 0, next build --webpack
+- [ ] 5 — CI „Lint, test, build“ na heade draft PR
+- [ ] 6 — Merge (iba founder GO; v tomto GO zakázané)
 <!-- SESSION:END -->
 
 ## Hotové 2026-10-07 — s dôkazom (REALVIA-SEC-01)

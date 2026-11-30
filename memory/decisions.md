@@ -1,3 +1,11 @@
+## 2026-11-30 — BUILD: technické SEO marketingového webu (draft PR)
+**GO:** Founder 30. 11. 2026 — jeden draft PR v marketingovej appke (`/blog`, `/sitemap.xml`). Merge, ready-for-review, deploy, Vercel, Stripe, Supabase a tajomstvá zakázané.
+**Čo:** existujúci `apps/marketing/app/robots.ts` dostal menovaných crawlerov (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, PerplexityBot, Google-Extended, Bingbot, Googlebot) s rovnakým allow `/` a `ROBOTS_DISALLOW`. `homepageJsonLd` je v root layoute (statická homepage ho už mala). Článok používa `blogPostingJsonLd` z frontmatter; `dateModified` = jediné pole `date`. Sitemap test viaže každý `published: true` na `lastmod` a vynecháva nepublikovaný slug. Žiadny Offer.
+**Dôkaz:** marketing vitest 91/91; eslint zmenených súborov exit 0; `tsc --noEmit` exit 0; `next build --webpack` (Next 16.2.4 v tomto workspaces) vygeneroval robots.txt, sitemap.xml a BlogPosting v HTML štyroch slugov. CRM `marketing-blog.verification` 1/1.
+**Nerobené:** merge, deploy, zmena `vercel.json`, ceny, Offer schema.
+**BUILD/BACKLOG:** BUILD (indexácia až po merge a nasadení foundera).
+**Rollback:** revert vetvy `cursor/marketing-technical-seo-ba3d`.
+
 ## 2026-11-30 — BUILD: publikovať existujúce blog drafty (ten istý draft PR)
 **GO:** Founder 30. 11. 2026 13:21 (relayed via Priority Revolis). Ten istý draft PR. Merge zakázaný.
 **Čo:** rebase na `origin/main` `8d61d2f9` (#964). `published: true` na `crm-pre-realitnych-maklerov-ako-vybrat` a `ai-inzerat-nehnutelnosti` (copy bez zmeny). `hypoteky-2027-nove-pravidla-ltv-nbs` na main nie je — nevytvorené.
