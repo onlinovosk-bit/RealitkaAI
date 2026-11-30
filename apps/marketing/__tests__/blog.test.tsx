@@ -23,7 +23,9 @@ import {
 import {
   articleBreadcrumbJsonLd,
   blogCollectionJsonLd,
+  blogPostingJsonLd,
   jsonLdContainsForbiddenCommercialSchema,
+  jsonLdScript,
 } from '../lib/json-ld'
 import { renderMarkdown } from '../lib/markdown'
 import sitemap from '../app/sitemap'
@@ -153,8 +155,18 @@ describe('blog pages', () => {
     expect(html).toContain('REVOLIS')
     expect(html).toContain('pozrite si ukážku Revolis')
     expect(html).toContain('href="/demo"')
+    expect(html).toContain('"@type":"BlogPosting"')
     expect(html).toContain('"@type":"BreadcrumbList"')
     expect(html).toContain('Domov')
+    const posting = blogPostingJsonLd(getArticle(FIRST_ARTICLE_SLUG)!)
+    expect(posting.headline).toBe('Ceny nehnuteľností 2026: spomalenie, sadzby a nové LTV')
+    expect(posting.datePublished).toBe('2026-10-19')
+    expect(posting.dateModified).toBe('2026-10-19')
+    expect(posting.author).toEqual({ '@type': 'Person', name: 'Andrej Ondruš' })
+    expect(posting.publisher.name).toBe('Revolis.ai')
+    expect(posting.inLanguage).toBe('sk')
+    expect(html).toContain(jsonLdScript(posting))
+    expect(jsonLdContainsForbiddenCommercialSchema(posting)).toBe(false)
     expect(html).not.toMatch(/pilot/i)
     expect(html).not.toMatch(/cenník/i)
 

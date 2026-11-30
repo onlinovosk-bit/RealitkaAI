@@ -1,13 +1,15 @@
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import { describe, expect, it } from 'vitest'
-import robots, { marketingSitemapUrl } from '../app/robots'
+import robots, { EXPLICIT_ROBOTS_AGENTS, marketingSitemapUrl } from '../app/robots'
 import sitemap from '../app/sitemap'
 import {
   AI_LISTING_ARTICLE_SLUG,
   CRM_CHECKLIST_ARTICLE_SLUG,
   HYPOTEKY_2027_ARTICLE_SLUG,
   Q3_2026_ARTICLE_SLUG,
+  blogArticlePath,
+  listPublishedArticles,
 } from '../lib/blog'
 import {
   homepageJsonLd,
@@ -33,12 +35,27 @@ describe('marketing site origin', () => {
 describe('robots()', () => {
   it('allows marketing pages, disallows app/api/private routes, and points at the www sitemap', () => {
     const doc = robots()
-    const rules = Array.isArray(doc.rules) ? doc.rules[0] : doc.rules
+    const rules = Array.isArray(doc.rules) ? doc.rules : [doc.rules]
+    const wildcard = rules.find((rule) => rule.userAgent === '*')
+    const named = rules.find((rule) => Array.isArray(rule.userAgent))
 
-    expect(rules.userAgent).toBe('*')
-    expect(rules.allow).toBe('/')
-    expect(rules.disallow).toEqual(['/api/', '/app/', '/private/', '/zakulisie/'])
-    expect(ROBOTS_DISALLOW).toEqual(rules.disallow)
+    expect(EXPLICIT_ROBOTS_AGENTS).toEqual([
+      'GPTBot',
+      'OAI-SearchBot',
+      'ChatGPT-User',
+      'ClaudeBot',
+      'PerplexityBot',
+      'Google-Extended',
+      'Bingbot',
+      'Googlebot',
+    ])
+    expect(wildcard?.userAgent).toBe('*')
+    expect(wildcard?.allow).toBe('/')
+    expect(wildcard?.disallow).toEqual(['/api/', '/app/', '/private/', '/zakulisie/'])
+    expect(ROBOTS_DISALLOW).toEqual(wildcard?.disallow)
+    expect(named?.userAgent).toEqual([...EXPLICIT_ROBOTS_AGENTS])
+    expect(named?.allow).toBe('/')
+    expect(named?.disallow).toEqual([...ROBOTS_DISALLOW])
     expect(doc.sitemap).toBe('https://www.revolis.ai/sitemap.xml')
     expect(doc.sitemap).toBe(marketingSitemapUrl())
     expect(doc.host).toBe(MARKETING_SITE_ORIGIN)
@@ -87,6 +104,18 @@ describe('sitemap()', () => {
     )
     expect(PUBLIC_SITEMAP_PATHS).not.toContain('/blog/crm-pre-realitnych-maklerov')
     expect(PUBLIC_SITEMAP_PATHS).not.toContain(`/blog/${HYPOTEKY_2027_ARTICLE_SLUG}`)
+
+    const published = listPublishedArticles()
+    expect(published.length).toBeGreaterThan(0)
+    expect(published.every((article) => article.published)).toBe(true)
+    for (const article of published) {
+      const path = blogArticlePath(article.slug)
+      expect(PUBLIC_SITEMAP_PATHS).toContain(path)
+      expect(entries.find((entry) => entry.url === marketingUrl(path))?.lastModified).toBe(article.date)
+    }
+    const articleEntries = entries.filter((entry) => /\/blog\/[^/]+$/.test(entry.url))
+    expect(articleEntries).toHaveLength(published.length)
+    expect(urls).not.toContain(marketingUrl(`/blog/${HYPOTEKY_2027_ARTICLE_SLUG}`))
   })
 })
 
@@ -115,5 +144,9 @@ describe('homepage JSON-LD', () => {
     expect(types).toEqual(['Organization', 'WebSite'])
     expect(jsonLdContainsForbiddenCommercialSchema(parsed)).toBe(false)
     expect(html).toContain('href="/blog">Blog pre maklérov</a>')
+
+    const layout = readFileSync(resolve(__dirname, '../app/layout.tsx'), 'utf-8')
+    expect(layout).toContain('homepageJsonLd()')
+    expect(layout).toContain('application/ld+json')
   })
 })
