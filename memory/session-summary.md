@@ -1,3 +1,18 @@
+## Session 2026-11-30 (blog hypotéky 2027 LTV)
+### Dokončené
+- Nový článok `/blog/hypoteky-2027-nove-pravidla-ltv-nbs` v `apps/marketing/lib/blog.ts` (`published: true`, dátum 2026-11-30, presný copy z GO 14:05).
+- Základ `origin/main` `84260fde` — #972 už v main; sitemap lastmod helper znovupoužitý.
+- Marketing 92/92, tsc 0, `next build --webpack` SSG slugu; CRM verification 1/1.
+### Rozpracované / Pending
+- Draft PR; CI „Lint, test, build“ na hlave.
+- Merge/LIVE až na výslovné GO.
+### Kľúčové súbory zmenené
+- `apps/marketing/lib/blog.ts`: článok hypotéky 2027.
+- `apps/marketing/__tests__/blog.test.tsx`, `seo.test.ts`, `apps/crm/tests/verification/marketing-blog.verification.test.ts`.
+- `docs/reports/2026-11-30-blog-hypoteky-2027.md`.
+### Ďalší krok
+Po zelenom CI: founder review draft PR; merge až na „merguj“.
+
 ## Session 2026-11-30 (publish existujúcich blog draftov, #972)
 ### Dokončené
 - Rebase `cursor/blog-ceny-q3-2026-611f` na `origin/main` `8d61d2f9` (#964).
