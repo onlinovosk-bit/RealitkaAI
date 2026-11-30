@@ -1,5 +1,7 @@
 # Revolis.AI — STAV NA JEDNEJ STRÁNKE
 
+> **2026-11-30 blog publish drafts:** `crm-pre-realitnych-maklerov-ako-vybrat` a `ai-inzerat-nehnutelnosti` na `published: true` + sitemap. `hypoteky-2027-nove-pravidla-ltv-nbs` v katalógu nie je. Draft PR #972. Merge/deploy/PROD nerobené. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-30**.
+
 > **2026-11-30 blog Q3:** článok `/blog/ceny-nehnutelnosti-3-stvrtrok-2026-male-byty` + sitemap `lastmod`. Draft PR. Merge/deploy/PROD nerobené. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-30**.
 
 > **2026-11-23 Main Green Gate:** zmergované do `main` ako #964 (`8d61d2f9`). Code Contract Guard na `f100d7e3` bol success. Tabuľka % sa NEMENÍ.
@@ -68,11 +70,11 @@
 
 <!-- SESSION:START -->
 ## Session: postup v % (zdroj pre `.claude/hooks/session-progress.sh`)
-Cieľ: Blog Q3 2026 článok + sitemap lastmod (draft PR)
+Cieľ: Blog Q3 + publish existujúcich draftov (draft PR #972)
 > % = podiel hotových míľnikov (rovnaká váha, nie odhad práce). Míľnik sa odškrtne iba s dôkazom z toho istého turnu.
-- [x] 1 — Článok v blog.ts (presný copy, published: true, dátum 2026-11-30)
-- [x] 2 — Sitemap URL + lastmod; tri drafty mimo sitemapu
-- [x] 3 — Marketing vitest 91/91, tsc 0, next build --webpack
+- [x] 1 — Rebase na aktuálny main (#964, `8d61d2f9`)
+- [x] 2 — `published: true` na checklist a AI inzerát; hypotéky-2027 chýba (nevytvorené)
+- [x] 3 — Marketing vitest 91/91, tsc 0, next build --webpack (4 slugy)
 - [ ] 4 — CI „Lint, test, build“ na heade draft PR
 - [ ] 5 — Merge (iba founder GO; v tomto GO zakázané)
 <!-- SESSION:END -->

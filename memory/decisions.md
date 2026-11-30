@@ -1,3 +1,11 @@
+## 2026-11-30 — BUILD: publikovať existujúce blog drafty (ten istý draft PR)
+**GO:** Founder 30. 11. 2026 13:21 (relayed via Priority Revolis). Ten istý draft PR. Merge zakázaný.
+**Čo:** rebase na `origin/main` `8d61d2f9` (#964). `published: true` na `crm-pre-realitnych-maklerov-ako-vybrat` a `ai-inzerat-nehnutelnosti` (copy bez zmeny). `hypoteky-2027-nove-pravidla-ltv-nbs` na main nie je — nevytvorené.
+**Dôkaz:** marketing vitest 91/91; tsc 0; `next build --webpack` SSG štyroch slugov.
+**Nerobené:** merge, deploy, hypotéky-2027 článok.
+**BUILD/BACKLOG:** BUILD (publikácia až po merge foundera).
+**Rollback:** revert commitov na `cursor/blog-ceny-q3-2026-611f`.
+
 ## 2026-11-30 — BUILD: blog Q3 2026 + sitemap lastmod (draft PR)
 **GO:** Founder 30. 11. 2026 13:15 (relayed via Priority Revolis). Draft PR. Merge, ready-for-review a deploy zakázané.
 **Čo:** článok `ceny-nehnutelnosti-3-stvrtrok-2026-male-byty` v `apps/marketing/lib/blog.ts` (`published: true`, dátum `2026-11-30`, presný copy z GO); sitemap `lastModified` = dátum článku / `2026-11-16` pre statické stránky. Drafty `crm-pre-realitnych-maklerov-ako-vybrat` a `ai-inzerat-nehnutelnosti` ostávajú `published: false`. `hypoteky-2027-nove-pravidla-ltv-nbs` v katalógu nie je.
