@@ -10,10 +10,14 @@ import {
   BLOG_INDEX_INTRO,
   CRM_CHECKLIST_ARTICLE_SLUG,
   FIRST_ARTICLE_SLUG,
+  HYPOTEKY_2027_ARTICLE_SLUG,
+  Q3_2026_ARTICLE_SLUG,
+  STATIC_SITEMAP_LASTMOD,
   formatBlogDate,
   getArticle,
   getPublishedArticle,
   getPublishedBlogPaths,
+  lastModifiedForSitemapPath,
   listPublishedArticles,
 } from '../lib/blog'
 import {
@@ -26,13 +30,20 @@ import sitemap from '../app/sitemap'
 import { PUBLIC_SITEMAP_PATHS } from '../lib/site'
 
 const ARTICLE_PATH = `/blog/${FIRST_ARTICLE_SLUG}`
+const Q3_ARTICLE_PATH = `/blog/${Q3_2026_ARTICLE_SLUG}`
 
 describe('blog articles', () => {
   it('publishes the first market article with required metadata', () => {
     const articles = listPublishedArticles()
     const article = getPublishedArticle(FIRST_ARTICLE_SLUG)
 
-    expect(articles).toHaveLength(1)
+    expect(articles).toHaveLength(4)
+    expect(articles.map((item) => item.slug)).toEqual([
+      Q3_2026_ARTICLE_SLUG,
+      AI_LISTING_ARTICLE_SLUG,
+      CRM_CHECKLIST_ARTICLE_SLUG,
+      FIRST_ARTICLE_SLUG,
+    ])
     expect(article?.slug).toBe(FIRST_ARTICLE_SLUG)
     expect(article?.title).toBe('Ceny nehnuteľností 2026: spomalenie, sadzby a nové LTV')
     expect(article?.description).toContain('NBS:')
@@ -56,6 +67,34 @@ describe('blog articles', () => {
 
   it('returns undefined for an unknown slug', () => {
     expect(getPublishedArticle('neexistuje')).toBeUndefined()
+  })
+
+  it('publishes the Q3 2026 market article with the approved copy', () => {
+    const article = getPublishedArticle(Q3_2026_ARTICLE_SLUG)
+    expect(article?.published).toBe(true)
+    expect(article?.slug).toBe('ceny-nehnutelnosti-3-stvrtrok-2026-male-byty')
+    expect(article?.title).toBe('Ceny nehnuteľností v 3. štvrťroku 2026: malé byty ťahajú trh')
+    expect(article?.description).toBe(
+      'NBS: bývanie v 3. štvrťroku 2026 zdraželo o 2,6 %, najviac 1- a 2-izbové a staršie byty. ECB sadzby nezmenila. Čo z toho plynie pre maklérov?',
+    )
+    expect(article?.keyword).toBe('ceny nehnuteľností 3. štvrťrok 2026')
+    expect(article?.author).toBe('Andrej Ondruš')
+    expect(article?.date).toBe('2026-11-30')
+    expect(article?.body.startsWith('# Ceny nehnuteľností v 3. štvrťroku 2026: malé a staršie byty ťahajú trh')).toBe(
+      true,
+    )
+    expect(article?.body).toContain('https://nbs.sk/komentare/drahsie-hypoteky-zatial-rast-cien-nehnutelnosti-nepribrzdili/')
+    expect(article?.body).toContain('https://nbs.sk/statisticke-udaje/vybrane-makroekonomicke-ukazovatele/ceny-nehnutelnosti-na-byvanie/')
+    expect(article?.body).toContain('https://nbs.sk/export/sk/real-estate-price-total/csv')
+    expect(article?.body).toContain('https://nbs.sk/export/sk/real-estate-price-by-type/csv')
+    expect(article?.body).toContain('https://nbs.sk/export/sk/real-estate-price-by-region/csv')
+    expect(article?.body).toContain('https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html')
+    expect(article?.body).toContain('https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html')
+    expect(article?.body).toContain('https://www.revolis.ai')
+    expect(article?.body).toContain('https://app.revolis.ai/register')
+    expect(article?.body).toContain('14-dňovú skúšku zdarma bez karty')
+    expect(article?.body).not.toMatch(/pilot/i)
+    expect(formatBlogDate('2026-11-30')).toBe('30. novembra 2026')
   })
 })
 
@@ -86,8 +125,11 @@ describe('blog pages', () => {
     const html = renderToStaticMarkup(<BlogIndexPage />)
     expect(html).toContain('Prehľad pre maklérov')
     expect(html).toContain('Ceny nehnuteľností 2026: spomalenie, sadzby a nové LTV')
+    expect(html).toContain('Ceny nehnuteľností v 3. štvrťroku 2026: malé byty ťahajú trh')
     expect(html).toContain(`href="${ARTICLE_PATH}"`)
+    expect(html).toContain(`href="${Q3_ARTICLE_PATH}"`)
     expect(html).toContain('19. októbra 2026')
+    expect(html).toContain('30. novembra 2026')
     expect(html).toContain('slovenským trhom nehnuteľností')
     expect(html).not.toMatch(/pilot/i)
     const introWords = BLOG_INDEX_INTRO.trim().split(/\s+/).length
@@ -116,7 +158,12 @@ describe('blog pages', () => {
     expect(html).not.toMatch(/pilot/i)
     expect(html).not.toMatch(/cenník/i)
 
-    expect(await generateStaticParams()).toEqual([{ slug: FIRST_ARTICLE_SLUG }])
+    expect(await generateStaticParams()).toEqual([
+      { slug: Q3_2026_ARTICLE_SLUG },
+      { slug: AI_LISTING_ARTICLE_SLUG },
+      { slug: CRM_CHECKLIST_ARTICLE_SLUG },
+      { slug: FIRST_ARTICLE_SLUG },
+    ])
     const meta = await generateMetadata({ params: Promise.resolve({ slug: FIRST_ARTICLE_SLUG }) })
     expect(meta.alternates).toEqual({ canonical: ARTICLE_PATH })
     expect(meta.description).toContain('NBS:')
@@ -124,27 +171,59 @@ describe('blog pages', () => {
 })
 
 describe('blog sitemap contract', () => {
-  it('exposes /blog and the first article slug', () => {
-    expect(getPublishedBlogPaths()).toEqual(['/blog', ARTICLE_PATH])
+  it('exposes /blog and all published article slugs', () => {
+    const checklistPath = `/blog/${CRM_CHECKLIST_ARTICLE_SLUG}`
+    const listingPath = `/blog/${AI_LISTING_ARTICLE_SLUG}`
+    expect(getPublishedBlogPaths()).toEqual([
+      '/blog',
+      Q3_ARTICLE_PATH,
+      listingPath,
+      checklistPath,
+      ARTICLE_PATH,
+    ])
     expect(PUBLIC_SITEMAP_PATHS).toContain('/blog')
     expect(PUBLIC_SITEMAP_PATHS).toContain(ARTICLE_PATH)
+    expect(PUBLIC_SITEMAP_PATHS).toContain(Q3_ARTICLE_PATH)
+    expect(PUBLIC_SITEMAP_PATHS).toContain(listingPath)
+    expect(PUBLIC_SITEMAP_PATHS).toContain(checklistPath)
     const urls = sitemap().map((entry) => entry.url)
     expect(urls).toContain('https://www.revolis.ai/blog')
     expect(urls).toContain(`https://www.revolis.ai${ARTICLE_PATH}`)
+    expect(urls).toContain(`https://www.revolis.ai${Q3_ARTICLE_PATH}`)
+    expect(urls).toContain(`https://www.revolis.ai${listingPath}`)
+    expect(urls).toContain(`https://www.revolis.ai${checklistPath}`)
   })
 
-  it('keeps unpublished articles out of the public sitemap', () => {
-    for (const slug of [
-      'crm-pre-realitnych-maklerov',
-      CRM_CHECKLIST_ARTICLE_SLUG,
-      AI_LISTING_ARTICLE_SLUG,
-    ]) {
+  it('stamps lastmod from the article date and a fixed date for static pages', () => {
+    const byUrl = Object.fromEntries(sitemap().map((entry) => [entry.url, entry.lastModified]))
+    expect(STATIC_SITEMAP_LASTMOD).toBe('2026-11-16')
+    expect(lastModifiedForSitemapPath('/')).toBe('2026-11-16')
+    expect(lastModifiedForSitemapPath('/demo')).toBe('2026-11-16')
+    expect(lastModifiedForSitemapPath('/balik')).toBe('2026-11-16')
+    expect(lastModifiedForSitemapPath('/blog')).toBe('2026-11-30')
+    expect(lastModifiedForSitemapPath(Q3_ARTICLE_PATH)).toBe('2026-11-30')
+    expect(lastModifiedForSitemapPath(`/blog/${AI_LISTING_ARTICLE_SLUG}`)).toBe('2026-11-16')
+    expect(lastModifiedForSitemapPath(`/blog/${CRM_CHECKLIST_ARTICLE_SLUG}`)).toBe('2026-11-16')
+    expect(lastModifiedForSitemapPath(ARTICLE_PATH)).toBe('2026-10-19')
+    expect(byUrl['https://www.revolis.ai/']).toBe('2026-11-16')
+    expect(byUrl['https://www.revolis.ai/blog']).toBe('2026-11-30')
+    expect(byUrl[`https://www.revolis.ai${Q3_ARTICLE_PATH}`]).toBe('2026-11-30')
+    expect(byUrl[`https://www.revolis.ai/blog/${AI_LISTING_ARTICLE_SLUG}`]).toBe('2026-11-16')
+    expect(byUrl[`https://www.revolis.ai/blog/${CRM_CHECKLIST_ARTICLE_SLUG}`]).toBe('2026-11-16')
+    expect(byUrl[`https://www.revolis.ai${ARTICLE_PATH}`]).toBe('2026-10-19')
+  })
+
+  it('keeps missing and retired slugs out of the public sitemap', () => {
+    for (const slug of ['crm-pre-realitnych-maklerov', HYPOTEKY_2027_ARTICLE_SLUG]) {
       const draftPath = `/blog/${slug}`
       expect(PUBLIC_SITEMAP_PATHS).not.toContain(draftPath)
       expect(getPublishedBlogPaths()).not.toContain(draftPath)
       expect(sitemap().map((entry) => entry.url)).not.toContain(`https://www.revolis.ai${draftPath}`)
       expect(getPublishedArticle(slug)).toBeUndefined()
     }
+    expect(getArticle(CRM_CHECKLIST_ARTICLE_SLUG)?.published).toBe(true)
+    expect(getArticle(AI_LISTING_ARTICLE_SLUG)?.published).toBe(true)
+    expect(getArticle(HYPOTEKY_2027_ARTICLE_SLUG)?.published).toBeUndefined()
   })
 })
 
@@ -155,7 +234,7 @@ describe('removed older CRM draft', () => {
   })
 })
 
-function expectDraftArticle(opts: {
+function expectCatalogArticle(opts: {
   slug: string
   title: string
   keyword: string
@@ -163,8 +242,8 @@ function expectDraftArticle(opts: {
 }) {
   const article = getArticle(opts.slug)
   expect(article).toBeDefined()
-  expect(getPublishedArticle(opts.slug)).toBeUndefined()
-  expect(article?.published).toBe(false)
+  expect(getPublishedArticle(opts.slug)?.slug).toBe(opts.slug)
+  expect(article?.published).toBe(true)
   expect(article?.title).toBe(opts.title)
   expect(article?.keyword).toBe(opts.keyword)
   expect(article?.author).toBe('Andrej Ondruš')
@@ -185,9 +264,9 @@ function expectDraftArticle(opts: {
   expect(words).toBeLessThanOrEqual(1200)
 }
 
-describe('draft CRM checklist article', () => {
-  it('stores unpublished selection-checklist metadata with merged portal and import claims', () => {
-    expectDraftArticle({
+describe('CRM checklist article', () => {
+  it('stores published selection-checklist metadata with merged portal and import claims', () => {
+    expectCatalogArticle({
       slug: CRM_CHECKLIST_ARTICLE_SLUG,
       title: 'Ako vybrať CRM pre realitných maklérov: 10 otázok pred rozhodnutím',
       keyword: 'ako vybrať CRM pre realitných maklérov',
@@ -218,9 +297,9 @@ describe('draft CRM checklist article', () => {
   })
 })
 
-describe('draft AI listing article', () => {
-  it('stores unpublished listing-copy metadata, H2 and content rules', () => {
-    expectDraftArticle({
+describe('AI listing article', () => {
+  it('stores published listing-copy metadata, H2 and content rules', () => {
+    expectCatalogArticle({
       slug: AI_LISTING_ARTICLE_SLUG,
       title: 'AI inzerát nehnuteľnosti: ako ho pripraviť rýchlo a bez chýb',
       keyword: 'AI inzerát nehnuteľnosti',

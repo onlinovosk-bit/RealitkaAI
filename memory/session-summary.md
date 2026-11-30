@@ -1,3 +1,34 @@
+## Session 2026-11-30 (publish existujúcich blog draftov, #972)
+### Dokončené
+- Rebase `cursor/blog-ceny-q3-2026-611f` na `origin/main` `8d61d2f9` (#964).
+- `published: true` na checklist a AI inzerát; copy nezmenené.
+- `hypoteky-2027-nove-pravidla-ltv-nbs` v `blog.ts` na main nie je — nevytvorené.
+- Marketing vitest 91/91, tsc 0, webpack build SSG 4 slugov.
+### Rozpracované / Pending
+- CI „Lint, test, build“ na novom heade.
+- Merge — zakázané.
+### Kľúčové súbory zmenené
+- `apps/marketing/lib/blog.ts`: dva `published: true`.
+- Testy blog/seo/verification.
+### Ďalší krok
+Founder: review draft PR #972. Merge až na výslovné GO.
+
+## Session 2026-11-30 (blog Q3 2026 + sitemap lastmod)
+### Dokončené
+- Nový článok `ceny-nehnutelnosti-3-stvrtrok-2026-male-byty` v `apps/marketing/lib/blog.ts`, `published: true`, dátum 2026-11-30, presný copy z GO.
+- Sitemap lastmod: dátum článku pre blog, `2026-11-16` pre statické stránky.
+- Drafty checklist, AI inzerát a hypotéky 2027 ostávajú mimo sitemapu.
+- Marketing vitest 91/91, tsc 0, `next build --webpack` SSG dvoch slugov, CRM verification 1/1.
+### Rozpracované / Pending
+- CI „Lint, test, build“ na heade draft PR.
+- Merge/deploy — čaká na samostatné GO foundera.
+### Kľúčové súbory zmenené
+- `apps/marketing/lib/blog.ts`: Q3 článok + lastmod helper.
+- `apps/marketing/app/sitemap.ts`: lastModified na každej URL.
+- `apps/marketing/__tests__/blog.test.tsx`, `seo.test.ts`, `apps/crm/tests/verification/marketing-blog.verification.test.ts`.
+### Ďalší krok
+Founder: review draft PR. Merge až na výslovné GO.
+
 ## Session 2026-11-23 (Main Green Gate)
 ### Dokončené
 - Code Contract Guard: dve nové porušenia na `snapshots/route.ts` (ratelimit, telemetry). Route doplnená, guard nezmenený. Lokálne `check-api-contract.mjs --ci` exit 0. GitHub job `137769131512` success na `f100d7e3`.
