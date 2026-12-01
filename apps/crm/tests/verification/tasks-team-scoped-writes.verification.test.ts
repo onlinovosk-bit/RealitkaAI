@@ -16,6 +16,19 @@ describe("[verification] Tasks + team scoped writes (R2 remediation)", () => {
     expect(idRoute).toContain("deleteTask(id, supabase)");
   });
 
+  it("POST/PATCH/DELETE /api/tasks gate on session agency (not multi-agency RLS alone)", () => {
+    const postRoute = readFileSync(join(CRM_ROOT, "src/app/api/tasks/route.ts"), "utf8");
+    const idRoute = readFileSync(join(CRM_ROOT, "src/app/api/tasks/[id]/route.ts"), "utf8");
+
+    expect(postRoute).toContain('from("leads").select("agency_id")');
+    expect(postRoute).toContain("sameAgency(callerProfile?.agency_id, leadRow?.agency_id)");
+    // PATCH must check EXISTING task→lead agency, not only body.leadId
+    expect(idRoute).toContain('from("tasks").select("lead_id")');
+    expect(idRoute).toContain("sameAgency(callerProfile.agency_id, existingLeadRow?.agency_id)");
+    expect(idRoute).toContain("sameAgency(callerProfile.agency_id, bodyLeadRow?.agency_id)");
+    expect(idRoute).toContain("sameAgency(callerProfile.agency_id, leadRow?.agency_id)");
+  });
+
   it("team write routes pass scoped server client", () => {
     const teamsRoute = readFileSync(join(CRM_ROOT, "src/app/api/team/teams/route.ts"), "utf8");
     const usersRoute = readFileSync(join(CRM_ROOT, "src/app/api/team/users/route.ts"), "utf8");
