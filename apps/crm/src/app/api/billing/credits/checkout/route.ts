@@ -104,15 +104,22 @@ export async function POST(request: Request) {
           missingPriceEnvKeys: missingSeatPriceEnvKeys(),
         });
       }
-      const result = await createSeatCheckoutSession({
+      const outcome = await createSeatCheckoutSession({
         seatTier: parsed.seatTier,
         quantity: parsed.quantity ?? 1,
         includeOwnerCockpit: parsed.includeOwnerCockpit,
       });
-      if (!result?.url) {
+      if (outcome.kind === "subscription_exists") {
+        return errorResponse(
+          "Kancelária už má aktívne predplatné; zmena seatov ide cez správu predplatného.",
+          409,
+          { code: "subscription_exists" },
+        );
+      }
+      if (outcome.kind === "unavailable" || !outcome.result.url) {
         return errorResponse("Seat checkout nie je dostupný.", 503);
       }
-      return okResponse({ result });
+      return okResponse({ result: outcome.result });
     }
 
     return errorResponse("Neplatný checkout typ.", 400);
