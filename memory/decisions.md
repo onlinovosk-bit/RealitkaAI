@@ -1,3 +1,9 @@
+## 2026-12-05 — PROD ZMENA: zlúčenie 7 opráv (#978, #975, #963, #961, #968, #971, #977)
+**GO:** Founder 5. 12. 2026 „Go vlna 1+2 Go počty“.
+**Čo:** vetvy aktualizované z main, drafty prepnuté na ready, squash merge iba so zeleným CI, bez migrácií. #948 podržané: jeden `.in()` filter by pri stovkách leadov bol v URL pridlhý. Na jeho vetvu doplnené dávkovanie po 100 a testy, merge čaká na GO.
+**Dôkaz:** CI zelené na každom heade pred mergom; main `27eff50a` „Lint, test, build“ success; Vercel produkcia READY na tom istom SHA; verejná `/nehnutelnosti` sa načíta.
+**Rollback:** revert príslušného squash commitu na `main`.
+
 ## 2026-12-05 — PROD ZMENA: zlúčenie #979 (SVG ikony + dvojitá bodka)
 **GO:** Founder 5. 12. 2026 „Go“ po správe, že #979 čaká na GO (po zelenom CI zlúčiť; nasadí sa revolis-marketing).
 **Čo:** navyše k ikonám a skillu Unslop oprava textu „do piatka 11. 12..“ na titulke (bodka je teraz vo vnútri `js-friday-label`).
