@@ -8,15 +8,17 @@
  *      (EXECUTE majú po balíku rls-rest-close iba service_role). Funkcie sú
  *      SECURITY DEFINER a NEFILTRUJÚ podľa agentúry => id z RPC sú iba kandidáti.
  *   3. Načítaj detaily iba session klientom (RLS) + explicitný filter agency_id;
- *      cudzie id sa zahodia. Bez agency_id volajúceho sa RPC nevolá vôbec.
- *   4. Fallback na ILIKE ak embeddingy nie sú dostupné
+ *      cudzie id sa zahodia. Bez agency_id volajúceho sa RPC ani ILIKE nevolá.
+ *   4. Fallback na ILIKE ak embeddingy nie sú dostupné — tiež s eq(agency_id).
+ *      RLS cez profile_agencies_for_auth() môže vrátiť sibling tenant; izolácia
+ *      musí byť v route, nie iba v RLS (rovnaká trieda ako listLeads).
  */
 
 import { okResponse, errorResponse } from "@/lib/api-response";
-import { getCurrentProfile, getCurrentUser } from "@/lib/auth";
+import { getCurrentProfile } from "@/lib/auth";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { generateEmbedding } from "@/lib/embeddings";
-import { incrementUsageMetric, SYSTEM_USAGE_AGENCY_ID } from "@/lib/usage-metrics";
+import { incrementUsageMetric } from "@/lib/usage-metrics";
 
 const ENTITY_TYPES = ["leads", "properties"] as const;
 type EntityType = (typeof ENTITY_TYPES)[number];
@@ -87,6 +89,15 @@ export async function POST(req: Request) {
     MAX_LIMIT
   );
 
+  // Fail-closed pred akýmkoľvek čítaním: session agency je jediný tenant scope.
+  // Bez nej by ILIKE fallback (a historicky aj metriky) padol na RLS, ktoré
+  // pri dual-membership cez profile_agencies_for_auth() prepustí sibling.
+  const profile = await getCurrentProfile();
+  const callerAgencyId = profile?.agency_id ?? null;
+  if (!callerAgencyId) {
+    return errorResponse("Forbidden: missing agency_id", 403);
+  }
+
   const supabase = await createClient();
 
   try {
@@ -95,7 +106,8 @@ export async function POST(req: Request) {
       supabase,
       query.trim(),
       type as EntityType,
-      limit
+      limit,
+      callerAgencyId,
     );
     return okResponse({ results, mode: "semantic", query });
   } catch (semanticError) {
@@ -103,7 +115,13 @@ export async function POST(req: Request) {
     // Dôvod fallbacku musí byť viditeľný (napr. RPC permission denied po REVOKE).
     console.warn("[semantic-search] Semantic search zlyhal (embedding/RPC/izolácia), fallback na ILIKE:", semanticError);
     try {
-      const results = await ilikeFallback(supabase, query.trim(), type as EntityType, limit);
+      const results = await ilikeFallback(
+        supabase,
+        query.trim(),
+        type as EntityType,
+        limit,
+        callerAgencyId,
+      );
       return okResponse({ results, mode: "fallback", query });
     } catch (fallbackError) {
       console.error("[semantic-search] ILIKE fallback tiež zlyhal:", fallbackError);
@@ -118,24 +136,16 @@ async function semanticSearch(
   supabase: Awaited<ReturnType<typeof createClient>>,
   query: string,
   type: EntityType,
-  limit: number
+  limit: number,
+  callerAgencyId: string,
 ): Promise<SearchResult[]> {
   const { embedding: queryEmbedding, totalTokens } = await generateEmbedding(query);
 
-  const user = await getCurrentUser();
-  const profile = user ? await getCurrentProfile() : null;
-  const agencyId = profile?.agency_id ?? SYSTEM_USAGE_AGENCY_ID;
   await incrementUsageMetric({
-    agencyId,
+    agencyId: callerAgencyId,
     metric: "embedding_tokens",
     delta: Math.max(1, totalTokens || 1),
   });
-
-  // Fail-closed: bez agentúry volajúceho nie je čo izolovať -> ILIKE fallback (RLS).
-  const callerAgencyId = profile?.agency_id ?? null;
-  if (!callerAgencyId) {
-    throw new Error("semantic search: volajúci nemá agency_id");
-  }
 
   const rpcName = type === "leads" ? "match_leads" : "match_properties";
   const { data: matches, error: rpcError } = await createAdminClient().rpc(rpcName, {
@@ -163,7 +173,8 @@ async function ilikeFallback(
   supabase: Awaited<ReturnType<typeof createClient>>,
   query: string,
   type: EntityType,
-  limit: number
+  limit: number,
+  agencyId: string,
 ): Promise<SearchResult[]> {
   const pattern = `%${query}%`;
 
@@ -171,6 +182,7 @@ async function ilikeFallback(
     const { data, error } = await supabase
       .from("leads")
       .select("id, name, location, status, score, budget")
+      .eq("agency_id", agencyId)
       .or(`name.ilike.${pattern},location.ilike.${pattern},budget.ilike.${pattern},note.ilike.${pattern}`)
       .limit(limit);
 
@@ -180,6 +192,7 @@ async function ilikeFallback(
     const { data, error } = await supabase
       .from("properties")
       .select("id, title, location, type, rooms, price, status")
+      .eq("agency_id", agencyId)
       .or(`title.ilike.${pattern},location.ilike.${pattern},description.ilike.${pattern}`)
       .limit(limit);
 
