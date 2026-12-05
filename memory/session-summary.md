@@ -1,3 +1,30 @@
+## Session 2026-12-05 (GO merge #979)
+### Dokončené
+- `apps/marketing/public/index.html`: oprava dvojitej bodky pri piatkovom termíne (2 miesta); vitest 93/93.
+- Founder dal „Go“ na zlúčenie #979.
+### Rozpracované / Pending
+- Piatkový termín sa po piatku posúva na ďalší (GO 2026-11-12), nemenené; rozhodnutie foundera.
+- Prejdenie otvorených opráv účtovania a oddelenia dát (read-only) čaká na samostatné GO.
+### Kľúčové súbory zmenené
+- `apps/marketing/public/index.html`, `docs/STATUS.md`, `memory/`.
+### Ďalší krok
+Po zlúčení overiť nasadenie revolis-marketing a živú titulku.
+
+## Session 2026-12-05 (SVG ikony na titulke + skill Unslop)
+### Dokončené
+- `apps/marketing/public/index.html`: emoji nahradené SVG ikonami Lucide (sprite), texty a ceny nezmenené.
+- `.claude/skills/unslop/`: skill pridaný (`git add -f`, priečinok je v `.gitignore`), LICENSE + NOTICE.md.
+- Marketing vitest 93/93, screenshoty pred/po, prepush-gate exit 0.
+### Rozpracované / Pending
+- Draft PR #979 (CI na `209129e` zelené) čaká na pohľad foundera na obrázky pred/po; merge iba na GO.
+- Vercel náhľad marketingu pre `claude/*` nevzniká (`apps/marketing/vercel.json` → `git.deploymentEnabled`); nemenené.
+- Nález mimo rozsahu: „do piatka 11. 12..“ (dvojitá bodka) v karte `whyOffer`.
+- Nález mimo rozsahu: piatkový termín sa po piatku sám posunie na ďalší (GO 2026-11-12), text „Potom stojí 49 €“ sa tak na stránke nikdy neprejaví.
+### Kľúčové súbory zmenené
+- `apps/marketing/public/index.html`, `apps/marketing/public/lucide-LICENSE.txt`, `.claude/skills/unslop/**`, `docs/STATUS.md`.
+### Ďalší krok
+Founder pozrie obrázky; na „GO merge“ zlúčiť PR po zelenom CI na aktuálnom heade.
+
 ## Session 2026-11-30 (SEO sitemap test bez pevného draft slugu)
 ### Dokončené
 - Draft-exclusion v sitemap teste ide cez fixture `published: false` a cez `listAllArticles()` kde `published !== true`.
