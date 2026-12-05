@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Script from 'next/script'
-import { HOMEPAGE_DESCRIPTION } from '../lib/json-ld'
+import { HOMEPAGE_DESCRIPTION, homepageJsonLd, jsonLdScript } from '../lib/json-ld'
 import { MARKETING_SITE_ORIGIN } from '../lib/site'
 import './globals.css'
 
@@ -22,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="sk">
       <head>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(homepageJsonLd()) }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
