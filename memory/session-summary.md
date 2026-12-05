@@ -1,3 +1,122 @@
+## Session 2026-12-05 (GO merge #979)
+### Dokončené
+- `apps/marketing/public/index.html`: oprava dvojitej bodky pri piatkovom termíne (2 miesta); vitest 93/93.
+- Founder dal „Go“ na zlúčenie #979.
+### Rozpracované / Pending
+- Piatkový termín sa po piatku posúva na ďalší (GO 2026-11-12), nemenené; rozhodnutie foundera.
+- Prejdenie otvorených opráv účtovania a oddelenia dát (read-only) čaká na samostatné GO.
+### Kľúčové súbory zmenené
+- `apps/marketing/public/index.html`, `docs/STATUS.md`, `memory/`.
+### Ďalší krok
+Po zlúčení overiť nasadenie revolis-marketing a živú titulku.
+
+## Session 2026-12-05 (SVG ikony na titulke + skill Unslop)
+### Dokončené
+- `apps/marketing/public/index.html`: emoji nahradené SVG ikonami Lucide (sprite), texty a ceny nezmenené.
+- `.claude/skills/unslop/`: skill pridaný (`git add -f`, priečinok je v `.gitignore`), LICENSE + NOTICE.md.
+- Marketing vitest 93/93, screenshoty pred/po, prepush-gate exit 0.
+### Rozpracované / Pending
+- Draft PR #979 (CI na `209129e` zelené) čaká na pohľad foundera na obrázky pred/po; merge iba na GO.
+- Vercel náhľad marketingu pre `claude/*` nevzniká (`apps/marketing/vercel.json` → `git.deploymentEnabled`); nemenené.
+- Nález mimo rozsahu: „do piatka 11. 12..“ (dvojitá bodka) v karte `whyOffer`.
+- Nález mimo rozsahu: piatkový termín sa po piatku sám posunie na ďalší (GO 2026-11-12), text „Potom stojí 49 €“ sa tak na stránke nikdy neprejaví.
+### Kľúčové súbory zmenené
+- `apps/marketing/public/index.html`, `apps/marketing/public/lucide-LICENSE.txt`, `.claude/skills/unslop/**`, `docs/STATUS.md`.
+### Ďalší krok
+Founder pozrie obrázky; na „GO merge“ zlúčiť PR po zelenom CI na aktuálnom heade.
+
+## Session 2026-11-30 (SEO sitemap test bez pevného draft slugu)
+### Dokončené
+- Draft-exclusion v sitemap teste ide cez fixture `published: false` a cez `listAllArticles()` kde `published !== true`.
+- Konkrétny slug hypoték 2027 sa v teste už nevyžaduje ako neprítomný.
+### Rozpracované / Pending
+- CI na novom heade draft PR #974.
+- Merge zakázaný.
+### Kľúčové súbory zmenené
+- `apps/marketing/lib/blog.ts`: `selectPublishedArticles`, `listAllArticles`.
+- `apps/marketing/__tests__/seo.test.ts`, `blog.test.tsx`.
+### Ďalší krok
+Po zelenom CI nechať #974 draft. Merge až na výslovné GO.
+
+## Session 2026-11-30 (technické SEO marketing)
+### Dokončené
+- `apps/marketing/app/robots.ts`: menovaní crawleri opakujú allow `/` a existujúce disallow; sitemap URL ostáva.
+- `blogPostingJsonLd` na článkoch; `homepageJsonLd` v `app/layout.tsx`. Statická homepage už Organization + WebSite mala.
+- Sitemap test: každý `published: true` má `lastmod` z `date`; `hypoteky-2027-nove-pravidla-ltv-nbs` v sitemape nie je.
+- Marketing vitest 91/91, eslint zmenených súborov 0, tsc 0, `next build --webpack` (16 stránok, 4 blog slugy).
+### Rozpracované / Pending
+- CI „Lint, test, build“ na hlave draft PR.
+- Merge a nasadenie — zakázané bez samostatného GO.
+### Kľúčové súbory zmenené
+- `apps/marketing/app/robots.ts`: druhá skupina user-agentov.
+- `apps/marketing/lib/json-ld.ts`: `blogPostingJsonLd`.
+- `apps/marketing/app/layout.tsx`, `app/blog/[slug]/page.tsx`.
+- `apps/marketing/__tests__/seo.test.ts`, `blog.test.tsx`.
+### Ďalší krok
+Founder: review draft PR. Merge až na výslovné GO. Ďalšia stena mimo tohto PR: Stripe krok C (env price ID), tiež len na GO.
+
+## Session 2026-11-30 (blog hypotéky 2027 LTV)
+### Dokončené
+- Nový článok `/blog/hypoteky-2027-nove-pravidla-ltv-nbs` v `apps/marketing/lib/blog.ts` (`published: true`, dátum 2026-11-30, presný copy z GO 14:05).
+- Základ `origin/main` `84260fde` — #972 už v main; sitemap lastmod helper znovupoužitý.
+- Marketing 92/92, tsc 0, `next build --webpack` SSG slugu; CRM verification 1/1.
+### Rozpracované / Pending
+- Draft PR; CI „Lint, test, build“ na hlave.
+- Merge/LIVE až na výslovné GO.
+### Kľúčové súbory zmenené
+- `apps/marketing/lib/blog.ts`: článok hypotéky 2027.
+- `apps/marketing/__tests__/blog.test.tsx`, `seo.test.ts`, `apps/crm/tests/verification/marketing-blog.verification.test.ts`.
+- `docs/reports/2026-11-30-blog-hypoteky-2027.md`.
+### Ďalší krok
+Po zelenom CI: founder review draft PR; merge až na „merguj“.
+
+## Session 2026-11-30 (publish existujúcich blog draftov, #972)
+### Dokončené
+- Rebase `cursor/blog-ceny-q3-2026-611f` na `origin/main` `8d61d2f9` (#964).
+- `published: true` na checklist a AI inzerát; copy nezmenené.
+- `hypoteky-2027-nove-pravidla-ltv-nbs` v `blog.ts` na main nie je — nevytvorené.
+- Marketing vitest 91/91, tsc 0, webpack build SSG 4 slugov.
+### Rozpracované / Pending
+- CI „Lint, test, build“ na novom heade.
+- Merge — zakázané.
+### Kľúčové súbory zmenené
+- `apps/marketing/lib/blog.ts`: dva `published: true`.
+- Testy blog/seo/verification.
+### Ďalší krok
+Founder: review draft PR #972. Merge až na výslovné GO.
+
+## Session 2026-11-30 (blog Q3 2026 + sitemap lastmod)
+### Dokončené
+- Nový článok `ceny-nehnutelnosti-3-stvrtrok-2026-male-byty` v `apps/marketing/lib/blog.ts`, `published: true`, dátum 2026-11-30, presný copy z GO.
+- Sitemap lastmod: dátum článku pre blog, `2026-11-16` pre statické stránky.
+- Drafty checklist, AI inzerát a hypotéky 2027 ostávajú mimo sitemapu.
+- Marketing vitest 91/91, tsc 0, `next build --webpack` SSG dvoch slugov, CRM verification 1/1.
+### Rozpracované / Pending
+- CI „Lint, test, build“ na heade draft PR.
+- Merge/deploy — čaká na samostatné GO foundera.
+### Kľúčové súbory zmenené
+- `apps/marketing/lib/blog.ts`: Q3 článok + lastmod helper.
+- `apps/marketing/app/sitemap.ts`: lastModified na každej URL.
+- `apps/marketing/__tests__/blog.test.tsx`, `seo.test.ts`, `apps/crm/tests/verification/marketing-blog.verification.test.ts`.
+### Ďalší krok
+Founder: review draft PR. Merge až na výslovné GO.
+
+## Session 2026-11-23 (Main Green Gate)
+### Dokončené
+- Code Contract Guard: dve nové porušenia na `snapshots/route.ts` (ratelimit, telemetry). Route doplnená, guard nezmenený. Lokálne `check-api-contract.mjs --ci` exit 0. GitHub job `137769131512` success na `f100d7e3`.
+- Nightly príčina potvrdená z logov `44511986576` a `45168513746`: Playwright 1.59.1 odmieta chromium na ubuntu26.04-x64. Pin `ubuntu-24.04` v nightly a preview smoke.
+- Draft PR #964. `workflow_dispatch` nightly vrátil HTTP 403.
+### Rozpracované / Pending
+- `Lint, test, build` a ostatné required checks na hlave PR (v čase zápisu ešte bežali na `f100d7e3`; docs commit ich spustí znova).
+- Nightly install na pinutom runneri: UNVERIFIED, kým neprebehne cron `0 3 * * *` alebo dispatch s právom na Actions.
+- Merge len na výslovné GO.
+### Kľúčové súbory zmenené
+- `apps/crm/src/app/api/ai-control-tower/snapshots/route.ts`: rate limit po admin gate, `ai_control_tower_snapshot`.
+- `.github/workflows/nightly-playwright.yml`, `preview-playwright-smoke.yml`: `ubuntu-24.04`.
+- `docs/reports/2026-11-23-main-green-gate.md`: dôkaz.
+### Ďalší krok
+Po zelených required checks na hlave PR: founder buď spustí `workflow_dispatch` nightly na vetve, alebo počká na cron 03:00 UTC. Merge až na „merguj“.
+
 ## Session 2026-11-17 (ADAF — preflight a rozhodovacia brána)
 ### Dokončené
 - Read-only preflight ADAF (13 sekcií) nad `main` b3fc170: repo, auth/tenant, DB/RLS, Model Gateway a cost, joby, integrácie, CI/ops. Nič v repe ani v PROD nezmenené.
