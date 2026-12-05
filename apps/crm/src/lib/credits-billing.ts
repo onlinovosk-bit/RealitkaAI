@@ -110,18 +110,58 @@ export function buildSeatCheckoutSessionParams(input: SeatCheckoutInput): {
   };
 }
 
+/**
+ * Live / leftover seat subscription must block a second Checkout.
+ * Same predicate as credits-billing-v2 `hasLiveSubscription` (kept local —
+ * v2 already imports this module; a reverse import would cycle).
+ */
+const LIVE_SEAT_SUBSCRIPTION_STATUSES = [
+  "active",
+  "trialing",
+  "past_due",
+  "unpaid",
+  "incomplete",
+] as const;
+
+export function agencyHasLiveSeatSubscription(row: {
+  subscription_status?: string | null;
+  stripe_subscription_id?: string | null;
+} | null | undefined): boolean {
+  if (!row) return false;
+  const status = (row.subscription_status ?? "").toLowerCase();
+  if ((LIVE_SEAT_SUBSCRIPTION_STATUSES as readonly string[]).includes(status)) return true;
+  return Boolean(row.stripe_subscription_id) && status !== "canceled";
+}
+
+export type SeatCheckoutOutcome =
+  | { kind: "ok"; result: { id: string; url: string | null } }
+  | { kind: "subscription_exists" }
+  | { kind: "unavailable" };
+
 /** Seat checkout — recurring, quantity = počet seatov. */
-export async function createSeatCheckoutSession(input: SeatCheckoutInput) {
-  if (!areSeatCheckoutPricesConfigured()) return null;
+export async function createSeatCheckoutSession(
+  input: SeatCheckoutInput,
+): Promise<SeatCheckoutOutcome> {
+  if (!areSeatCheckoutPricesConfigured()) return { kind: "unavailable" };
 
   const stripe = getStripe();
-  if (!stripe) return null;
+  const supabase = createServiceRoleClient();
+  if (!stripe || !supabase) return { kind: "unavailable" };
 
   const { getCurrentUser, getCurrentProfile } = await loadAuthHelpers();
   const user = await getCurrentUser();
   const profile = await getCurrentProfile();
   if (!user?.email) throw new Error("Používateľ nemá email.");
   const agencyId = requireCheckoutAgencyId(profile);
+
+  // Fail-closed: unread agency state must not open a second paid subscription.
+  const { data: agency, error } = await supabase
+    .from("agencies")
+    .select("subscription_status, stripe_subscription_id")
+    .eq("id", agencyId)
+    .maybeSingle();
+  if (error) throw new Error("Stav predplatného kancelárie sa nepodarilo overiť.");
+  if (agencyHasLiveSeatSubscription(agency)) return { kind: "subscription_exists" };
 
   const { lineItems, metadata, quantity } = buildSeatCheckoutSessionParams(input);
   const appUrl = getAppUrl();
@@ -143,7 +183,7 @@ export async function createSeatCheckoutSession(input: SeatCheckoutInput) {
     },
   });
 
-  return { id: session.id, url: session.url };
+  return { kind: "ok", result: { id: session.id, url: session.url } };
 }
 
 /** Top-up kredity — one-time, platba kartou. */
