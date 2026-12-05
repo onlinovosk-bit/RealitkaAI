@@ -4,13 +4,14 @@
 - `.claude/skills/unslop/`: skill pridaný (`git add -f`, priečinok je v `.gitignore`), LICENSE + NOTICE.md.
 - Marketing vitest 93/93, screenshoty pred/po, prepush-gate exit 0.
 ### Rozpracované / Pending
-- Draft PR čaká na pohľad foundera na Vercel náhľad; merge iba na GO.
+- Draft PR #979 (CI na `209129e` zelené) čaká na pohľad foundera na obrázky pred/po; merge iba na GO.
+- Vercel náhľad marketingu pre `claude/*` nevzniká (`apps/marketing/vercel.json` → `git.deploymentEnabled`); nemenené.
 - Nález mimo rozsahu: „do piatka 11. 12..“ (dvojitá bodka) v karte `whyOffer`.
 - Nález mimo rozsahu: piatkový termín sa po piatku sám posunie na ďalší (GO 2026-11-12), text „Potom stojí 49 €“ sa tak na stránke nikdy neprejaví.
 ### Kľúčové súbory zmenené
 - `apps/marketing/public/index.html`, `apps/marketing/public/lucide-LICENSE.txt`, `.claude/skills/unslop/**`, `docs/STATUS.md`.
 ### Ďalší krok
-Founder pozrie náhľad; na „GO merge“ zlúčiť PR po zelenom CI.
+Founder pozrie obrázky; na „GO merge“ zlúčiť PR po zelenom CI na aktuálnom heade.
 
 ## Session 2026-11-30 (SEO sitemap test bez pevného draft slugu)
 ### Dokončené

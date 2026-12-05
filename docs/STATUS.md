@@ -81,7 +81,7 @@ Cieľ: SVG ikony na titulke + skill Unslop
 - [x] 1 — skill Unslop skontrolovaný a uložený v `.claude/skills/unslop/`
 - [x] 2 — emoji na titulke nahradené jednou sadou SVG ikon
 - [x] 3 — marketing vitest 93/93 + screenshoty pred/po (mobil, desktop)
-- [ ] 4 — founder pozrie Vercel náhľad a dá GO merge
+- [ ] 4 — founder pozrie obrázky pred/po a dá GO merge
 <!-- SESSION:END -->
 
 ## Hotové 2026-10-07 — s dôkazom (REALVIA-SEC-01)
