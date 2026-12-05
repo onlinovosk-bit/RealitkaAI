@@ -1,3 +1,17 @@
+## Session 2026-12-05 (SVG ikony na titulke + skill Unslop)
+### Dokončené
+- `apps/marketing/public/index.html`: emoji nahradené SVG ikonami Lucide (sprite), texty a ceny nezmenené.
+- `.claude/skills/unslop/`: skill pridaný (`git add -f`, priečinok je v `.gitignore`), LICENSE + NOTICE.md.
+- Marketing vitest 93/93, screenshoty pred/po, prepush-gate exit 0.
+### Rozpracované / Pending
+- Draft PR čaká na pohľad foundera na Vercel náhľad; merge iba na GO.
+- Nález mimo rozsahu: „do piatka 11. 12..“ (dvojitá bodka) v karte `whyOffer`.
+- Nález mimo rozsahu: piatkový termín sa po piatku sám posunie na ďalší (GO 2026-11-12), text „Potom stojí 49 €“ sa tak na stránke nikdy neprejaví.
+### Kľúčové súbory zmenené
+- `apps/marketing/public/index.html`, `apps/marketing/public/lucide-LICENSE.txt`, `.claude/skills/unslop/**`, `docs/STATUS.md`.
+### Ďalší krok
+Founder pozrie náhľad; na „GO merge“ zlúčiť PR po zelenom CI.
+
 ## Session 2026-11-30 (SEO sitemap test bez pevného draft slugu)
 ### Dokončené
 - Draft-exclusion v sitemap teste ide cez fixture `published: false` a cez `listAllArticles()` kde `published !== true`.

@@ -1,5 +1,7 @@
 # Revolis.AI — STAV NA JEDNEJ STRÁNKE
 
+> **2026-12-05 ikony na titulke + Unslop:** emoji na marketingovej titulke nahradené SVG ikonami, skill Unslop v `.claude/skills/unslop/`. Draft PR, merge a PROD nerobené. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-12-05**.
+
 > **2026-11-30 technické SEO:** marketing `robots.ts` menuje crawlerov a opakuje existujúce disallow; layout a články majú JSON-LD; sitemap test viaže `lastmod` na `published: true` a obsahuje URL hypoték 2027. Draft PR #974 na `main` `745a214c`. Merge/deploy/PROD nerobené. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-30**.
 
 > **2026-11-30 Blog hypotéky 2027:** zmergované do `main` ako #973 (`745a214c`). Tabuľka % sa NEMENÍ.
@@ -74,13 +76,12 @@
 
 <!-- SESSION:START -->
 ## Session: postup v % (zdroj pre `.claude/hooks/session-progress.sh`)
-Cieľ: Technické SEO marketingového webu (draft PR #974 na main #973)
+Cieľ: SVG ikony na titulke + skill Unslop
 > % = podiel hotových míľnikov (rovnaká váha, nie odhad práce). Míľnik sa odškrtne iba s dôkazom z toho istého turnu.
-- [x] 1 — robots.txt: menovaní crawleri, tie isté disallow, sitemap URL
-- [x] 2 — JSON-LD Organization + WebSite v layoute; BlogPosting na článkoch
-- [x] 3 — sitemap: každý `published: true` s lastmod z `date`; URL hypoték 2027 v očakávanom zozname
-- [ ] 4 — marketing vitest, tsc a CI „Lint, test, build“ na hlave po merge `745a214c`
-- [ ] 5 — Merge (iba founder GO; v tomto GO zakázané)
+- [x] 1 — skill Unslop skontrolovaný a uložený v `.claude/skills/unslop/`
+- [x] 2 — emoji na titulke nahradené jednou sadou SVG ikon
+- [x] 3 — marketing vitest 93/93 + screenshoty pred/po (mobil, desktop)
+- [ ] 4 — founder pozrie Vercel náhľad a dá GO merge
 <!-- SESSION:END -->
 
 ## Hotové 2026-10-07 — s dôkazom (REALVIA-SEC-01)
