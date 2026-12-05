@@ -13,9 +13,16 @@ export const BLOG_INDEX_PATH = '/blog' as const
 
 export const FIRST_ARTICLE_SLUG = 'ceny-nehnutelnosti-2026-sadzby-nove-ltv' as const
 
+export const Q3_2026_ARTICLE_SLUG = 'ceny-nehnutelnosti-3-stvrtrok-2026-male-byty' as const
+
 export const CRM_CHECKLIST_ARTICLE_SLUG = 'crm-pre-realitnych-maklerov-ako-vybrat' as const
 
 export const AI_LISTING_ARTICLE_SLUG = 'ai-inzerat-nehnutelnosti' as const
+
+export const HYPOTEKY_2027_ARTICLE_SLUG = 'hypoteky-2027-nove-pravidla-ltv-nbs' as const
+
+/** Last meaningful marketing-page update used as sitemap lastmod for static routes. */
+export const STATIC_SITEMAP_LASTMOD = '2026-11-16' as const
 
 export const BLOG_INDEX_INTRO =
   'Blog Revolis je pre maklérov, ktorí denne pracujú so slovenským trhom nehnuteľností. Píšeme o hypotékach a sadzbách, o legislatíve okolo úverov a predaja a o tom, ako to ovplyvní náber, obhliadku aj rozhovor s kupujúcim. Nájdete tu aj praktické tipy k dopytom, evidencii kontaktov a príprave inzerátu — bez slovníka pre IT oddelenie. Texty majú slúžiť pred hovorom s klientom: či sa oplatí čakať na novú sadzbu, ako sa pýtať na vlastné zdroje, alebo ako zložiť inzerát z parametrov, ktoré už kancelária má. Neporovnávame programy podľa mena a nesľubujeme čísla, ktoré nevieme doložiť. Články sú písané po slovensky a určené ľuďom v teréne, nie marketingovému oddeleniu. Cieľ je prehľad trhu a postup, ktorý sa dá použiť v kancelárii ešte v ten istý deň.'
@@ -36,6 +43,184 @@ const MONTHS_SK = [
 ] as const
 
 const ARTICLES: BlogArticle[] = [
+  {
+    slug: HYPOTEKY_2027_ARTICLE_SLUG,
+    title: 'Hypotéky 2027: nové pravidlá LTV od NBS a čo to znamená pre makléra',
+    description:
+      'Od 1. 1. 2027 NBS mení limity LTV pri hypotékach. Mladí na prvé bývanie môžu ísť do 90 %, limit 70 % pri tretej nehnuteľnosti platí až od júla.',
+    keyword: 'hypotéky 2027',
+    author: 'Andrej Ondruš',
+    date: '2026-11-30',
+    published: true,
+    body: `# Hypotéky 2027: nové pravidlá LTV od NBS a čo to znamená pre makléra
+
+Od 1. januára 2027 mení Národná banka Slovenska (NBS) pravidlá, koľko z hodnoty nehnuteľnosti môže banka požičať. Mladí pri kúpe prvého bývania môžu ísť až do 90 %, pri tretej a ďalšej nehnuteľnosti sa limit sprísni na 70 %. Toto sprísnenie však nezačína v januári, ale až 1. júla 2027.
+
+Európska centrálna banka (ECB) 29. októbra 2026 svoje sadzby nezmenila, no podľa NBS už v septembri stáli nové hypotéky v priemere 3,9 %. Ceny nehnuteľností v treťom štvrťroku aj tak rástli. Pre maklérov to znamená iné otázky hneď pri prvom kontakte.
+
+## ECB v októbri sadzby nezmenila, ďalšie rozhodnutie je 17. decembra
+
+Rada guvernérov ECB [29. októbra 2026](https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html) ponechala tri kľúčové sadzby bez zmeny. Depozitná sadzba ostala na **2,50 %**, sadzba hlavných refinančných operácií na **2,65 %** a sadzba jednodňových úverov na **2,90 %**. ECB upozornila, že ceny energií ďalej rastú a predstavujú riziko vyššej inflácie. K ďalšiemu smerovaniu sadzieb sa vopred nezaväzuje.
+
+Najbližšie menovopolitické rozhodnutie je podľa [kalendára ECB](https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html) naplánované na **17. decembra 2026**. Ako dopadne, nevieme a klientom to netvrdíme. Je to však dátum, ktorý môže ovplyvniť ponuky bánk na začiatku roka.
+
+V komentári z [3. novembra 2026](https://nbs.sk/komentare/drahsie-hypoteky-zatial-rast-cien-nehnutelnosti-nepribrzdili/) NBS uvádza, že priemerná sadzba nových úverov na bývanie vzrástla z **3,8 % v júni na 3,9 % v septembri**.
+
+## Drahšie hypotéky zatiaľ ceny nezastavili
+
+Očakávaný útlm trhu podľa toho istého komentára NBS v lete nenastal. Priemerná ponuková cena bývania v treťom štvrťroku 2026 dosiahla **3 120 €/m²**, medzištvrťročne o **2,6 %** (o 78 €/m²) viac. Medziročné tempo rastu sa zrýchlilo na **10,9 %**.
+
+NBS to vysvetľuje silným dopytom: domácnosti podľa nej pravdepodobne urýchlili kúpy ešte pred ďalším zdražením úverov. Prírastok nových hypoték ostal vysoký a spomaľovať začal až ku koncu štvrťroka. Septembrové údaje o čerpaní hypoték podľa NBS naznačujú, že tento impulz má **obmedzenú životnosť**.
+
+## Čo sa mení od 1. januára 2027 — a čo až od 1. júla
+
+Zmeny obsahuje [opatrenie NBS č. 3/2026 z 28. septembra 2026](https://nbs.sk/dokument/13564064-a078-4a9c-9f14-978bcbedd342/stiahnut), uverejnené vo Vestníku NBS 5. októbra 2026, s účinnosťou od 1. januára 2027. NBS ich zhrnula aj v [správe z 30. septembra 2026](https://nbs.sk/aktuality/nbs-upravuje-pravidla-pri-hypotekach/) a v [otázkach a odpovediach k novým limitom LTV](https://nbs.sk/financna-stabilita/otazky-a-odpovede-k-zavedeniu-rozdielnych-limitov-pre-ltv/).
+
+Ukazovateľ LTV vyjadruje, aká časť hodnoty nehnuteľnosti sa financuje hypotékou. Po novom budú platiť tri základné limity:
+
+- **Mladí do 35 rokov, prvé bývanie: až 90 %.** Žiadateľ má ku dňu podania žiadosti najviac 35 rokov, žiadny z dlžníkov nevlastní rezidenčnú nehnuteľnosť a aspoň jeden z účelov úveru je kúpa alebo výstavba. Podmienky musia spĺňať aj všetci spoludlžníci.
+- **Tretia a ďalšia nehnuteľnosť: najviac 70 %.** Týka sa dlžníkov, ktorí spolu vlastnia dve a viac rezidenčných nehnuteľností, bez ohľadu na vek, účel úveru či prenájom. Rovnaký limit platí, ak banka počet nehnuteľností nezistí.
+- **Všetci ostatní: naďalej 80 %.**
+
+Tieto limity nenabehnú naraz. Od **1. januára do 30. júna 2027** platí 90 % pre prvé bývanie mladých a **80 % pre všetky ostatné úvery**, teda aj pre kúpu tretej nehnuteľnosti. Banky v tomto období môžu ísť nad 80 % až do 90 % najviac pri **20 %** objemu nových úverov na bývanie za predchádzajúci štvrťrok.
+
+**Limit 70 % pri tretej a ďalšej nehnuteľnosti začína až 1. júla 2027.** Výnimka do 90 % sa potom zužuje: od 1. júla do 31. decembra 2027 na najviac **10 %** objemu za predchádzajúci štvrťrok a od 1. januára 2028 na najviac **9 %** za predchádzajúci štvrťrok, a zároveň najviac **7 %** za predchádzajúci polrok.
+
+Podľa NBS v roku 2025 kúpili viac ako polovicu bytov a domov ľudia, ktorí už aspoň jednu nehnuteľnosť mali, a približne pätina úverov smerovala klientom s aspoň dvoma nehnuteľnosťami.
+
+Banky overia počet nehnuteľností v katastri, z informácie nie staršej ako 30 dní od podania žiadosti. Počítajú sa rezidenčné nehnuteľnosti na Slovensku — domy, byty aj apartmány zapísané ako nebytové priestory, vrátane spoluvlastníckych podielov od aspoň 50 %. Nepočítajú sa pozemky, stavby zapísané ako budovy pre šport a rekreáciu, rozostavaná nehnuteľnosť, ktorej výstavba sa ide financovať, ani nehnuteľnosti v zahraničí.
+
+**90 % pre mladých nie je nárok.** NBS určuje len horné limity. Banka môže požičať menej, alebo úver neposkytnúť vôbec.
+
+## Splátka a príjem: DSTI ostáva, pri DTI pribúda výnimka
+
+Limit schopnosti splácať (DSTI) sa nemení. [Podľa NBS](https://nbs.sk/financna-stabilita/nastroje-fs/dsti/) môžu splátky všetkých dlhov tvoriť najviac **60 %** príjmu domácnosti po odpočítaní životného minima, vrátane rezervy na nárast úrokovej sadzby o 2 percentuálne body, najviac na 6 %. NBS DSTI pre mladých neuvoľňuje, lebo by to podľa nej výrazne zvýšilo rizikovosť úverov.
+
+Na stránke k DSTI NBS uvádza príklad overený 30. 11. 2026: manželia s dvoma deťmi a čistým príjmom 2 400 € pri sadzbe **3,7 %** a splatnosti 30 rokov môžu mať splátku najviac **977,53 €** a úver najviac **168 423,72 €**. Je to ilustratívny príklad NBS pri 3,7 %, nie ponuka banky; v septembri 2026 bola priemerná sadzba nových hypoték 3,9 %.
+
+Štandardný limit celkovej zadlženosti (DTI) ostáva **8-násobok** ročného príjmu. Aby sa 90 % financovanie dalo reálne využiť, opatrenie č. 3/2026 od 1. januára 2027 zvyšuje hornú hranicu osobitnej výnimky z **9 na 10** pre úvery na bývanie žiadateľom, ktorí spĺňajú podmienky daňového bonusu. Aj táto výnimka je objemovo obmedzená a o jej použití rozhoduje banka.
+
+## Čo to znamená pre makléra
+
+1. **Pýtajte sa hneď na vek a počet nehnuteľností.** Kupujúci, ktorý už vlastní dva byty, bude od 1. júla 2027 potrebovať aspoň 30 % vlastných zdrojov, ak nedostane úzku výnimku banky.
+2. **Nepomýľte termíny.** Sprísnenie na 70 % začína až 1. júla 2027. V prvom polroku ostáva pre týchto klientov základný limit 80 %. Pri rozbehnutom obchode overte s hypotekárnym špecialistom, podľa ktorých pravidiel banka žiadosť posúdi — rozhoduje dátum uzatvorenia zmluvy.
+3. **Označte si mladých záujemcov bez vlastného bývania.** Od januára im môže stačiť 10 % vlastných zdrojov, nie je to však nárok. Keďže DSTI ostáva na 60 %, o výške úveru často rozhodne splátka, nie len nový limit LTV.
+4. **Upozornite klientov na kataster.** Ak banka od júla 2027 počet nehnuteľností nezistí, platí limit 70 %. Vyhnete sa tak prekvapeniam pri spoluvlastníctve, zdedenej nehnuteľnosti alebo apartmáne zapísanom ako nebytový priestor.
+5. **Počítajte so splátkou, nielen s cenou.** Pri sadzbách okolo 3,9 % rozhoduje to, čo klient zvládne mesačne splácať. Príklad NBS je dobrý začiatok rozhovoru, presný výpočet však vždy robí banka.
+6. **Sledujte 17. december a odpovedajte rýchlo.** Rozhodnutie ECB môže ovplyvniť ponuky bánk na začiatok roka. Po zverejnení pošlite váhajúcim záujemcom krátku vecnú správu, bez predpovede, ako dopadne. Keď sa pravidlá menia, kupujúci odchádzajú k tomu, kto odpovie prvý a vecne.
+
+## Rýchlosť rozhoduje aj pri zmene pravidiel
+
+Keď klienti porovnávajú vlastné zdroje, splátku aj termín podania žiadosti, víťazí maklér, ktorý nestráca čas administratívou. **Revolis.ai** je AI CRM pre realitných maklérov. Dopyty, ktoré vám prídu e-mailom z realitných portálov, sa v CRM uložia samé aj s kontaktom. AI dopyty zoradí, aby ste hneď videli, ktorým sa venovať teraz. Z parametrov nehnuteľnosti vám pripraví text inzerátu, vy ho len doladíte. Kontakty, dopyty aj nehnuteľnosti máte na jednom mieste. V aplikácii nájdete aj orientačný odhad ceny.
+
+Ak to chcete vyskúšať na vlastných dopytoch, Revolis.ai ponúka **14-dňovú skúšku zdarma bez karty**. [Vytvoriť účet na app.revolis.ai](https://app.revolis.ai/register)
+
+---
+
+## Zdroje
+
+- Európska centrálna banka: Monetary policy decisions, 29. 10. 2026. https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html
+- Európska centrálna banka: Meetings of the Governing Council and the General Council (kalendár zasadnutí), stav k 30. 11. 2026. https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html
+- Národná banka Slovenska: Rýchly komentár „Drahšie hypotéky zatiaľ rast cien nehnuteľností nepribrzdili“ (R. Vrbovský), zverejnené 3. 11. 2026. https://nbs.sk/komentare/drahsie-hypoteky-zatial-rast-cien-nehnutelnosti-nepribrzdili/ (zdroj dát NBS: United Classifieds, NARKS, NBS)
+- Národná banka Slovenska: „NBS upravuje pravidlá pri hypotékach“, 30. 9. 2026. https://nbs.sk/aktuality/nbs-upravuje-pravidla-pri-hypotekach/
+- Národná banka Slovenska: Otázky a odpovede k zavedeniu rozdielnych limitov pre LTV, stav k 30. 11. 2026. https://nbs.sk/financna-stabilita/otazky-a-odpovede-k-zavedeniu-rozdielnych-limitov-pre-ltv/
+- Národná banka Slovenska: Opatrenie č. 3/2026 z 28. 9. 2026, ktorým sa mení opatrenie č. 10/2016 o posúdení schopnosti spotrebiteľa splácať úver na bývanie; Vestník NBS čiastka 35/2026 zo 5. 10. 2026, účinnosť 1. 1. 2027. https://nbs.sk/dokument/13564064-a078-4a9c-9f14-978bcbedd342/stiahnut
+- Národná banka Slovenska: Úplné znenie opatrenia č. 10/2016 v znení opatrenia č. 3/2026 (oznámenie č. 251/2026 Z. z.), stav k 30. 11. 2026. https://nbs.sk/dokument/24f81e42-8e1a-43fc-a6c7-92c0632f3d20/stiahnut/?force=true
+- Národná banka Slovenska: Vestník NBS, čiastka 35/2026 zo 5. 10. 2026. https://nbs.sk/legislativa/vestnik-nbs/2026-2/
+- Národná banka Slovenska: Ukazovateľ schopnosti splácať (DSTI), stav k 30. 11. 2026. https://nbs.sk/financna-stabilita/nastroje-fs/dsti/
+- Národná banka Slovenska: Ukazovateľ celkovej zadlženosti (DTI), stav k 30. 11. 2026. https://nbs.sk/financna-stabilita/nastroje-fs/dti/
+- Revolis.ai – popis funkcií, stav k 30. 11. 2026. https://www.revolis.ai
+`,
+  },
+
+  {
+    slug: Q3_2026_ARTICLE_SLUG,
+    title: 'Ceny nehnuteľností v 3. štvrťroku 2026: malé byty ťahajú trh',
+    description:
+      'NBS: bývanie v 3. štvrťroku 2026 zdraželo o 2,6 %, najviac 1- a 2-izbové a staršie byty. ECB sadzby nezmenila. Čo z toho plynie pre maklérov?',
+    keyword: 'ceny nehnuteľností 3. štvrťrok 2026',
+    author: 'Andrej Ondruš',
+    date: '2026-11-30',
+    published: true,
+    body: `# Ceny nehnuteľností v 3. štvrťroku 2026: malé a staršie byty ťahajú trh
+
+Mnohí čakali, že drahšie hypotéky v lete pribrzdia realitný trh. Nestalo sa. Národná banka Slovenska (NBS) 3. novembra 2026 zverejnila dáta za 3. štvrťrok a jej komentár má výstižný názov: „Drahšie hypotéky zatiaľ rast cien nehnuteľností nepribrzdili“. Kupujúci sa podľa NBS ponáhľali kúpiť skôr, než úvery ešte viac zdražejú. Najviac to bolo vidieť na malých a starších bytoch.
+
+Pre makléra je táto správa zaujímavejšia v detailoch než v celoslovenskom priemere. Rozhoduje, aký typ bytu predávate a v ktorom kraji. Všetky čísla nižšie sú z primárnych zdrojov NBS a Európskej centrálnej banky (ECB).
+
+## Celkový obraz: +2,6 % za štvrťrok, +10,9 % medziročne
+
+Priemerná ponuková cena nehnuteľností na bývanie na Slovensku dosiahla v 3. štvrťroku 2026 **3 120 €/m²**. Oproti 2. štvrťroku je to **o 2,6 %** (o 78 €/m²) viac. Medziročný rast sa podľa NBS mierne zrýchlil na **10,9 %**. Ešte v 2. štvrťroku bol 9,5 %.
+
+NBS vysvetľuje, prečo trh nespomalil. Priemerná úroková sadzba nových hypoték stúpla z **3,8 % v júni na 3,9 % v septembri**. Prírastok nových úverov na bývanie však zostal vysoký a mierne spomaľovať začal až ku koncu štvrťroka. Podľa NBS to môže naznačovať, že domácnosti očakávali ďalšie zvyšovanie sadzieb, a preto kúpu urýchlili.
+
+Dôležitá je aj veta, ktorou NBS komentár uzatvára: letná úverová aktivita dala cenám krátkodobý impulz, no septembrové údaje o čerpaní hypoték naznačujú, že **jeho životnosť je obmedzená**. Inými slovami, ťahúň rastu z leta nemusí vydržať.
+
+## Malé byty zdraželi najviac, veľké zlacneli
+
+Najzaujímavejší je pohľad podľa typu nehnuteľnosti. NBS píše, že oproti predošlému štvrťroku zdraželi najviac jedno- a dvojizbové byty. Podľa jej tabuľky cien podľa typu nehnuteľnosti:
+
+- **1-izbové byty:** 4 224 €/m² (2. štvrťrok: 4 089 €/m²), teda približne **+3,3 %**.
+- **2-izbové byty:** 3 718 €/m² (2. štvrťrok: 3 629 €/m²), približne **+2,5 %**.
+- **3-izbové byty:** 3 198 €/m² (2. štvrťrok: 3 161 €/m²), približne **+1,2 %**.
+- **5-izbové a väčšie byty:** 2 913 €/m², teda **pokles o 7 %**. NBS dodáva, že ide o korekciu približne rovnako výrazného rastu v predošlom štvrťroku.
+
+Priemerná cena všetkých bytov vzrástla o **1,9 %** na **3 497 €/m²**. Domy zdraželi podobne, o **1,8 %** na **2 202 €/m²**. Podľa mesačných dát poskočili ceny bytov najmä v júli, kým domom sa najviac darilo ku koncu štvrťroka.
+
+### Staršie nehnuteľnosti predbehli novostavby
+
+Novostavby zdraželi len o **1,5 %**. NBS uvádza, že to nie je ani polovičné tempo v porovnaní so staršími nehnuteľnosťami. Podiel novostavieb v dátach NBS sa štvrťrok za štvrťrokom mierne znižuje a aktuálne tvoria **26 %**.
+
+## Ponuka sa zmenšuje a posúva k bytom
+
+Počet nových inzerátov bol podľa NBS **o 2 % nižší** ako pred rokom. Zároveň vzrástol podiel bytov v ponuke na **najvyššiu úroveň za tri roky**. Pre makléra to znamená dve veci. Dobrých nehnuteľností na predaj je menej, takže náber má väčšiu cenu. A pri bytoch je zároveň väčšia konkurencia v ponuke, takže inzerát musí vyniknúť.
+
+## Regióny: Banská Bystrica vedie, Košice mierne klesli
+
+Medzištvrťročné zmeny podľa krajov ukazujú veľké rozdiely:
+
+- **Banskobystrický kraj: +9,3 %** na 2 013 €/m². NBS to pripisuje okoliu krajského mesta a drahšiemu segmentu, kde do ponuky pribudlo viac novostavieb.
+- **Trnavský kraj: +4,4 %** na 2 155 €/m². Rast ťahali byty v okrese Dunajská Streda a domy v okrese Trnava. Podľa NBS je pritom bývanie v Trnavskom kraji pri zohľadnení priemerného platu a splátky hypotéky stále relatívne najdostupnejšie.
+- **Bratislavský kraj: +2,7 %** na 3 987 €/m². Najviac sa darilo okresom Bratislava IV a V. Bratislava mala stále najväčší vplyv na celoslovenský rast, no jej príspevok sa oproti prelomu rokov oslabil.
+- **Košický kraj: −0,3 %** na 2 789 €/m². Ako jediný kraj zaznamenal pokles.
+
+Najlacnejší ostáva Nitriansky kraj s priemerom **1 696 €/m²**.
+
+## Sadzby: ECB v októbri bez zmeny, ďalšie rozhodnutie 17. decembra
+
+Európska centrálna banka 29. októbra 2026 ponechala svoje tri kľúčové sadzby bez zmeny. Depozitná sadzba zostala na **2,50 %**, sadzba hlavných refinančných operácií na **2,65 %** a sadzba jednodňových úverov na **2,90 %**. ECB zároveň upozornila, že ceny energií ďalej rastú a predstavujú riziko vyššej inflácie. Dopredu sa nezaväzuje k žiadnemu smeru sadzieb a rozhoduje zasadnutie po zasadnutí.
+
+Najbližšie menovopolitické rozhodnutie ECB je naplánované na **17. decembra 2026**. Pre vašich klientov je to dátum, ktorý môže ovplyvniť ponuky bánk na začiatku roka.
+
+## Čo to znamená pre makléra
+
+1. **Pri 1- a 2-izbových bytoch rátajte so silným dopytom.** Práve tu NBS vidí najvyšší rast. Dopyty na malé byty vybavujte čo najrýchlejšie. Kto odpovie neskoro, často príde o záujemcu.
+2. **Pri veľkých bytoch buďte pri cene opatrní.** Byty s piatimi a viac izbami v 3. štvrťroku zlacneli o 7 %. Pri nábere ukážte predávajúcemu reálne dáta, nie len svoje očakávania.
+3. **Staršie byty nie sú druhá liga.** Rástli viac ako dvojnásobne rýchlejšie než novostavby. Pri nábere staršieho bytu je to dobrý argument pre predávajúceho.
+4. **Argumentujte krajom, nie celoslovenským priemerom.** Košický kraj mierne klesol, Banskobystrický rástol o 9,3 %. Celoslovenské +2,6 % sa na náberovom stretnutí v Košiciach nehodí.
+5. **Nepredpokladajte, že letné tempo vydrží.** Sama NBS píše, že impulz z letných hypoték má obmedzenú životnosť. Pripravte klientov na to, že rozhodovanie môže byť v zime pomalšie.
+6. **Sledujte 17. december.** Po rozhodnutí ECB pošlite kupujúcim v databáze krátku vecnú správu. Je to prirodzený dôvod ozvať sa ľuďom, ktorí s kúpou váhajú.
+
+## Rýchlosť rozhoduje aj v zime
+
+Keď je ponuka menšia a malé byty idú rýchlo, víťazí maklér, ktorý nestráca čas administratívou. **Revolis.ai** je AI CRM pre realitných maklérov. Dopyty, ktoré vám prídu e-mailom z realitných portálov, sa v CRM uložia samé aj s kontaktom. AI dopyty zoradí, aby ste hneď videli, ktorým sa venovať teraz. Z parametrov nehnuteľnosti vám pripraví text inzerátu, vy ho len doladíte. Kontakty, dopyty aj nehnuteľnosti máte na jednom mieste.
+
+Ak to chcete vyskúšať na vlastných dopytoch, Revolis.ai ponúka **14-dňovú skúšku zdarma bez karty**. [Vytvoriť účet na app.revolis.ai](https://app.revolis.ai/register)
+
+---
+
+## Zdroje
+
+- Národná banka Slovenska: Rýchly komentár „Drahšie hypotéky zatiaľ rast cien nehnuteľností nepribrzdili“ (R. Vrbovský), zverejnené 3. 11. 2026. https://nbs.sk/komentare/drahsie-hypoteky-zatial-rast-cien-nehnutelnosti-nepribrzdili/ (zdroj dát NBS: United Classifieds, NARKS, NBS)
+- Národná banka Slovenska: Ceny nehnuteľností na bývanie – štatistika za 3. štvrťrok 2026, stav k 30. 11. 2026. https://nbs.sk/statisticke-udaje/vybrane-makroekonomicke-ukazovatele/ceny-nehnutelnosti-na-byvanie/
+- NBS, export „Vývoj cien nehnuteľností na bývanie v SR“ (CSV), stav k 30. 11. 2026. https://nbs.sk/export/sk/real-estate-price-total/csv
+- NBS, export „Ceny nehnuteľností na bývanie podľa typu bytu a domu v €/m2“ (CSV), stav k 30. 11. 2026. https://nbs.sk/export/sk/real-estate-price-by-type/csv – percentuálne zmeny podľa počtu izieb (okrem −7 % pri najväčších bytoch, ktoré uvádza NBS) sú vypočítané z týchto údajov.
+- NBS, export „Ceny nehnuteľností na bývanie podľa krajov v €/m2“ (CSV), stav k 30. 11. 2026. https://nbs.sk/export/sk/real-estate-price-by-region/csv
+- Európska centrálna banka: Monetary policy decisions, 29. 10. 2026. https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html
+- Európska centrálna banka: Meetings of the Governing Council and the General Council (kalendár zasadnutí), stav k 30. 11. 2026. https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html
+- Revolis.ai – popis funkcií, stav k 30. 11. 2026. https://www.revolis.ai
+`,
+  },
   {
     slug: FIRST_ARTICLE_SLUG,
     title: 'Ceny nehnuteľností 2026: spomalenie, sadzby a nové LTV',
@@ -122,7 +307,7 @@ Ak chcete najprv vidieť, ako to vyzerá, [pozrite si ukážku Revolis](/demo). 
     keyword: 'ako vybrať CRM pre realitných maklérov',
     author: 'Andrej Ondruš',
     date: '2026-11-16',
-    published: false,
+    published: true,
     body: `# Ako vybrať CRM pre realitných maklérov: 10 otázok pred rozhodnutím
 
 Kancelária zvyčajne nekupuje ďalší program. Kupuje odpoveď na to, či dopyt z portálu skončí v evidencii, alebo v schránke, kým maklér stojí na obhliadke. Tento text je výberový checklist: desať otázok, ktoré si položte na ukážke alebo vo vlastnom účte, kým sa rozhodnete. Nie je to prehľad toho, čo má realitné CRM všeobecne vedieť. Tu ide o praktický výber.
@@ -204,7 +389,7 @@ Ak chcete checklist vyskúšať na vlastných dopytoch, Revolis je **14 dní zad
     keyword: 'AI inzerát nehnuteľnosti',
     author: 'Andrej Ondruš',
     date: '2026-11-16',
-    published: false,
+    published: true,
     body: `# AI inzerát nehnuteľnosti: ako ho pripraviť rýchlo a bez chýb
 
 Maklér nestráca obchody na obhliadke. Stráca ich v hodine, kým z parametrov bytu skladá text na portál, potom inú verziu na Facebook a ešte jednu do e-mailu záujemcom. **AI inzerát nehnuteľnosti** má tú hodinu skrátiť. Má ale jednu podmienku: text musí sedieť na fakty, ktoré kancelária naozaj má. Inak ide von sľub, ktorý na obhliadke neobstojí.
@@ -273,11 +458,20 @@ Ak chcete tento postup vyskúšať na vlastnej ponuke, Revolis je **14 dní zada
   },
 ]
 
-export function listPublishedArticles(): BlogArticle[] {
-  return ARTICLES.filter((article) => article.published).sort((a, b) => {
+export function listAllArticles(): readonly BlogArticle[] {
+  return ARTICLES
+}
+
+/** Published rows only. `published !== true` stays out of the sitemap. */
+export function selectPublishedArticles(articles: readonly BlogArticle[]): BlogArticle[] {
+  return articles.filter((article) => article.published === true).sort((a, b) => {
     if (a.date === b.date) return a.slug.localeCompare(b.slug)
     return a.date < b.date ? 1 : -1
   })
+}
+
+export function listPublishedArticles(): BlogArticle[] {
+  return selectPublishedArticles(ARTICLES)
 }
 
 export function getArticle(slug: string): BlogArticle | undefined {
@@ -294,6 +488,17 @@ export function blogArticlePath(slug: string): string {
 
 export function getPublishedBlogPaths(): string[] {
   return [BLOG_INDEX_PATH, ...listPublishedArticles().map((article) => blogArticlePath(article.slug))]
+}
+
+export function lastModifiedForSitemapPath(path: string): string {
+  if (path === BLOG_INDEX_PATH) {
+    return listPublishedArticles()[0]?.date ?? STATIC_SITEMAP_LASTMOD
+  }
+  if (path.startsWith(`${BLOG_INDEX_PATH}/`)) {
+    const slug = path.slice(BLOG_INDEX_PATH.length + 1)
+    return getPublishedArticle(slug)?.date ?? STATIC_SITEMAP_LASTMOD
+  }
+  return STATIC_SITEMAP_LASTMOD
 }
 
 export function formatBlogDate(isoDate: string): string {
