@@ -81,7 +81,7 @@ Cieľ: schválené opravy na produkcii a počet účtov s 2+ kanceláriami
 - [x] Počet účtov s 2+ kanceláriami zmeraný
 - [x] 7 z 8 opráv zlúčených so zeleným CI
 - [x] Produkcia overená (nasadenie, CI na main, verejná ponuka)
-- [ ] #948 zlúčené
+- [x] #948 zlúčené
 <!-- SESSION:END -->
 
 ## Hotové 2026-10-07 — s dôkazom (REALVIA-SEC-01)
