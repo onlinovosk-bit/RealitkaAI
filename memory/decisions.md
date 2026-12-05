@@ -1,3 +1,9 @@
+## 2026-12-05 — PROD ZMENA: zlúčenie #979 (SVG ikony + dvojitá bodka)
+**GO:** Founder 5. 12. 2026 „Go“ po správe, že #979 čaká na GO (po zelenom CI zlúčiť; nasadí sa revolis-marketing).
+**Čo:** navyše k ikonám a skillu Unslop oprava textu „do piatka 11. 12..“ na titulke (bodka je teraz vo vnútri `js-friday-label`).
+**Dôkaz pred mergom:** marketing vitest 93/93; vykreslený text bez dvojitej bodky s JS aj bez JS. CI na heade a živý web sa overujú pri merge.
+**Rollback:** revert squash commitu #979 na `main`.
+
 ## 2026-12-05 — BUILD: SVG ikony na titulke + skill Unslop (draft PR)
 **GO:** Founder 5. 12. 2026 „Go + Unslop“. Merge, produkcia, texty, ceny a logika akcie v GO neboli.
 **Čo:** na `apps/marketing/public/index.html` je 18 emoji nahradených jednou sadou SVG ikon (Lucide, ISC, licencia v `public/lucide-LICENSE.txt`), bez novej závislosti. Skill Unslop (CC BY 4.0, commit zdroja 8091f22) je v `.claude/skills/unslop/`; skripty prečítané, nespúšťané.

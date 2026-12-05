@@ -1,6 +1,6 @@
 # Revolis.AI — STAV NA JEDNEJ STRÁNKE
 
-> **2026-12-05 ikony na titulke + Unslop:** emoji na marketingovej titulke nahradené SVG ikonami, skill Unslop v `.claude/skills/unslop/`. Draft PR, merge a PROD nerobené. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-12-05**.
+> **2026-12-05 ikony na titulke + Unslop:** emoji na marketingovej titulke nahradené SVG ikonami, skill Unslop v `.claude/skills/unslop/`, oprava dvojitej bodky. #979, GO merge foundera 5. 12. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-12-05**.
 
 > **2026-11-30 technické SEO:** marketing `robots.ts` menuje crawlerov a opakuje existujúce disallow; layout a články majú JSON-LD; sitemap test viaže `lastmod` na `published: true` a obsahuje URL hypoték 2027. Draft PR #974 na `main` `745a214c`. Merge/deploy/PROD nerobené. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-30**.
 
@@ -81,7 +81,7 @@ Cieľ: SVG ikony na titulke + skill Unslop
 - [x] 1 — skill Unslop skontrolovaný a uložený v `.claude/skills/unslop/`
 - [x] 2 — emoji na titulke nahradené jednou sadou SVG ikon
 - [x] 3 — marketing vitest 93/93 + screenshoty pred/po (mobil, desktop)
-- [ ] 4 — founder pozrie obrázky pred/po a dá GO merge
+- [x] 4 — founder pozrie obrázky pred/po a dá GO merge
 <!-- SESSION:END -->
 
 ## Hotové 2026-10-07 — s dôkazom (REALVIA-SEC-01)

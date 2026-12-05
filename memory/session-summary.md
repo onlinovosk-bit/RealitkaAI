@@ -1,3 +1,15 @@
+## Session 2026-12-05 (GO merge #979)
+### Dokončené
+- `apps/marketing/public/index.html`: oprava dvojitej bodky pri piatkovom termíne (2 miesta); vitest 93/93.
+- Founder dal „Go“ na zlúčenie #979.
+### Rozpracované / Pending
+- Piatkový termín sa po piatku posúva na ďalší (GO 2026-11-12), nemenené; rozhodnutie foundera.
+- Prejdenie otvorených opráv účtovania a oddelenia dát (read-only) čaká na samostatné GO.
+### Kľúčové súbory zmenené
+- `apps/marketing/public/index.html`, `docs/STATUS.md`, `memory/`.
+### Ďalší krok
+Po zlúčení overiť nasadenie revolis-marketing a živú titulku.
+
 ## Session 2026-12-05 (SVG ikony na titulke + skill Unslop)
 ### Dokončené
 - `apps/marketing/public/index.html`: emoji nahradené SVG ikonami Lucide (sprite), texty a ceny nezmenené.
