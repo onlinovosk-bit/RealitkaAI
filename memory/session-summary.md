@@ -1,3 +1,14 @@
+## Session 2026-12-05 (zlúčenie 8 opráv)
+### Dokončené
+- #978, #975, #963, #961, #968, #971, #977 zlúčené do `main` (`27eff50a`) a nasadené; CI na main zelené.
+- #948: doplnené dávkovanie mazania po 100 (`apps/crm/src/lib/matching-store.ts`, `recommendations-store.ts`) a testy; zlúčené (`62ae7cc3`).
+### Rozpracované / Pending
+- Otvorené opravy platieb kartou čakajú na samostatné GO.
+### Kľúčové súbory zmenené
+- `memory/`, `docs/STATUS.md` (iba záznam).
+### Ďalší krok
+Opravy platieb kartou pred prvou platbou (samostatné GO).
+
 ## Session 2026-12-05 (GO merge #979)
 ### Dokončené
 - `apps/marketing/public/index.html`: oprava dvojitej bodky pri piatkovom termíne (2 miesta); vitest 93/93.

@@ -76,12 +76,12 @@
 
 <!-- SESSION:START -->
 ## Session: postup v % (zdroj pre `.claude/hooks/session-progress.sh`)
-Cieľ: SVG ikony na titulke + skill Unslop
+Cieľ: schválené opravy na produkcii a počet účtov s 2+ kanceláriami
 > % = podiel hotových míľnikov (rovnaká váha, nie odhad práce). Míľnik sa odškrtne iba s dôkazom z toho istého turnu.
-- [x] 1 — skill Unslop skontrolovaný a uložený v `.claude/skills/unslop/`
-- [x] 2 — emoji na titulke nahradené jednou sadou SVG ikon
-- [x] 3 — marketing vitest 93/93 + screenshoty pred/po (mobil, desktop)
-- [x] 4 — founder pozrie obrázky pred/po a dá GO merge
+- [x] Počet účtov s 2+ kanceláriami zmeraný
+- [x] 7 z 8 opráv zlúčených so zeleným CI
+- [x] Produkcia overená (nasadenie, CI na main, verejná ponuka)
+- [x] #948 zlúčené
 <!-- SESSION:END -->
 
 ## Hotové 2026-10-07 — s dôkazom (REALVIA-SEC-01)
