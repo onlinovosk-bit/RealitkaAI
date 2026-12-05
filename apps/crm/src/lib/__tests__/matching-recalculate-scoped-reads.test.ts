@@ -74,6 +74,20 @@ beforeEach(() => {
 });
 
 describe("recalculateAllMatches", () => {
+  it("clears 500 leads in batches of at most 100 ids", async () => {
+    const { client, ops } = scopedClient();
+    const leads = Array.from({ length: 500 }, (_, i) => ({ id: `lead-${i}` }));
+    listLeadsMock.mockResolvedValue(leads);
+    listPropertiesMock.mockResolvedValue([PROPERTY]);
+
+    await recalculateAllMatches(client);
+
+    const batches = ops.filter((o) => o.op === "delete-in").map((o) => o.leadIds ?? []);
+    expect(batches).toHaveLength(5);
+    expect(Math.max(...batches.map((b) => b.length))).toBe(100);
+    expect(batches.flat()).toEqual(leads.map((l) => l.id));
+  });
+
   it("reads leads and properties through the caller's client", async () => {
     const { client } = scopedClient();
     listLeadsMock.mockResolvedValue([LEAD]);

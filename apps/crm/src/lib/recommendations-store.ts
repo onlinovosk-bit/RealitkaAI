@@ -151,6 +151,9 @@ export async function listRecommendations(
   }));
 }
 
+/** Max lead ids per `.in()` filter (they travel in the URL). */
+const LEAD_ID_FILTER_BATCH = 100;
+
 async function clearRecommendations(
   leadIds: string[],
   scoped?: import("@supabase/supabase-js").SupabaseClient | null,
@@ -171,13 +174,16 @@ async function clearRecommendations(
   // Scope to session-agency lead IDs. RLS allows every agency in
   // profile_agencies_for_auth(); listLeads is single-agency — a blanket
   // delete would wipe sibling tenants and leave them empty after rebuild.
-  const { error } = await supabase
-    .from("ai_recommendations")
-    .delete()
-    .in("lead_id", leadIds);
+  // `.in()` goes into the request URL, so up to 500 lead ids are sent in batches.
+  for (let i = 0; i < leadIds.length; i += LEAD_ID_FILTER_BATCH) {
+    const { error } = await supabase
+      .from("ai_recommendations")
+      .delete()
+      .in("lead_id", leadIds.slice(i, i + LEAD_ID_FILTER_BATCH));
 
-  if (error) {
-    throw new Error(error.message);
+    if (error) {
+      throw new Error(error.message);
+    }
   }
 }
 
