@@ -1,21 +1,20 @@
 import type { Metadata } from 'next'
 import Script from 'next/script'
+import { HOMEPAGE_DESCRIPTION, homepageJsonLd, jsonLdScript } from '../lib/json-ld'
 import { MARKETING_SITE_ORIGIN } from '../lib/site'
 import './globals.css'
 
 export const metadata: Metadata = {
   metadataBase: new URL(MARKETING_SITE_ORIGIN),
   title: 'Revolis.ai – AI CRM pre realitných maklérov | Inzerát hotový za minúty',
-  description:
-    'AI CRM pre realitných maklérov na Slovensku. Dopyty z portálových e-mailov sa uložia samé, text inzerátu pripraví AI. 14 dní zadarmo, bez karty. Ak nebudete spokojní, do 30 dní vrátime 100 % peňazí.',
+  description: HOMEPAGE_DESCRIPTION,
   alternates: {
     canonical: '/',
   },
   openGraph: {
     url: '/',
     title: 'Revolis.ai – AI CRM pre realitných maklérov | Inzerát hotový za minúty',
-    description:
-      'AI CRM pre realitných maklérov na Slovensku. Dopyty z portálových e-mailov sa uložia samé, text inzerátu pripraví AI. 14 dní zadarmo, bez karty. Ak nebudete spokojní, do 30 dní vrátime 100 % peňazí.',
+    description: HOMEPAGE_DESCRIPTION,
   },
 }
 
@@ -23,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="sk">
       <head>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(homepageJsonLd()) }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
