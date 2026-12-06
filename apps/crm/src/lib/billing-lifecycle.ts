@@ -32,8 +32,12 @@ const LIFECYCLE_EVENTS = new Set([
   "invoice.payment_failed",
 ]);
 
-/** Stavy, v ktorých kancelária o platený plán prichádza. `past_due` je odklad: Stripe ešte platbu opakuje. */
-const REVOKING_STATUSES = new Set(["canceled", "unpaid", "incomplete_expired"]);
+/**
+ * Stavy, v ktorých kancelária o platený plán prichádza.
+ * `past_due` je odklad: Stripe ešte platbu opakuje.
+ * `paused` = Stripe prestal fakturovať (trial bez PM / pause API) — de-provision.
+ */
+const REVOKING_STATUSES = new Set(["canceled", "unpaid", "incomplete_expired", "paused"]);
 
 export type StripeSubscriptionReader = {
   subscriptions: { retrieve(id: string): Promise<Stripe.Subscription> };
