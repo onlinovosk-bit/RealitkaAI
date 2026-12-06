@@ -56,6 +56,35 @@ export function blogCollectionJsonLd() {
   }
 }
 
+/**
+ * Catalog frontmatter stores one date. That date is both publication and the
+ * last modification we can state.
+ */
+export function blogPostingJsonLd(article: BlogArticle) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: article.title,
+    description: article.description,
+    datePublished: article.date,
+    dateModified: article.date,
+    author: {
+      '@type': 'Person',
+      name: article.author,
+    },
+    publisher: {
+      '@type': 'Organization',
+      '@id': ORGANIZATION_ID,
+      name: ORGANIZATION_NAME,
+      url: marketingUrl('/'),
+      logo: ORGANIZATION_LOGO_URL,
+    },
+    mainEntityOfPage: marketingUrl(blogArticlePath(article.slug)),
+    keywords: article.keyword,
+    inLanguage: 'sk',
+  }
+}
+
 export function articleBreadcrumbJsonLd(article: BlogArticle) {
   return {
     '@context': 'https://schema.org',
