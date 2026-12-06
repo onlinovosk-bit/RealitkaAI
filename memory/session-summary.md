@@ -1,3 +1,16 @@
+## Session 2026-12-06 (zlúčenie #944 a #952)
+### Dokončené
+- #944 (`a836bbb8`) a #952 (`238c6803`) zlúčené do `main` po zosúladení s #948; jedno správanie: najprv vložiť, potom mazať iba staré riadky enginu v kancelárii relácie, po 100 ID.
+- `apps/crm/src/lib/recommendations-store.ts`: spoločná funkcia `persistRecalculatedRecommendations`, export `ENGINE_RECOMMENDATION_TYPES`.
+- Testy: `recommendations-recalculate-fail-closed.test.ts` prepísaný na nový model, upravené overovacie regexy v `matching-recommendations-scoped-writes.verification.test.ts`.
+### Rozpracované / Pending
+- Z triáže ostávajú: #967, #953, #933, #946, #930, #924, #843, #960 (migrácia, samostatné GO).
+- Prihlásené toky a Stripe naživo neotestované.
+### Kľúčové súbory zmenené
+- `apps/crm/src/lib/recommendations-store.ts`, dva testy vyššie, `memory/`, `docs/STATUS.md` (iba záznam).
+### Ďalší krok
+Vybrať jednu zo zvyšných opráv z triáže (samostatné GO).
+
 ## Session 2026-12-06 (zlúčenie 4 opráv platieb)
 ### Dokončené
 - #951, #962, #976, #970 zlúčené do `main` (`ddb6348c`) a nasadené; CI na main zelené.

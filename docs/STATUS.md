@@ -1,5 +1,7 @@
 # Revolis.AI — STAV NA JEDNEJ STRÁNKE
 
+> **2026-12-06 platby kartou + odporúčania:** zlúčené #951, #962, #976, #970 (`ddb6348c`) a po zosúladení s #948 aj #944, #952 (`238c6803`); bez migrácií, CI na main zelené, nasadenie READY. GO foundera „GO platby“ a „GO konflikty“. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-12-06**.
+
 > **2026-12-05 ikony na titulke + Unslop:** emoji na marketingovej titulke nahradené SVG ikonami, skill Unslop v `.claude/skills/unslop/`, oprava dvojitej bodky. #979, GO merge foundera 5. 12. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-12-05**.
 
 > **2026-11-30 technické SEO:** marketing `robots.ts` menuje crawlerov a opakuje existujúce disallow; layout a články majú JSON-LD; sitemap test viaže `lastmod` na `published: true` a obsahuje URL hypoték 2027. Draft PR #974 na `main` `745a214c`. Merge/deploy/PROD nerobené. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-30**.
@@ -76,12 +78,13 @@
 
 <!-- SESSION:START -->
 ## Session: postup v % (zdroj pre `.claude/hooks/session-progress.sh`)
-Cieľ: opravy platieb kartou na produkcii
+Cieľ: opravy platieb kartou a výmazu odporúčaní na produkcii
 > % = podiel hotových míľnikov (rovnaká váha, nie odhad práce). Míľnik sa odškrtne iba s dôkazom z toho istého turnu.
 - [x] Stav 4 PR zistený (CI, súbory, žiadna migrácia)
 - [x] Typové chyby opravené (spolu 50, strop 54)
 - [x] #951, #962, #976, #970 zlúčené so zeleným CI
-- [x] Produkcia overená (CI na main, nasadenie READY, runtime chyby)
+- [x] #944 a #952 zosúladené s #948 a zlúčené so zeleným CI
+- [x] Produkcia overená (CI na main `238c6803`, nasadenie READY, runtime chyby, verejná ponuka)
 <!-- SESSION:END -->
 
 ## Hotové 2026-10-07 — s dôkazom (REALVIA-SEC-01)
