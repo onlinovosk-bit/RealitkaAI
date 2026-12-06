@@ -121,6 +121,21 @@ describe("billing credits panel verification", () => {
     );
   });
 
+  it("classic plan Checkout refuses a second live subscription", () => {
+    const billingStore = fs.readFileSync(
+      path.join(CRM_ROOT, "src/lib/billing-store.ts"),
+      "utf8",
+    );
+    const checkoutRoute = fs.readFileSync(
+      path.join(CRM_ROOT, "src/app/api/billing/checkout/route.ts"),
+      "utf8",
+    );
+    expect(billingStore).toContain("agencyHasLiveBillingSubscription");
+    expect(billingStore).toContain('kind: "subscription_exists"');
+    expect(checkoutRoute).toContain('code: "subscription_exists"');
+    expect(checkoutRoute).toMatch(/status:\s*409|409,/);
+  });
+
   it("credits expire surfaces DB errors and refuses wipe of current grant", () => {
     const grantEngine = fs.readFileSync(
       path.join(CRM_ROOT, "src/lib/credits/grant-engine.ts"),

@@ -331,24 +331,91 @@ export const BILLING_PLANS = [
   },
 ] as const;
 
-export async function createBillingCheckoutSession(planKey: string, promoCode?: string) {
+/**
+ * Live / leftover Stripe subscription must block a second classic plan Checkout.
+ * Same predicate as credits-billing-v2 `hasLiveSubscription` / seat
+ * `agencyHasLiveSeatSubscription` (kept local — billing-store already pulls v2;
+ * importing the seat helper would couple classic checkout to the seat module).
+ */
+const LIVE_BILLING_SUBSCRIPTION_STATUSES = [
+  "active",
+  "trialing",
+  "past_due",
+  "unpaid",
+  "incomplete",
+] as const;
+
+export function agencyHasLiveBillingSubscription(row: {
+  subscription_status?: string | null;
+  stripe_subscription_id?: string | null;
+} | null | undefined): boolean {
+  if (!row) return false;
+  const status = (row.subscription_status ?? "").toLowerCase();
+  if ((LIVE_BILLING_SUBSCRIPTION_STATUSES as readonly string[]).includes(status)) return true;
+  return Boolean(row.stripe_subscription_id) && status !== "canceled";
+}
+
+export type BillingCheckoutOutcome =
+  | { kind: "ok"; result: { id: string; url: string | null } }
+  | { kind: "subscription_exists" }
+  | { kind: "unavailable" };
+
+/**
+ * Classic planKey Checkout (`POST /api/billing/checkout`).
+ * Must refuse a second subscription when the agency already has a live/leftover
+ * Stripe sub — otherwise Stripe mints another recurring sub while lifecycle
+ * ignores it as `other_subscription` / unknown customer and the old one keeps invoicing.
+ */
+export async function createBillingCheckoutSession(
+  planKey: string,
+  promoCode?: string,
+): Promise<BillingCheckoutOutcome> {
   const stripe = getStripe();
-  if (!stripe) {
-    // Stripe nie je nakonfigurovanĂ˝, vrĂˇĹĄ null alebo vyhoÄŹ ĹˇpecifickĂş chybu podÄľa potreby
-    return null;
+  const supabase = createServiceRoleClient();
+  if (!stripe || !supabase) {
+    return { kind: "unavailable" };
   }
   const { getCurrentUser, getCurrentProfile } = await loadAuthHelpers();
   const user = await getCurrentUser();
   const profile = await getCurrentProfile();
 
   if (!user?.email) {
-    throw new Error("PouĹľĂ­vateÄľ nemĂˇ email.");
+    throw new Error("Používateľ nemá email.");
+  }
+
+  const profileIds = profile as unknown as {
+    agency_id?: unknown;
+    agencyId?: unknown;
+  } | null;
+  const agencyIdRaw =
+    typeof profileIds?.agency_id === "string"
+      ? profileIds.agency_id.trim()
+      : typeof profileIds?.agencyId === "string"
+        ? profileIds.agencyId.trim()
+        : "";
+  if (!agencyIdRaw) {
+    throw new Error(
+      "Chýba agency_id profilu — plan checkout nie je možné dokončiť.",
+    );
+  }
+
+  // Fail-closed: unread agency state must not open a second paid subscription.
+  const { data: agency, error: agencyErr } = await supabase
+    .from("agencies")
+    .select("subscription_status, stripe_subscription_id")
+    .eq("id", agencyIdRaw)
+    .maybeSingle();
+  if (agencyErr) {
+    throw new Error("Stav predplatného kancelárie sa nepodarilo overiť.");
+  }
+  if (agencyHasLiveBillingSubscription(agency)) {
+    return { kind: "subscription_exists" };
   }
 
   const plan = BILLING_PLANS.find((item) => item.key === planKey);
 
   if (!plan || !plan.priceId) {
-    throw new Error("NeplatnĂ˝ plan alebo chĂ˝ba Stripe price ID.");
+    throw new Error("Neplatný plan alebo chýba Stripe price ID.");
   }
 
   const appUrl = getAppUrl();
@@ -370,21 +437,21 @@ export async function createBillingCheckoutSession(planKey: string, promoCode?: 
     cancel_url: `${appUrl}/billing?checkout=cancel`,
     customer_email: user.email,
     client_reference_id: user.id,
-    // Ak priĹˇiel promo kĂłd z URL, aplikuj coupon â€” inak zobraz pole pre kĂłd
+    // Ak prišiel promo kód z URL, aplikuj coupon — inak zobraz pole pre kód
     ...(promoCode
       ? { discounts: [{ coupon: promoCode }] }
       : { allow_promotion_codes: true }),
     metadata: {
       authUserId: user.id,
       profileId: profile?.id || "",
-      agencyId: (profile as any)?.agencyId || (profile as any)?.agency_id || "",
+      agencyId: agencyIdRaw,
       planKey: plan.key,
     },
   });
 
   return {
-    id: session.id,
-    url: session.url,
+    kind: "ok",
+    result: { id: session.id, url: session.url },
   };
 }
 
