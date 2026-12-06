@@ -76,12 +76,12 @@
 
 <!-- SESSION:START -->
 ## Session: postup v % (zdroj pre `.claude/hooks/session-progress.sh`)
-Cieľ: schválené opravy na produkcii a počet účtov s 2+ kanceláriami
+Cieľ: opravy platieb kartou na produkcii
 > % = podiel hotových míľnikov (rovnaká váha, nie odhad práce). Míľnik sa odškrtne iba s dôkazom z toho istého turnu.
-- [x] Počet účtov s 2+ kanceláriami zmeraný
-- [x] 7 z 8 opráv zlúčených so zeleným CI
-- [x] Produkcia overená (nasadenie, CI na main, verejná ponuka)
-- [x] #948 zlúčené
+- [x] Stav 4 PR zistený (CI, súbory, žiadna migrácia)
+- [x] Typové chyby opravené (spolu 50, strop 54)
+- [x] #951, #962, #976, #970 zlúčené so zeleným CI
+- [x] Produkcia overená (CI na main, nasadenie READY, runtime chyby)
 <!-- SESSION:END -->
 
 ## Hotové 2026-10-07 — s dôkazom (REALVIA-SEC-01)

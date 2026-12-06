@@ -1,3 +1,16 @@
+## Session 2026-12-06 (zlúčenie 4 opráv platieb)
+### Dokončené
+- #951, #962, #976, #970 zlúčené do `main` (`ddb6348c`) a nasadené; CI na main zelené.
+- `apps/crm/src/lib/billing-store.ts` (#976): typovaný lookup `agency_id`/`agencyId` bez castu.
+- `apps/crm/src/lib/__tests__/billing-store.test.ts` (#962): typ parametra `mockProfileUpdate`; typové chyby 55 → 50.
+### Rozpracované / Pending
+- Z triáže ostávajú: #967, #953, #933, #946, #944, #952, #930, #960 (migrácia, samostatné GO), #924, #843.
+- Platobné toky naživo neotestované (vyžadujú prihlásenie a Stripe).
+### Kľúčové súbory zmenené
+- `memory/`, `docs/STATUS.md` (iba záznam).
+### Ďalší krok
+Zosúladiť #944 a #952 s novým main (konflikt s #948).
+
 ## Session 2026-12-05 (zlúčenie 8 opráv)
 ### Dokončené
 - #978, #975, #963, #961, #968, #971, #977 zlúčené do `main` (`27eff50a`) a nasadené; CI na main zelené.

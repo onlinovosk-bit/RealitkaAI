@@ -1,3 +1,9 @@
+## 2026-12-06 — PROD ZMENA: zlúčenie 4 opráv platieb (#951, #962, #976, #970)
+**GO:** Founder 6. 12. 2026 „GO platby“.
+**Čo:** squash merge v poradí #951, #962, #976, #970; bez migrácií a bez zmeny nastavenia Stripe. Pred mergom by #976 a #962 spolu pridali 2 typové chyby (55 voči stropu 54), preto opravené na ich vetvách: typ parametra mocku v teste (#962) a typovaný lookup `agency_id` bez nebezpečného castu, správanie rovnaké (#976). Spolu 50 chýb.
+**Dôkaz:** všetky 4 vetvy po aktualizácii z main zelené (vrátane „Zmluva kódu“); lokálne spojená verzia: tsc 50 ≤ 54, vitest 176 súborov prešlo. Main `ddb6348c`: „Lint, test, build“ success, Vercel produkcia READY, runtime chyby iba stará `CALENDAR_ICS_URL`. Prihlásené platobné toky naživo nevyskúšané.
+**Rollback:** revert squash commitov `ddb6348c`, `663cc0bb`, `dee7664e`, `aa1e27db` na `main` (v tomto poradí).
+
 ## 2026-12-05 — PROD ZMENA: zlúčenie 8 opráv (#978, #975, #963, #961, #968, #971, #977, #948)
 **GO:** Founder 5. 12. 2026 „Go vlna 1+2 Go počty“, pre #948 „Go 948“.
 **Čo:** vetvy aktualizované z main, drafty prepnuté na ready, squash merge iba so zeleným CI, bez migrácií. #948 bolo najprv podržané: jeden `.in()` filter by pri stovkách leadov bol v URL pridlhý. Pred mergom doplnené dávkovanie po 100 a testy.
