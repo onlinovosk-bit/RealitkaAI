@@ -74,6 +74,18 @@ describe("[verification] Matching + recommendations scoped writes (R3 remediatio
     );
   });
 
+  it("recommendation recalculate deletes only ENGINE_RECOMMENDATION_TYPES (not scoring_*)", () => {
+    const recommendationsStore = readFileSync(join(CRM_ROOT, "src/lib/recommendations-store.ts"), "utf8");
+
+    expect(recommendationsStore).toContain("ENGINE_RECOMMENDATION_TYPES");
+    expect(recommendationsStore).toMatch(
+      /\.delete\(\)[\s\S]*\.in\("recommendation_type", \[\.\.\.ENGINE_RECOMMENDATION_TYPES\]\)/,
+    );
+    expect(recommendationsStore).toMatch(
+      /\.eq\("lead_id", leadId\)[\s\S]*\.in\("recommendation_type", \[\.\.\.ENGINE_RECOMMENDATION_TYPES\]\)/,
+    );
+  });
+
   it("global match/recommendation clear scopes delete to session lead_id set", () => {
     const matchingStore = readFileSync(join(CRM_ROOT, "src/lib/matching-store.ts"), "utf8");
     const recommendationsStore = readFileSync(join(CRM_ROOT, "src/lib/recommendations-store.ts"), "utf8");
@@ -87,7 +99,7 @@ describe("[verification] Matching + recommendations scoped writes (R3 remediatio
       /recalculateAll:delete[\s\S]*\.not\("id", "is", null\)/,
     );
     expect(recommendationsStore).toMatch(
-      /\.from\("ai_recommendations"\)\s*\.delete\(\)\s*\.in\("lead_id", leadIds\.slice\(i, i \+ LEAD_ID_FILTER_BATCH\)\)/,
+      /\.from\("ai_recommendations"\)\s*\.delete\(\)\s*\.in\("lead_id", leadIds\.slice\(i, i \+ LEAD_ID_FILTER_BATCH\)\)\s*\.in\("recommendation_type", \[\.\.\.ENGINE_RECOMMENDATION_TYPES\]\)/,
     );
     expect(recommendationsStore).not.toMatch(
       /\.from\("ai_recommendations"\)\s*\.delete\(\)\s*\.not\("id", "is", null\)/,

@@ -4,6 +4,22 @@ import { listLeads, LEADS_LIST_MAX } from "@/lib/leads-store";
 import { generateRecommendationsForLead, type GeneratedRecommendation, type SimpleMatch } from "@/lib/recommendations-engine";
 
 /**
+ * Types owned by recommendations-engine (generateRecommendationsForLead).
+ * Recalculate must DELETE only these — never scoring_* (ai-scoring-store) or
+ * manual/admin rows (assignment/custom/…) sharing ai_recommendations.
+ */
+export const ENGINE_RECOMMENDATION_TYPES = [
+  "next_best_action",
+  "follow_up",
+  "showing",
+  "reminder",
+  "offer_follow_up",
+  "property_match",
+  "missing_inventory_match",
+  "priority_lead",
+] as const;
+
+/**
  * listLeads hard-caps at LEADS_LIST_MAX per page. A full page is not proof the
  * tenant inventory ends there — clear-all then rebuild from that page would
  * permanently drop ai_recommendations for off-page leads. Empty reads (prod
@@ -151,6 +167,10 @@ export async function listRecommendations(
   }));
 }
 
+function isEngineRecommendationType(type: string): boolean {
+  return (ENGINE_RECOMMENDATION_TYPES as readonly string[]).includes(type);
+}
+
 /** Max lead ids per `.in()` filter (they travel in the URL). */
 const LEAD_ID_FILTER_BATCH = 100;
 
@@ -166,7 +186,12 @@ async function clearRecommendations(
 
   if (!supabase) {
     const store = getDemoRecommendationsStore();
-    const keep = store.filter((row) => !row.leadId || !leadIds.includes(row.leadId));
+    const keep = store.filter(
+      (row) =>
+        !row.leadId ||
+        !leadIds.includes(row.leadId) ||
+        !isEngineRecommendationType(row.recommendationType),
+    );
     store.splice(0, store.length, ...keep);
     return;
   }
@@ -174,12 +199,14 @@ async function clearRecommendations(
   // Scope to session-agency lead IDs. RLS allows every agency in
   // profile_agencies_for_auth(); listLeads is single-agency — a blanket
   // delete would wipe sibling tenants and leave them empty after rebuild.
+  // Type-scoped too: scoring_* + manual rows share this table and must survive.
   // `.in()` goes into the request URL, so up to 500 lead ids are sent in batches.
   for (let i = 0; i < leadIds.length; i += LEAD_ID_FILTER_BATCH) {
     const { error } = await supabase
       .from("ai_recommendations")
       .delete()
-      .in("lead_id", leadIds.slice(i, i + LEAD_ID_FILTER_BATCH));
+      .in("lead_id", leadIds.slice(i, i + LEAD_ID_FILTER_BATCH))
+      .in("recommendation_type", [...ENGINE_RECOMMENDATION_TYPES]);
 
     if (error) {
       throw new Error(error.message);
@@ -261,10 +288,12 @@ export async function recalculateRecommendationsForLead(
   const supabase = await resolveTenantSupabase(scoped);
 
   if (supabase) {
+    // Only engine-owned types — scoring_* / manual recommendations for this lead stay.
     const { error: deleteError } = await supabase
       .from("ai_recommendations")
       .delete()
-      .eq("lead_id", leadId);
+      .eq("lead_id", leadId)
+      .in("recommendation_type", [...ENGINE_RECOMMENDATION_TYPES]);
 
     if (deleteError) {
       throw new Error(deleteError.message);
@@ -272,7 +301,10 @@ export async function recalculateRecommendationsForLead(
   } else {
     const store = getDemoRecommendationsStore();
     for (let i = store.length - 1; i >= 0; i -= 1) {
-      if (store[i].leadId === leadId) {
+      if (
+        store[i].leadId === leadId &&
+        isEngineRecommendationType(store[i].recommendationType)
+      ) {
         store.splice(i, 1);
       }
     }
