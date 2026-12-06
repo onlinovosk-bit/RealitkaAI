@@ -334,11 +334,15 @@ export async function createBillingCheckoutSession(
     throw new Error("Používateľ nemá email.");
   }
 
+  const profileIds = profile as unknown as {
+    agency_id?: unknown;
+    agencyId?: unknown;
+  } | null;
   const agencyIdRaw =
-    typeof (profile as { agency_id?: unknown } | null)?.agency_id === "string"
-      ? (profile as { agency_id: string }).agency_id.trim()
-      : typeof (profile as { agencyId?: unknown } | null)?.agencyId === "string"
-        ? (profile as { agencyId: string }).agencyId.trim()
+    typeof profileIds?.agency_id === "string"
+      ? profileIds.agency_id.trim()
+      : typeof profileIds?.agencyId === "string"
+        ? profileIds.agencyId.trim()
         : "";
   if (!agencyIdRaw) {
     throw new Error(
