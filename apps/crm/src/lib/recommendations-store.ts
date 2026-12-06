@@ -4,6 +4,22 @@ import { listLeads, LEADS_LIST_MAX } from "@/lib/leads-store";
 import { generateRecommendationsForLead, type GeneratedRecommendation, type SimpleMatch } from "@/lib/recommendations-engine";
 
 /**
+ * Types owned by recommendations-engine (generateRecommendationsForLead).
+ * Recalculate must DELETE only these — never scoring_* (ai-scoring-store) or
+ * manual/admin rows (assignment/custom/…) sharing ai_recommendations.
+ */
+export const ENGINE_RECOMMENDATION_TYPES = [
+  "next_best_action",
+  "follow_up",
+  "showing",
+  "reminder",
+  "offer_follow_up",
+  "property_match",
+  "missing_inventory_match",
+  "priority_lead",
+] as const;
+
+/**
  * listLeads hard-caps at LEADS_LIST_MAX per page. A full page is not proof the
  * tenant inventory ends there — clear-all then rebuild from that page would
  * permanently drop ai_recommendations for off-page leads. Empty reads (prod
@@ -151,13 +167,30 @@ export async function listRecommendations(
   }));
 }
 
-type RecalculatePersistScope = { leadId?: string };
+function isEngineRecommendationType(type: string): boolean {
+  return (ENGINE_RECOMMENDATION_TYPES as readonly string[]).includes(type);
+}
+
+/** Max lead ids per `.in()` filter (they travel in the URL). */
+const LEAD_ID_FILTER_BATCH = 100;
+
+type RecalculatePersistScope = { leadId: string } | { leadIds: string[] };
+
+/** Max row ids per `.in("id", …)` delete filter (they travel in the URL). */
+const ROW_ID_FILTER_BATCH = 100;
 
 /**
- * Insert new rows first, then delete orphans. Never DELETE before a successful
- * write — otherwise a failed/timeout insert after clear permanently wipes
- * ai_recommendations while the API returns 400 (sibling of matching #843).
- * No unique key on this table, so we insert + select ids, then remove others.
+ * Insert the new rows first, then delete the previous engine rows of the same
+ * scope. Never DELETE before a successful write: a failed or timed-out insert
+ * after a clear would wipe ai_recommendations while the API returns 400.
+ *
+ * What may be deleted is the intersection of three limits:
+ * - only rows of the session agency's leads (RLS allows every agency in
+ *   profile_agencies_for_auth(); a blanket delete would wipe sibling tenants),
+ * - only engine-owned types (scoring_* and manual rows share this table),
+ * - only rows that are not the ones just inserted.
+ * The table has no unique key, so we insert, read the new ids back, then remove
+ * the other ids. `.in()` goes into the request URL, hence the batches.
  */
 async function persistRecalculatedRecommendations(
   rows: GeneratedRecommendation[],
@@ -165,14 +198,17 @@ async function persistRecalculatedRecommendations(
   scoped?: import("@supabase/supabase-js").SupabaseClient | null,
 ): Promise<{ inserted: number }> {
   const supabase = await resolveTenantSupabase(scoped);
+  const leadIds = "leadId" in scope ? [scope.leadId] : scope.leadIds;
 
   if (!supabase) {
     const store = getDemoRecommendationsStore();
     for (let i = store.length - 1; i >= 0; i -= 1) {
       const row = store[i];
-      if (scope.leadId) {
-        if (row.leadId === scope.leadId) store.splice(i, 1);
-      } else {
+      if (
+        row.leadId &&
+        leadIds.includes(row.leadId) &&
+        isEngineRecommendationType(row.recommendationType)
+      ) {
         store.splice(i, 1);
       }
     }
@@ -225,41 +261,51 @@ async function persistRecalculatedRecommendations(
     }
   }
 
-  let listQuery = supabase.from("ai_recommendations").select("id");
-  if (scope.leadId) {
-    listQuery = listQuery.eq("lead_id", scope.leadId);
-  } else {
-    listQuery = listQuery.not("id", "is", null);
+  const orphanIds = new Set<string>();
+  const listBatches: string[][] = [];
+  for (let i = 0; i < leadIds.length; i += LEAD_ID_FILTER_BATCH) {
+    listBatches.push(leadIds.slice(i, i + LEAD_ID_FILTER_BATCH));
   }
 
-  const { data: existing, error: listError } = await listQuery;
-  if (listError) {
-    // New rows (if any) are already stored; orphan cleanup can retry later.
-    console.warn(
-      "[recommendations-store] failed listing orphans after insert — stale extras may remain",
-      listError.message,
-    );
-    return { inserted: keepIds.size };
+  for (const batch of listBatches) {
+    const query = supabase
+      .from("ai_recommendations")
+      .select("id")
+      .in("recommendation_type", [...ENGINE_RECOMMENDATION_TYPES]);
+    const { data: existing, error: listError } =
+      "leadId" in scope
+        ? await query.eq("lead_id", scope.leadId)
+        : await query.in("lead_id", batch);
+
+    if (listError) {
+      // New rows (if any) are already stored; orphan cleanup can retry later.
+      console.warn(
+        "[recommendations-store] failed listing orphans after insert — stale extras may remain",
+        listError.message,
+      );
+      return { inserted: keepIds.size };
+    }
+
+    for (const row of existing ?? []) {
+      const id = (row as { id?: string })?.id;
+      if (id && !keepIds.has(String(id))) orphanIds.add(String(id));
+    }
   }
 
-  const orphanIds = (existing ?? [])
-    .map((row: { id?: string }) => row?.id)
-    .filter((id: string | undefined): id is string => Boolean(id) && !keepIds.has(id));
+  const orphanList = [...orphanIds];
+  for (let i = 0; i < orphanList.length; i += ROW_ID_FILTER_BATCH) {
+    const { error: deleteError } = await supabase
+      .from("ai_recommendations")
+      .delete()
+      .in("id", orphanList.slice(i, i + ROW_ID_FILTER_BATCH));
 
-  if (orphanIds.length === 0) {
-    return { inserted: keepIds.size };
-  }
-
-  const { error: deleteError } = await supabase
-    .from("ai_recommendations")
-    .delete()
-    .in("id", orphanIds);
-
-  if (deleteError) {
-    console.warn(
-      "[recommendations-store] orphan cleanup failed after insert — stale extras may remain",
-      deleteError.message,
-    );
+    if (deleteError) {
+      console.warn(
+        "[recommendations-store] orphan cleanup failed after insert — stale extras may remain",
+        deleteError.message,
+      );
+      break;
+    }
   }
 
   return { inserted: keepIds.size };
@@ -332,7 +378,11 @@ export async function recalculateAllRecommendations(
     return generateRecommendationsForLead(lead, leadMatches);
   });
 
-  const result = await persistRecalculatedRecommendations(rows, {}, scoped);
+  const result = await persistRecalculatedRecommendations(
+    rows,
+    { leadIds: leads.map((lead) => lead.id) },
+    scoped,
+  );
 
   return {
     totalLeads: leads.length,

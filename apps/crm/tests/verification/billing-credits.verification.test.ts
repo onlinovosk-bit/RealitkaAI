@@ -91,6 +91,23 @@ describe("billing credits panel verification", () => {
     expect(webhookRoute).toContain("Pricing checkout fulfillment failed");
   });
 
+  it("legacy seat checkout refuses a second live subscription (409 subscription_exists)", () => {
+    const billing = fs.readFileSync(
+      path.join(CRM_ROOT, "src/lib/credits-billing.ts"),
+      "utf8",
+    );
+    const checkoutRoute = fs.readFileSync(
+      path.join(CRM_ROOT, "src/app/api/billing/credits/checkout/route.ts"),
+      "utf8",
+    );
+    expect(billing).toContain("agencyHasLiveSeatSubscription");
+    expect(billing).toContain('kind: "subscription_exists"');
+    expect(billing).toMatch(/subscription_status,\s*stripe_subscription_id/);
+    expect(checkoutRoute).toContain('outcome.kind === "subscription_exists"');
+    expect(checkoutRoute).toMatch(/code:\s*"subscription_exists"/);
+    expect(checkoutRoute).toMatch(/409/);
+  });
+
   it("top-up purchase cannot leave a ledger row without the balance", () => {
     const billing = fs.readFileSync(
       path.join(CRM_ROOT, "src/lib/credits-billing.ts"),
@@ -119,6 +136,21 @@ describe("billing credits panel verification", () => {
     expect(billingStore).not.toMatch(
       /Unknown Stripe price id — defaulting tier to free/,
     );
+  });
+
+  it("classic plan Checkout refuses a second live subscription", () => {
+    const billingStore = fs.readFileSync(
+      path.join(CRM_ROOT, "src/lib/billing-store.ts"),
+      "utf8",
+    );
+    const checkoutRoute = fs.readFileSync(
+      path.join(CRM_ROOT, "src/app/api/billing/checkout/route.ts"),
+      "utf8",
+    );
+    expect(billingStore).toContain("agencyHasLiveBillingSubscription");
+    expect(billingStore).toContain('kind: "subscription_exists"');
+    expect(checkoutRoute).toContain('code: "subscription_exists"');
+    expect(checkoutRoute).toMatch(/status:\s*409|409,/);
   });
 
   it("credits expire surfaces DB errors and refuses wipe of current grant", () => {

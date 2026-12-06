@@ -1,27 +1,55 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mockProfileUpdateEq = vi.fn().mockResolvedValue({ error: null });
-const mockProfileUpdate = vi.fn(() => ({ eq: mockProfileUpdateEq }));
+const mockProfileUpdate = vi.fn((_patch: Record<string, unknown>) => ({
+  eq: mockProfileUpdateEq,
+}));
+const mockProfileSelectIlike = vi.fn();
+const mockProfileSelect = vi.fn(() => ({
+  ilike: (...args: unknown[]) => {
+    mockProfileSelectIlike(...args);
+    return {
+      limit: async () => ({
+        data: [{ auth_user_id: 'user-from-email' }],
+        error: null,
+      }),
+    };
+  },
+}));
 
 // Shared seams for the subscription.updated tests below. The defaults reproduce
 // what the module-level mocks did before they existed — customers.retrieve
 // resolving to undefined, no admin auth — so every test written against the old
 // mocks keeps the behaviour it was written for. Only the downgrade-lock block
 // gives them real implementations.
-const { mockCustomersRetrieve, mockListUsers } = vi.hoisted(() => ({
+const {
+  mockCustomersRetrieve,
+  mockListUsers,
+  mockCheckoutSessionsCreate,
+  mockAgencyBillingMaybeSingle,
+  mockGetCurrentUser,
+  mockGetCurrentProfile,
+} = vi.hoisted(() => ({
   mockCustomersRetrieve: vi.fn(),
   mockListUsers: vi.fn(async () => ({ data: { users: [] } })),
+  mockCheckoutSessionsCreate: vi.fn(),
+  mockAgencyBillingMaybeSingle: vi.fn(),
+  mockGetCurrentUser: vi.fn(),
+  mockGetCurrentProfile: vi.fn(),
 }));
 
 /** Avoid loading the real Stripe SDK in Vitest — cold import can exceed default test timeout on Windows */
 vi.mock('stripe', () => ({
   default: vi.fn(function StripePlaceholder(this: Record<string, unknown>) {
     this.billingPortal = { sessions: { create: vi.fn() } };
+    this.checkout = {
+      sessions: { create: (...args: unknown[]) => mockCheckoutSessionsCreate(...args) },
+    };
     this.customers = {
       list: vi.fn(async () => ({ data: [] })),
       retrieve: mockCustomersRetrieve,
     };
-    return undefined;
+    return this;
   }),
 }));
 
@@ -39,13 +67,25 @@ vi.mock('@/lib/supabase/admin', () => ({
     auth: { admin: { listUsers: mockListUsers } },
     from: (table: string) => {
       if (table === 'profiles') {
-        return { update: mockProfileUpdate };
+        return { update: mockProfileUpdate, select: mockProfileSelect };
+      }
+      if (table === 'agencies') {
+        return {
+          select: () => ({
+            eq: () => ({ maybeSingle: mockAgencyBillingMaybeSingle }),
+          }),
+        };
       }
       return {
         select: () => ({ eq: () => ({ single: () => ({ data: null, error: null }) }) }),
       };
     },
   }),
+}));
+
+vi.mock('@/lib/auth', () => ({
+  getCurrentUser: (...args: unknown[]) => mockGetCurrentUser(...args),
+  getCurrentProfile: (...args: unknown[]) => mockGetCurrentProfile(...args),
 }));
 
 vi.mock('@/lib/auto-error-capture', () => ({
@@ -64,6 +104,16 @@ describe('billing-store', () => {
   beforeEach(() => {
     vi.unstubAllEnvs();
     vi.clearAllMocks();
+    mockAgencyBillingMaybeSingle.mockResolvedValue({
+      data: { subscription_status: null, stripe_subscription_id: null },
+      error: null,
+    });
+    mockGetCurrentUser.mockResolvedValue({ id: 'user-1', email: 'owner@example.com' });
+    mockGetCurrentProfile.mockResolvedValue({ id: 'profile-1', agency_id: 'agency-1' });
+    mockCheckoutSessionsCreate.mockResolvedValue({
+      id: 'cs_classic',
+      url: 'https://stripe.test/classic',
+    });
   });
 
   describe('createCustomerPortalSession', () => {
@@ -76,12 +126,86 @@ describe('billing-store', () => {
     });
   });
 
+  describe('agencyHasLiveBillingSubscription', () => {
+    it('blocks active/trialing/past_due/unpaid/incomplete', async () => {
+      const { agencyHasLiveBillingSubscription } = await import('@/lib/billing-store');
+      for (const status of ['active', 'trialing', 'past_due', 'unpaid', 'incomplete']) {
+        expect(
+          agencyHasLiveBillingSubscription({
+            subscription_status: status,
+            stripe_subscription_id: 'sub_x',
+          }),
+        ).toBe(true);
+      }
+    });
+
+    it('blocks leftover stripe_subscription_id unless canceled', async () => {
+      const { agencyHasLiveBillingSubscription } = await import('@/lib/billing-store');
+      expect(
+        agencyHasLiveBillingSubscription({
+          subscription_status: 'incomplete_expired',
+          stripe_subscription_id: 'sub_leftover',
+        }),
+      ).toBe(true);
+      expect(
+        agencyHasLiveBillingSubscription({
+          subscription_status: 'canceled',
+          stripe_subscription_id: 'sub_old',
+        }),
+      ).toBe(false);
+    });
+  });
+
   describe('createBillingCheckoutSession', () => {
-    it('returns null when Stripe is not configured', async () => {
+    it('returns unavailable when Stripe is not configured', async () => {
       vi.stubEnv('STRIPE_SECRET_KEY', '');
       const { createBillingCheckoutSession } = await import('@/lib/billing-store');
       const result = await createBillingCheckoutSession('pro');
-      expect(result).toBeNull();
+      expect(result).toEqual({ kind: 'unavailable' });
+    });
+
+    it('refuses Checkout when agency already has a live subscription', async () => {
+      vi.resetModules();
+      vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_classic');
+      vi.stubEnv('STRIPE_PRICE_PRO', 'price_pro_test_0001');
+      mockAgencyBillingMaybeSingle.mockResolvedValueOnce({
+        data: { subscription_status: 'active', stripe_subscription_id: 'sub_old' },
+        error: null,
+      });
+      const { createBillingCheckoutSession } = await import('@/lib/billing-store');
+      const outcome = await createBillingCheckoutSession('pro');
+      expect(outcome).toEqual({ kind: 'subscription_exists' });
+      expect(mockCheckoutSessionsCreate).not.toHaveBeenCalled();
+    });
+
+    it('creates Checkout when prior subscription is canceled', async () => {
+      vi.resetModules();
+      vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_classic');
+      vi.stubEnv('STRIPE_PRICE_PRO', 'price_pro_test_0001');
+      mockAgencyBillingMaybeSingle.mockResolvedValueOnce({
+        data: { subscription_status: 'canceled', stripe_subscription_id: 'sub_old' },
+        error: null,
+      });
+      const { createBillingCheckoutSession } = await import('@/lib/billing-store');
+      const outcome = await createBillingCheckoutSession('pro');
+      expect(outcome).toEqual({
+        kind: 'ok',
+        result: { id: 'cs_classic', url: 'https://stripe.test/classic' },
+      });
+      expect(mockCheckoutSessionsCreate).toHaveBeenCalledOnce();
+    });
+
+    it('fails closed when agency billing state cannot be read', async () => {
+      vi.resetModules();
+      vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_classic');
+      vi.stubEnv('STRIPE_PRICE_PRO', 'price_pro_test_0001');
+      mockAgencyBillingMaybeSingle.mockResolvedValueOnce({
+        data: null,
+        error: { message: 'rls' },
+      });
+      const { createBillingCheckoutSession } = await import('@/lib/billing-store');
+      await expect(createBillingCheckoutSession('pro')).rejects.toThrow(/Stav predplatného/);
+      expect(mockCheckoutSessionsCreate).not.toHaveBeenCalled();
     });
   });
 
@@ -97,17 +221,18 @@ describe('billing-store', () => {
   });
 
   describe('pickRelevantStripeSubscription', () => {
-    it('ignores canceled / incomplete_expired leftovers (no data[0] fallback)', async () => {
+    it('ignores canceled / incomplete_expired / incomplete leftovers (no data[0] fallback)', async () => {
       const { pickRelevantStripeSubscription } = await import('@/lib/billing-store');
       expect(
         pickRelevantStripeSubscription([
           { id: 'sub_old', status: 'canceled' },
           { id: 'sub_exp', status: 'incomplete_expired' },
+          { id: 'sub_inc', status: 'incomplete' },
         ]),
       ).toBeNull();
     });
 
-    it('picks active before past_due before incomplete', async () => {
+    it('picks active before past_due; incomplete alone is not relevant', async () => {
       const { pickRelevantStripeSubscription } = await import('@/lib/billing-store');
       expect(
         pickRelevantStripeSubscription([
@@ -122,9 +247,7 @@ describe('billing-store', () => {
           { id: 'sub_due', status: 'past_due' },
         ])?.id,
       ).toBe('sub_due');
-      expect(pickRelevantStripeSubscription([{ id: 'sub_inc', status: 'incomplete' }])?.id).toBe(
-        'sub_inc',
-      );
+      expect(pickRelevantStripeSubscription([{ id: 'sub_inc', status: 'incomplete' }])).toBeNull();
     });
   });
 
@@ -253,6 +376,7 @@ describe('billing-store', () => {
             id: 'cs_legacy_pro',
             customer: 'cus_1',
             customer_email: 'broker@example.com',
+            payment_status: 'paid',
             metadata: {
               planKey: 'pro',
               authUserId: 'user-legacy',
@@ -265,6 +389,88 @@ describe('billing-store', () => {
       expect(mockProfileUpdate.mock.calls[0][0]).toMatchObject({
         account_tier: 'pro',
       });
+    });
+
+    it('does not grant paid tier on checkout.session.completed when payment is unpaid', async () => {
+      vi.resetModules();
+      vi.stubEnv('STRIPE_PRICE_PRO', 'price_pro');
+      const { handleStripeWebhookEvent } = await import('@/lib/billing-store');
+
+      await handleStripeWebhookEvent({
+        type: 'checkout.session.completed',
+        data: {
+          object: {
+            id: 'cs_async_pending',
+            customer: 'cus_1',
+            payment_status: 'unpaid',
+            metadata: {
+              planKey: 'pro',
+              authUserId: 'user-legacy',
+            },
+          },
+        },
+      } as never);
+
+      expect(mockProfileUpdate).not.toHaveBeenCalled();
+    });
+
+    it('does not grant paid tier on subscription.created when status is incomplete', async () => {
+      vi.resetModules();
+      vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test');
+      vi.stubEnv('STRIPE_PRICE_PRO', 'price_pro');
+      mockCustomersRetrieve.mockResolvedValue({
+        id: 'cus_inc',
+        email: 'broker@example.com',
+        deleted: false,
+      });
+
+      const { handleStripeWebhookEvent } = await import('@/lib/billing-store');
+      await handleStripeWebhookEvent({
+        type: 'customer.subscription.created',
+        data: {
+          object: {
+            id: 'sub_inc',
+            customer: 'cus_inc',
+            status: 'incomplete',
+            items: { data: [{ price: { id: 'price_pro' } }] },
+          },
+        },
+      } as never);
+
+      expect(mockProfileUpdate).not.toHaveBeenCalled();
+    });
+
+    it('force-frees profile on subscription.updated when status is unpaid', async () => {
+      vi.resetModules();
+      vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test');
+      vi.stubEnv('STRIPE_PRICE_PRO', 'price_pro');
+      mockCustomersRetrieve.mockResolvedValue({
+        id: 'cus_unpaid',
+        email: 'broker@example.com',
+        deleted: false,
+      });
+
+      const { handleStripeWebhookEvent } = await import('@/lib/billing-store');
+      await handleStripeWebhookEvent({
+        type: 'customer.subscription.updated',
+        data: {
+          object: {
+            id: 'sub_unpaid',
+            customer: 'cus_unpaid',
+            status: 'unpaid',
+            items: { data: [{ price: { id: 'price_pro' } }] },
+          },
+          previous_attributes: { status: 'active' },
+        },
+      } as never);
+
+      expect(mockProfileSelectIlike).toHaveBeenCalledWith('email', 'broker@example.com');
+      expect(mockProfileUpdate).toHaveBeenCalled();
+      expect(mockProfileUpdate.mock.calls[0][0]).toMatchObject({
+        account_tier: 'free',
+        ui_role: 'agent',
+      });
+      expect(mockProfileUpdateEq).toHaveBeenCalledWith('auth_user_id', 'user-from-email');
     });
 
     it('forces free on subscription.deleted', async () => {

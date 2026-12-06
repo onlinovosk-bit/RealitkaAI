@@ -8,8 +8,8 @@ import {
   getPublishedArticle,
   listPublishedArticles,
 } from '../../../lib/blog'
+import { articleBreadcrumbJsonLd, blogPostingJsonLd, jsonLdScript } from '../../../lib/json-ld'
 import { renderMarkdown } from '../../../lib/markdown'
-import { marketingUrl } from '../../../lib/site'
 
 type PageProps = {
   params: Promise<{ slug: string }>
@@ -52,29 +52,12 @@ export default async function BlogArticlePage({ params }: PageProps) {
   const article = getPublishedArticle(slug)
   if (!article) notFound()
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
-    headline: article.title,
-    description: article.description,
-    datePublished: article.date,
-    author: {
-      '@type': 'Person',
-      name: article.author,
-    },
-    publisher: {
-      '@type': 'Organization',
-      name: 'Revolis',
-      url: marketingUrl('/'),
-    },
-    mainEntityOfPage: marketingUrl(blogArticlePath(article.slug)),
-    keywords: article.keyword,
-    inLanguage: 'sk',
-  }
+  const jsonLd = blogPostingJsonLd(article)
 
   return (
     <main className="blog-wrap blog-main">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(articleBreadcrumbJsonLd(article)) }} />
       <Link href={BLOG_INDEX_PATH} className="blog-back">
         ← Všetky články
       </Link>

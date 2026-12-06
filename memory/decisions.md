@@ -1,3 +1,147 @@
+## 2026-12-05 — PROD ZMENA: zlúčenie 8 opráv (#978, #975, #963, #961, #968, #971, #977, #948)
+**GO:** Founder 5. 12. 2026 „Go vlna 1+2 Go počty“, pre #948 „Go 948“.
+**Čo:** vetvy aktualizované z main, drafty prepnuté na ready, squash merge iba so zeleným CI, bez migrácií. #948 bolo najprv podržané: jeden `.in()` filter by pri stovkách leadov bol v URL pridlhý. Pred mergom doplnené dávkovanie po 100 a testy.
+**Dôkaz:** CI zelené na každom heade pred mergom; po siedmich: main `27eff50a` „Lint, test, build“ success, Vercel produkcia READY, verejná `/nehnutelnosti` sa načíta. #948: všetky kontroly na `bef7fa8f` success, squash `62ae7cc3`.
+**Rollback:** revert príslušného squash commitu na `main`.
+
+## 2026-12-05 — PROD ZMENA: zlúčenie #979 (SVG ikony + dvojitá bodka)
+**GO:** Founder 5. 12. 2026 „Go“ po správe, že #979 čaká na GO (po zelenom CI zlúčiť; nasadí sa revolis-marketing).
+**Čo:** navyše k ikonám a skillu Unslop oprava textu „do piatka 11. 12..“ na titulke (bodka je teraz vo vnútri `js-friday-label`).
+**Dôkaz pred mergom:** marketing vitest 93/93; vykreslený text bez dvojitej bodky s JS aj bez JS. CI na heade a živý web sa overujú pri merge.
+**Rollback:** revert squash commitu #979 na `main`.
+
+## 2026-12-05 — BUILD: SVG ikony na titulke + skill Unslop (draft PR)
+**GO:** Founder 5. 12. 2026 „Go + Unslop“. Merge, produkcia, texty, ceny a logika akcie v GO neboli.
+**Čo:** na `apps/marketing/public/index.html` je 18 emoji nahradených jednou sadou SVG ikon (Lucide, ISC, licencia v `public/lucide-LICENSE.txt`), bez novej závislosti. Skill Unslop (CC BY 4.0, commit zdroja 8091f22) je v `.claude/skills/unslop/`; skripty prečítané, nespúšťané.
+**Dôkaz:** marketing vitest 93/93; screenshoty pred/po na 390 px a 1366 px; prepnutie ročne/mesačne a späť bez zmeny stavu ikon; prepush-gate exit 0. `revolis-verify completion`: NOT_VERIFIED (nástroj nemá kontrolu pre statickú marketingovú stránku).
+**Rollback:** revert commitu s ikonami; skill je samostatný commit.
+**BUILD/BACKLOG:** BUILD (malá vratná vizuálna úprava stránky kampane; dopad na platiaceho klienta nemeraný). Astryx, Hallmark, 21st.dev MCP a Hairline nenasadené (neboli v GO).
+
+## 2026-11-30 — BUILD: sitemap test bez pevného draft slugu (ten istý draft PR)
+**GO:** Founder 30. 11. 2026 — oprava testu na draft PR #974. Merge a ready-for-review zakázané.
+**Čo:** Vylúčenie nepublikovaného článku zo sitemap testu ide cez fixture `published: false` a cez riadky katalógu s `published !== true`. Test už netvrdí, že konkrétny slug hypoték 2027 v sitemape nie je.
+**Dôkaz:** marketing vitest 92/92; eslint zmenených súborov exit 0; tsc exit 0; CRM verification 1/1.
+**Rollback:** revert commitu na `cursor/marketing-technical-seo-ba3d`.
+
+## 2026-11-30 — BUILD: technické SEO marketingového webu (draft PR)
+**GO:** Founder 30. 11. 2026 — jeden draft PR v marketingovej appke (`/blog`, `/sitemap.xml`). Merge, ready-for-review, deploy, Vercel, Stripe, Supabase a tajomstvá zakázané.
+**Čo:** existujúci `apps/marketing/app/robots.ts` dostal menovaných crawlerov (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, PerplexityBot, Google-Extended, Bingbot, Googlebot) s rovnakým allow `/` a `ROBOTS_DISALLOW`. `homepageJsonLd` je v root layoute (statická homepage ho už mala). Článok používa `blogPostingJsonLd` z frontmatter; `dateModified` = jediné pole `date`. Sitemap test viaže každý `published: true` na `lastmod` a vynecháva nepublikovaný slug. Žiadny Offer.
+**Dôkaz:** marketing vitest 91/91; eslint zmenených súborov exit 0; `tsc --noEmit` exit 0; `next build --webpack` (Next 16.2.4 v tomto workspaces) vygeneroval robots.txt, sitemap.xml a BlogPosting v HTML štyroch slugov. CRM `marketing-blog.verification` 1/1.
+**Nerobené:** merge, deploy, zmena `vercel.json`, ceny, Offer schema.
+**BUILD/BACKLOG:** BUILD (indexácia až po merge a nasadení foundera).
+**Rollback:** revert vetvy `cursor/marketing-technical-seo-ba3d`.
+
+## 2026-11-30 — Blog hypotéky 2027 LTV (BUILD, draft PR)
+**GO:** Founder 30. 11. 2026 14:05, priamo. Nový draft PR, nikdy merge / ready / deploy.
+**Čo:** Článok `/blog/hypoteky-2027-nove-pravidla-ltv-nbs` (`published: true`, dátum 2026-11-30). Copy z GO bez skracovania. Sitemap lastmod cez helper z #972 (už v main ako `84260fde`).
+**Dôkaz:** `apps/marketing` npm test 92/92; `npx tsc --noEmit` exit 0; `npx next build --webpack` SSG slugu; CRM verification 1/1. GitHub #972 `merged: true`.
+**Rollback:** revert draft PR. Žiadna migrácia, žiadny PROD zápis.
+**BUILD/BACKLOG:** BUILD (existujúci blog katalóg). Merge nie je súčasť tohto rozhodnutia.
+
+## 2026-11-30 — BUILD: publikovať existujúce blog drafty (ten istý draft PR)
+**GO:** Founder 30. 11. 2026 13:21 (relayed via Priority Revolis). Ten istý draft PR. Merge zakázaný.
+**Čo:** rebase na `origin/main` `8d61d2f9` (#964). `published: true` na `crm-pre-realitnych-maklerov-ako-vybrat` a `ai-inzerat-nehnutelnosti` (copy bez zmeny). `hypoteky-2027-nove-pravidla-ltv-nbs` na main nie je — nevytvorené.
+**Dôkaz:** marketing vitest 91/91; tsc 0; `next build --webpack` SSG štyroch slugov.
+**Nerobené:** merge, deploy, hypotéky-2027 článok.
+**BUILD/BACKLOG:** BUILD (publikácia až po merge foundera).
+**Rollback:** revert commitov na `cursor/blog-ceny-q3-2026-611f`.
+
+## 2026-11-30 — BUILD: blog Q3 2026 + sitemap lastmod (draft PR)
+**GO:** Founder 30. 11. 2026 13:15 (relayed via Priority Revolis). Draft PR. Merge, ready-for-review a deploy zakázané.
+**Čo:** článok `ceny-nehnutelnosti-3-stvrtrok-2026-male-byty` v `apps/marketing/lib/blog.ts` (`published: true`, dátum `2026-11-30`, presný copy z GO); sitemap `lastModified` = dátum článku / `2026-11-16` pre statické stránky. Drafty `crm-pre-realitnych-maklerov-ako-vybrat` a `ai-inzerat-nehnutelnosti` ostávajú `published: false`. `hypoteky-2027-nove-pravidla-ltv-nbs` v katalógu nie je.
+**Dôkaz:** marketing vitest 91/91; `tsc --noEmit` 0; `next build --webpack` SSG dvoch publikovaných slugov; CRM `marketing-blog.verification` 1/1.
+**Nerobené:** merge, deploy, `vercel.json`, ceny, `.env`.
+**BUILD/BACKLOG:** BUILD (publikácia až po merge foundera).
+**Rollback:** revert vetvy `cursor/blog-ceny-q3-2026-611f`.
+
+## 2026-11-23 — Main Green Gate (CI repair, BUILD v rozsahu opravy, bez merge)
+**GO:** zadanie „make main CI green again", presne jeden draft PR, nikdy merge / ready / deploy / PROD / secrets / RLS.
+**Čo:** Code Contract Guard padal na dvoch nových porušeniach `check-api-contract.mjs` v `apps/crm/src/app/api/ai-control-tower/snapshots/route.ts` (rate-limit + usage-metrics). Route doplnená, guard nezmenený. Nightly Playwright padal v `Install Playwright Chromium`, lebo Playwright 1.59.1 nepodporuje chromium na ubuntu26.04-x64 (`ubuntu-latest`). `nightly-playwright.yml` a `preview-playwright-smoke.yml` pinuté na `ubuntu-24.04`, rovnako ako `saas-grade-pipeline.yml`.
+**Dôkaz:** lokálny `--ci` exit 0 (`NOVÉ porušenia: 0`). Logy behov `44511986576` a `45168513746`. GitHub check `Zmluva kódu (ratchet)` success na `f100d7e3` (job `137769131512`). `workflow_dispatch` nightly = HTTP 403, beh workflow súboru je UNVERIFIED do ďalšieho cronu alebo dispatchu s právom.
+**Rollback:** revert PR #964. Žiadna migrácia, žiadny PROD zápis.
+**BUILD/BACKLOG:** BUILD len ako oprava existujúcej brány. Merge nie je súčasť tohto rozhodnutia.
+
+## 2026-11-17 — ADAF (AI Digital Asset Factory): BACKLOG — rozhodovacia brána Ústavy v2
+**Rozhodnutie:** Founder „A" (2026-11-17) po read-only preflighte (13 sekcií, základ `main` b3fc170). ADAF v zadanom rozsahu (Portfolio Control Plane, agent orchestration, execution connectors, measurement/economics, governance) sa **nestaví**. **BUILD/BACKLOG: BACKLOG.**
+**Prečo (odhad, nie meranie):** Q1 „zaplatil by dnešný klient?" = NIE (interný nástroj) → veto: strop VALIDATE. Q7 ROI proti backlogu = NIE (Stripe krok C je +30 bodov a jediný krok, ktorý odblokuje platiaceho klienta). Q8 timing = „príliš skoro" → veto: BACKLOG bez ohľadu na skóre. Q10: Technology Bias / Feature Trap. Q9 (MVP do 2 týždňov) = ÁNO len pre základný rez. Skóre ≈ 1–3 z 12.
+**Odomykacia podmienka:** Stripe krok C hotový a prvá platiaca agentúra. Riadok „Stripe 0 %" v STATUS.md môže byť zastaraný (poznámka z 2026-11-06 hovorí, že `STRIPE_PRICE_V3_SEAT_MONTHLY` je vo Vercel Production prítomná); reálny stav je nemeraný.
+**Čo ostáva z preflightu (platí k `main` b3fc170, 2026-11-16; PROD stav NEZNÁMY):**
+- ADAF, CFGP, Evidence Pack, Portfolio Control Plane v repe neexistujú (0 zhôd). CFGP nemá definíciu — pred odomknutím ju musí dodať founder. „Ruffo" v zadaní = `ruflo` (dev-time orchestrátor, nie runtime).
+- `packages/model-gateway` existuje, ale v produkcii ho nevolá nikto (`createModelGateway` volajú len 2 skripty a testy). CRM volá LLM mimo Gateway: 27 volaní cez `callClaude`/`callOpenAI` (overený grep) + 7 priamych SDK/fetch miest (podľa čítania agentom).
+- Ledger Gateway je lokálny JSONL súbor. `ai_usage_entries` (číta ju AI Control Tower, `load.ts:132`) nemá zapisovateľa → Control Tower nemá zdroj reálnych dát. Tabuľka nemá stĺpec pre job/workflow; `project_id` je enum `revolis|onlinovo|other`.
+- Cenník Gateway (`pricing.ts`) nemá `claude-sonnet-4-6` ani `claude-haiku-4-5-20251001` (konštanty CRM v `lib/ai/claude.ts`) → volanie by skončilo BLOCK `unknown_price`. API Gateway prijíma len jeden `prompt` (bez system, JSON módu, streamingu, cache_control).
+- Limity 0,02 EUR/job a 0,05 EUR/deň sú len v pláne živého smoke testu (`docs/reports/2026-11-10-model-gateway-live-validation.md`, stav NOT_RUN), nie v kóde (kód: 0,25 / 2 / 25 EUR).
+- Chýba trvalé schvaľovanie (control-contract CP-P0-2). `ai_jobs` nemá v kóde žiadnu referenciu, runner ani lease.
+- Plán, ak sa odomkne: PR 0–9 (ADR → Gateway readiness → DB ledger do `ai_usage_entries` → control-contract `adaf.*` + DENY_LIST pre míňanie → migrácia + RLS → jobs/approvals → discovery/evidence → report → UI → PROD aktivácia). L4 autonómne míňanie zakázané. PR 1–2 (Gateway + DB ledger) majú hodnotu aj bez ADAF, ale tiež nejdú bez GO.
+**Samostatné nálezy (nie ADAF, nerieši sa teraz, overené čítaním kódu):**
+- `/admin/health` nemá server-side gate (`app/admin/health/page.tsx` renderuje klienta bez kontroly). API `/api/system/health-dashboard` vyžaduje len prihlásenie (`getCurrentUser`); počty idú cez RLS klienta, obsah `getEnvironmentHealth()` a `runSmokeTests()` sa nečítal.
+- `createAdminClient()` pri chýbajúcom `SUPABASE_SERVICE_ROLE_KEY` ticho padá na anon/placeholder kľúč (`apps/crm/src/lib/supabase/server.ts:18-20`).
+**Nerobené:** implementácia, migrácie, zásah do PROD, Vercel, merge. Súbory z preflightu: žiadne (jediný vedľajší produkt bol dočasný bare klon mimo repa v scratchpad).
+**Ďalší krok:** Stripe krok C (jediný krok, ktorý odblokuje platiaceho klienta).
+
+## 2026-11-16 — PROD ZMENA: Control Tower ledger repair
+**GO:** Founder „GO: oprav Control Tower ledger“. Skill `prod-migration`. Mimo GO: DDL, snapshoty, merge, deploy.
+**Čo:** dva idempotentné INSERT-y do `supabase_migrations.schema_migrations` na PROD `ypgajkhqtbriqqmyawyv`: `20261116120000` / `ai_control_tower`, `20261116140000` / `ai_quota_subscription_capacity`. DDL už bolo (founder SQL editor).
+**Dôkaz:** preflight 7/526/177, ledger 136 / max `20261022100000`, target 0, tabuľky + RLS + identity constraint prítomné. Izolovaný Postgres: INSERT 2, rerun 0, unique_violation PASS. PROD ROLLBACK dôkaz `ledger=138 target=2` potom znova 136/0. Po COMMIT ledger **138**, max `20261116140000`, `list_migrations` obe verzie, 7/526/177, pools 0, snapshots 0.
+**Nerobené:** merge tohto PR, deploy, snapshoty Grok/Claude.
+**BUILD/BACKLOG:** PROD ZMENA (zosúladenie ledgera, bez nového správania).
+**Rollback:** `DELETE FROM supabase_migrations.schema_migrations WHERE version IN ('20261116120000','20261116140000');`
+
+---
+## 2026-11-16 — BUILD: External Subscription Capacity (AI Control Tower)
+**GO:** Founder 16. 11. 2026 P0 — percentuálne predplatné pooly, bez druhého gateway.
+**Čo:** Rozšírenie `ai_quota_snapshots` o window/percentá; karty Grok weekly shared + Claude session/weekly; zápis len `profiles.is_platform_admin === true`.
+**Dôkaz:** model-gateway 26/26; CRM vitest 14/14; eslint 0; typecheck 53/54; CRM build s `/ai-control-tower` a `/api/ai-control-tower/snapshots`. Izolovaný Postgres apply migrácie. PROD `ai_quota_snapshots` neexistuje.
+**Nerobené:** merge, deploy, PROD SQL, platené API.
+**BUILD/BACKLOG:** BUILD (prevádzkový rez nad existujúcim Control Tower).
+**Rollback:** revert vetvy `cursor/external-subscription-capacity-611f`.
+
+---
+## 2026-11-16 — BUILD: otázka 9 — režim len na čítanie (draft PR #956)
+**GO:** Founder 16. 11. 2026, 11:38 — nahradiť „Po skončení sa skúšobná verzia sama vypne a nič sa neúčtuje automaticky.“ vetou „Po skončení skúšobná verzia prejde do režimu len na čítanie a nič sa neúčtuje automaticky.“
+**Čo:** Presná náhrada v Q9 checklistu a v reportoch tohto PR. Trial kód ostáva `limited` → `read_only`.
+**Dôkaz:** marketing vitest 89/89; `tsc --noEmit` 0.
+**Nerobené:** published:true, merge, LIVE. Hypotékový článok a register copy nemené.
+**Rollback:** revert commitu na `cursor/merge-crm-blog-drafts-611f`.
+
+---
+## 2026-11-16 — BUILD: otázka 9 checklistu — skúšobná doba (draft PR #956)
+**GO:** Founder 16. 11. 2026 — „uvítacie obdobie“ von; overiť „sama vypne“ v trial kóde.
+**Čo:** `uvítacieho obdobia` → `skúšobnej doby`. Veta o vypnutí ostáva: `trialGraceFrom` po 14 dňoch → `limited` / read-only, zápis cez `requireActiveAppAccess`; bez Stripe ID v bootstrape.
+**Dôkaz:** `apps/crm/src/lib/saas-ops.ts`, `feature-gating.ts`, `trial-no-card.test.ts`. Marketing vitest+tsc v tom istom PR.
+**Nerobené:** published:true, merge, LIVE.
+**Rollback:** revert commitu na `cursor/merge-crm-blog-drafts-611f`.
+
+---
+## 2026-11-16 — BUILD: zlúčiť starý CRM draft do checklistu (draft PR)
+**GO:** Founder 16. 11. 2026 — starší `crm-pre-realitnych-maklerov` zlúčiť do `…-ako-vybrat`; published: false; never merge/deploy; nemeň vercel.json ani CI.
+**Čo:** Checklist 1029 slov s presunutými faktami (portály, dve knihy, CSV/XLSX/RealSoft). Starý záznam odstránený. Refund z copy von. AI inzerát ostáva draft.
+**Dôkaz:** marketing vitest 89/89; tsc 0; marketing-blog.verification 1/1. Report `docs/reports/2026-11-16-crm-blog-merge.md`.
+**Nerobené:** published: true, merge, LIVE, vercel.json, CI.
+**BUILD/BACKLOG:** BUILD (obsah, founder schválil zlúčenie).
+**Rollback:** revert vetvy `cursor/merge-crm-blog-drafts-611f`.
+
+---
+## 2026-11-16 — BUILD: AI Control Tower na existujúcom governore
+**GO:** Cloud Agent P0 implementácia do RealitkaAI. Bez merge, bez deploy, bez zápisu do PROD DB, bez plateného xAI.
+**Čo:** `/ai-control-tower` v CRM. `preflightCost`/`decidePreflight` ostáva jediná brána gateway (ALLOW/BLOCK/DEFER, fail-closed pri nečitateľnom ledgeri). Rozpočty projektov sú konfigurácia governora. Alerty 50/70/85/95 a burn idú cez bus-core, raz na pool+obdobie+prah. Migrácia `20261116120000_ai_control_tower.sql` je len v repe.
+**Dôkaz:** `npm run model-gateway:test` 16/16; `npm run model-gateway:typecheck` exit 0; CRM eslint zmenených súborov exit 0; nav vitest 5/5; schema-gap NOVÝCH medzier 0; CRM typecheck 53 pri baseline 54; `npm run build` v apps/crm exit 0, route `ƒ /ai-control-tower`.
+**Nerobené:** apply migrácie na PROD, merge, deploy, platené volania xAI.
+**BUILD/BACKLOG:** BUILD (prevádzkový rez nad existujúcim gateway).
+**Rollback:** revert vetvy `cursor/ai-control-tower-5ec3`.
+
+---
+
+## 2026-11-16 — BUILD: SEO audit interné odkazy + JSON-LD + blog intro + 2 drafty (draft PR)
+**GO:** Founder Cloud Agent 16. 11. 2026 — jeden draft PR v `apps/marketing`; never merge/deploy; nemeň `vercel.json` / Vercel / 307→308 / Ahrefs.
+**Čo:** (1) interné odkazy `/blog` z homepage header+footer, `/demo`, `/balik`; článok ceny → `/demo`. (2) Homepage meta+og description (`HOMEPAGE_DESCRIPTION`; `zdarma`→`zadarmo`). (3) JSON-LD Organization+WebSite, CollectionPage, BreadcrumbList; žiadne Offer/AggregateRating. (4) Úvod `/blog` 123 slov. (5) Drafty `crm-pre-realitnych-maklerov-ako-vybrat` a `ai-inzerat-nehnutelnosti` (`published: false`); starý `crm-pre-realitnych-maklerov` ostáva.
+**Engineering justification (nový `lib/json-ld.ts`):** Trigger — verejná schema.org vrstva na existujúcich stránkach. Decision path — new-code helper + reuse blog katalógu/homepage HTML. Alternatives — JSON-LD natvrdo v každej stránke (duplicita, ťažší zákaz Offer). Why not reuse — Article JSON-LD v `[slug]` existuje, Organization/WebSite/CollectionPage/BreadcrumbList nie. Contradiction check: none.
+**Dôkaz:** marketing vitest 89/89; tsc --noEmit 0; `next build --webpack`; draft slug 404; CRM `marketing-blog.verification` 1/1; screenshoty `/opt/cursor/artifacts/seo-*.png`. Report `docs/reports/2026-11-16-seo-audit.md`.
+**Nerobené:** merge, LIVE, `vercel.json`, publikovanie (`published: true`), 307→308, Ahrefs.
+**BUILD/BACKLOG:** BUILD (SEO obsah na existujúcich plochách). RAU keyword GO_REQUIRED na `published` — drafty ostali false.
+**Rollback:** revert vetvy `cursor/seo-audit-blog-jsonld-611f`.
+
+---
 ## 2026-11-12 — BUILD: rolling Friday deadline na homepage (draft PR #950)
 **GO:** Cloud Agent follow-up na #950: odstrániť hardcoded `23. 10.` z countdown/sticky/FAQ; nahradiť piatkom 23:59:59 Europe/Bratislava (Po–Pia tento, So–Ne ďalší); Draft, never merge/deploy.
 **Čo:** `fridayDeadline()` v `apps/marketing/lib/friday-deadline.ts` + `public/friday-deadline.js`; `index.html` labels `.js-friday-label` (fallback `do piatka`); odpočet bez `expire()` / fixného `DEADLINE`. Ponuka 0 € / 49 € nezmenená. Žiadne slovo pilot.
