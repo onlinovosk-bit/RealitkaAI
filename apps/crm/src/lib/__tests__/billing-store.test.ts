@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mockProfileUpdateEq = vi.fn().mockResolvedValue({ error: null });
-const mockProfileUpdate = vi.fn(() => ({
+const mockProfileUpdate = vi.fn((_patch: Record<string, unknown>) => ({
   eq: mockProfileUpdateEq,
 }));
 const mockProfileSelectIlike = vi.fn();
