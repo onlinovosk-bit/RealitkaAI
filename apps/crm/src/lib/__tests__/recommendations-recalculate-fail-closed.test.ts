@@ -8,6 +8,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  *
  * Per-lead recalculate must read matches via lead_id filter, not the global
  * top-MATCHES_READ_MAX page (a lead below that cut looked like "no matches").
+ *
+ * Persist must insert before orphan delete — insert failure keeps prior rows —
+ * and may delete only engine-type rows of the session agency's leads.
  */
 
 const listLeadsMock = vi.hoisted(() => vi.fn());
@@ -54,9 +57,16 @@ type Op = {
   types?: string[];
 };
 
-function scopedClient(matchResult: MatchResult = { data: [], error: null }) {
+function scopedClient(options?: {
+  matchResult?: MatchResult;
+  insertError?: { message: string } | null;
+  existingRecIds?: string[];
+}) {
+  const matchResult = options?.matchResult ?? { data: [], error: null };
+  const insertError = options?.insertError ?? null;
+  const existingRecIds = options?.existingRecIds ?? ["old-1"];
   const ops: Op[] = [];
-  const done = Promise.resolve({ error: null, data: [] });
+
   const client = {
     from: (table: string) => {
       if (table === "lead_property_matches") {
@@ -76,34 +86,51 @@ function scopedClient(matchResult: MatchResult = { data: [], error: null }) {
         };
         return chain;
       }
+
       return {
-        delete: () => {
-          const deleteOp: Op = { op: "delete", table };
-          ops.push(deleteOp);
+        insert: (rows: unknown[]) => {
+          ops.push({ op: "insert", table, rows });
+          return {
+            select: async () => {
+              if (insertError) {
+                return { data: null, error: insertError };
+              }
+              const data = rows.map((_, i) => ({ id: `new-${i + 1}` }));
+              return { data, error: null };
+            },
+          };
+        },
+        select: () => {
+          const selectOp: Op = { op: "select-orphans", table };
+          ops.push(selectOp);
           const chain = {
-            not: () => done,
             eq: (col: string, val: string) => {
-              deleteOp.filter = `${col}=${val}`;
+              selectOp.filter = `${col}=${val}`;
               return chain;
             },
             in: (col: string, vals: string[]) => {
               if (col === "recommendation_type") {
-                deleteOp.types = vals;
+                selectOp.types = vals;
               } else {
-                deleteOp.filter = `${col}=${vals.join(",")}`;
+                selectOp.filter = `${col}=${vals.join(",")}`;
               }
               return chain;
             },
-            // The delete chain is awaited after the last filter.
+            // The list chain is awaited after the last filter.
             then: (resolve: (v: unknown) => unknown, reject?: (e: unknown) => unknown) =>
-              done.then(resolve, reject),
+              Promise.resolve({
+                data: existingRecIds.map((id) => ({ id })),
+                error: null,
+              }).then(resolve, reject),
           };
           return chain;
         },
-        insert: (rows: unknown[]) => {
-          ops.push({ op: "insert", table, rows });
-          return done;
-        },
+        delete: () => ({
+          in: async (col: string, ids: string[]) => {
+            ops.push({ op: "delete-in", table, filter: `${col}=${ids.join(",")}` });
+            return { error: null };
+          },
+        }),
       };
     },
   };
@@ -117,6 +144,8 @@ const LEAD = {
   score: 80,
 };
 
+const WRITE_OPS = ["insert", "select-orphans", "delete-in"];
+
 beforeEach(() => {
   vi.clearAllMocks();
 });
@@ -128,7 +157,7 @@ describe("recalculateAllRecommendations fail-closed", () => {
 
     const res = await recalculateAllRecommendations(client);
 
-    expect(ops.filter((o) => o.op === "delete")).toEqual([]);
+    expect(ops.filter((o) => WRITE_OPS.includes(o.op))).toEqual([]);
     expect(res.totalRows).toBe(0);
     expect(res.totalLeads).toBe(0);
   });
@@ -141,7 +170,7 @@ describe("recalculateAllRecommendations fail-closed", () => {
 
     const res = await recalculateAllRecommendations(client);
 
-    expect(ops.filter((o) => o.op === "delete")).toEqual([]);
+    expect(ops.filter((o) => WRITE_OPS.includes(o.op))).toEqual([]);
     expect(res.totalRows).toBe(0);
     expect(res.totalLeads).toBe(500);
   });
@@ -153,67 +182,92 @@ describe("recalculateAllRecommendations fail-closed", () => {
       score: 90,
       reasons: [],
     }));
-    const { client, ops } = scopedClient({ data: fullPage, error: null });
+    const { client, ops } = scopedClient({ matchResult: { data: fullPage, error: null } });
     listLeadsMock.mockResolvedValue([LEAD]);
 
     const res = await recalculateAllRecommendations(client);
 
-    expect(ops.filter((o) => o.op === "delete")).toEqual([]);
+    expect(ops.filter((o) => WRITE_OPS.includes(o.op))).toEqual([]);
     expect(res.totalRows).toBe(0);
     expect(res.totalMatches).toBe(MATCHES_READ_MAX);
   });
 
-  it("under LIST_MAX with leads and under match cap → delete then insert", async () => {
-    const { client, ops } = scopedClient();
+  it("under LIST_MAX with leads and under match cap → insert then orphan delete", async () => {
+    const { client, ops } = scopedClient({ existingRecIds: ["old-1", "new-1"] });
     listLeadsMock.mockResolvedValue([LEAD]);
 
     const res = await recalculateAllRecommendations(client);
 
-    expect(ops.map((o) => o.op)).toEqual(["delete", "insert"]);
-    expect(ops.some((o) => o.op === "delete" && o.filter === "lead_id=lead-1")).toBe(true);
+    expect(ops.filter((o) => WRITE_OPS.includes(o.op)).map((o) => o.op)).toEqual([
+      "insert",
+      "select-orphans",
+      "delete-in",
+    ]);
+    // The row inserted by this run (new-1) is never deleted.
+    expect(ops.find((o) => o.op === "delete-in")?.filter).toBe("id=old-1");
     expect(res.totalRows).toBe(1);
     expect(res.totalLeads).toBe(1);
   });
 
-  it("global delete is scoped to engine types (scoring_* / manual survive)", async () => {
-    const { client, ops } = scopedClient();
-    listLeadsMock.mockResolvedValue([LEAD]);
-
-    await recalculateAllRecommendations(client);
-
-    const del = ops.find((o) => o.op === "delete");
-    expect(del?.types).toEqual([...ENGINE_RECOMMENDATION_TYPES]);
-    expect(del?.types).not.toContain("scoring_priority");
-    expect(del?.types).not.toContain("scoring_risk");
-    expect(del?.types).not.toContain("custom");
-    expect(del?.types).not.toContain("assignment");
-  });
-
-  it("global clear scopes delete to session lead IDs only", async () => {
+  it("orphan listing is scoped to session lead IDs and engine types (scoring_* / manual survive)", async () => {
     const { client, ops } = scopedClient();
     listLeadsMock.mockResolvedValue([LEAD, { ...LEAD, id: "lead-2" }]);
 
     await recalculateAllRecommendations(client);
 
-    const del = ops.find((o) => o.op === "delete");
-    expect(del?.table).toBe("ai_recommendations");
-    expect(del?.filter).toBe("lead_id=lead-1,lead-2");
-    expect(del?.types).toEqual([...ENGINE_RECOMMENDATION_TYPES]);
+    const list = ops.find((o) => o.op === "select-orphans");
+    expect(list?.table).toBe("ai_recommendations");
+    expect(list?.filter).toBe("lead_id=lead-1,lead-2");
+    expect(list?.types).toEqual([...ENGINE_RECOMMENDATION_TYPES]);
+    expect(list?.types).not.toContain("scoring_priority");
+    expect(list?.types).not.toContain("scoring_risk");
+    expect(list?.types).not.toContain("custom");
+    expect(list?.types).not.toContain("assignment");
+  });
+
+  it("250 leads → orphan listing in batches of 100 lead ids", async () => {
+    const { client, ops } = scopedClient();
+    listLeadsMock.mockResolvedValue(
+      Array.from({ length: 250 }, (_, i) => ({ ...LEAD, id: `lead-${i}` })),
+    );
+
+    await recalculateAllRecommendations(client);
+
+    const sizes = ops
+      .filter((o) => o.op === "select-orphans")
+      .map((o) => (o.filter ?? "").replace("lead_id=", "").split(",").length);
+    expect(sizes).toEqual([100, 100, 50]);
+  });
+
+  it("insert failure → no delete (keeps prior recommendations)", async () => {
+    const { client, ops } = scopedClient({
+      insertError: { message: "insert timeout" },
+      existingRecIds: ["old-keep"],
+    });
+    listLeadsMock.mockResolvedValue([LEAD]);
+
+    await expect(recalculateAllRecommendations(client)).rejects.toThrow("insert timeout");
+
+    expect(ops.map((o) => o.op)).toEqual(["insert"]);
+    expect(ops.filter((o) => o.op === "delete-in")).toEqual([]);
   });
 });
 
 describe("recalculateRecommendationsForLead match scope", () => {
   it("reads matches filtered by lead_id (not global top page then filter)", async () => {
     const { client, ops } = scopedClient({
-      data: [
-        {
-          lead_id: "lead-1",
-          property_id: "prop-1",
-          score: 88,
-          reasons: ["fit"],
-        },
-      ],
-      error: null,
+      matchResult: {
+        data: [
+          {
+            lead_id: "lead-1",
+            property_id: "prop-1",
+            score: 88,
+            reasons: ["fit"],
+          },
+        ],
+        error: null,
+      },
+      existingRecIds: ["old-lead", "new-1"],
     });
     listLeadsMock.mockResolvedValue([LEAD]);
 
@@ -222,20 +276,33 @@ describe("recalculateRecommendationsForLead match scope", () => {
     expect(ops.some((o) => o.op === "match-eq" && o.filter === "lead_id=lead-1")).toBe(
       true,
     );
-    expect(ops.map((o) => o.op)).toContain("delete");
-    expect(ops.map((o) => o.op)).toContain("insert");
+    const mutate = ops.filter((o) => WRITE_OPS.includes(o.op));
+    expect(mutate.map((o) => o.op)).toEqual(["insert", "select-orphans", "delete-in"]);
+    expect(mutate[2].filter).toBe("id=old-lead");
     expect(res.inserted).toBe(1);
   });
 
-  it("per-lead delete is scoped to engine types for that lead", async () => {
+  it("per-lead orphan listing is scoped to engine types for that lead", async () => {
     const { client, ops } = scopedClient();
     listLeadsMock.mockResolvedValue([LEAD]);
 
     await recalculateRecommendationsForLead("lead-1", client);
 
-    const del = ops.find((o) => o.op === "delete");
-    expect(del?.filter).toBe("lead_id=lead-1");
-    expect(del?.types).toEqual([...ENGINE_RECOMMENDATION_TYPES]);
-    expect(del?.types).not.toContain("scoring_opportunity");
+    const list = ops.find((o) => o.op === "select-orphans");
+    expect(list?.filter).toBe("lead_id=lead-1");
+    expect(list?.types).toEqual([...ENGINE_RECOMMENDATION_TYPES]);
+    expect(list?.types).not.toContain("scoring_opportunity");
+  });
+
+  it("insert failure on per-lead → no delete", async () => {
+    const { client, ops } = scopedClient({
+      insertError: { message: "network" },
+    });
+    listLeadsMock.mockResolvedValue([LEAD]);
+
+    await expect(recalculateRecommendationsForLead("lead-1", client)).rejects.toThrow(
+      "network",
+    );
+    expect(ops.filter((o) => o.op === "delete-in")).toEqual([]);
   });
 });

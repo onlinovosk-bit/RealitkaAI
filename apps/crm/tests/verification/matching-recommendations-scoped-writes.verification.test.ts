@@ -42,24 +42,34 @@ describe("[verification] Matching + recommendations scoped writes (R3 remediatio
     expect(salesFunnelStore).toContain("resolveTenantSupabase(scoped)");
   });
 
-  it("recalculateAllRecommendations fail-closed before clear on empty or LIST_MAX lead page", () => {
+  it("recalculateAllRecommendations fail-closed before persist on empty or LIST_MAX lead page", () => {
     const recommendationsStore = readFileSync(join(CRM_ROOT, "src/lib/recommendations-store.ts"), "utf8");
 
     expect(recommendationsStore).toContain("LEADS_LIST_MAX");
     expect(recommendationsStore).toContain("leadInventoryUnsafeForGlobalClear");
     expect(recommendationsStore).toMatch(
-      /leadInventoryUnsafeForGlobalClear\(leads\.length\)[\s\S]*clearRecommendations/,
+      /leadInventoryUnsafeForGlobalClear\(leads\.length\)[\s\S]*persistRecalculatedRecommendations/,
     );
   });
 
-  it("recalculateAllRecommendations fail-closed before clear when match page hits MATCHES_READ_MAX", () => {
+  it("recalculateAllRecommendations fail-closed before persist when match page hits MATCHES_READ_MAX", () => {
     const recommendationsStore = readFileSync(join(CRM_ROOT, "src/lib/recommendations-store.ts"), "utf8");
 
     expect(recommendationsStore).toContain("MATCHES_READ_MAX");
     expect(recommendationsStore).toContain("matchInventoryUnsafeForGlobalClear");
     expect(recommendationsStore).toMatch(
-      /matchInventoryUnsafeForGlobalClear\(matches\.length\)[\s\S]*clearRecommendations/,
+      /matchInventoryUnsafeForGlobalClear\(matches\.length\)[\s\S]*persistRecalculatedRecommendations/,
     );
+  });
+
+  it("recommendation recalculate inserts before orphan delete (no wipe on insert failure)", () => {
+    const recommendationsStore = readFileSync(join(CRM_ROOT, "src/lib/recommendations-store.ts"), "utf8");
+
+    expect(recommendationsStore).toContain("persistRecalculatedRecommendations");
+    expect(recommendationsStore).toMatch(
+      /\.insert\(payload\)[\s\S]*\.select\("id"\)[\s\S]*\.delete\(\)[\s\S]*\.in\("id", orphanList\.slice/,
+    );
+    expect(recommendationsStore).not.toContain("clearRecommendations");
   });
 
   it("per-lead recommendation recalculate scopes match read by lead_id", () => {
@@ -78,11 +88,9 @@ describe("[verification] Matching + recommendations scoped writes (R3 remediatio
     const recommendationsStore = readFileSync(join(CRM_ROOT, "src/lib/recommendations-store.ts"), "utf8");
 
     expect(recommendationsStore).toContain("ENGINE_RECOMMENDATION_TYPES");
+    // The orphan listing (the only source of ids to delete) is limited to engine types.
     expect(recommendationsStore).toMatch(
-      /\.delete\(\)[\s\S]*\.in\("recommendation_type", \[\.\.\.ENGINE_RECOMMENDATION_TYPES\]\)/,
-    );
-    expect(recommendationsStore).toMatch(
-      /\.eq\("lead_id", leadId\)[\s\S]*\.in\("recommendation_type", \[\.\.\.ENGINE_RECOMMENDATION_TYPES\]\)/,
+      /\.select\("id"\)\s*\.in\("recommendation_type", \[\.\.\.ENGINE_RECOMMENDATION_TYPES\]\)[\s\S]*\.eq\("lead_id", scope\.leadId\)[\s\S]*\.delete\(\)/,
     );
   });
 
@@ -98,9 +106,10 @@ describe("[verification] Matching + recommendations scoped writes (R3 remediatio
     expect(matchingStore).not.toMatch(
       /recalculateAll:delete[\s\S]*\.not\("id", "is", null\)/,
     );
-    expect(recommendationsStore).toMatch(
-      /\.from\("ai_recommendations"\)\s*\.delete\(\)\s*\.in\("lead_id", leadIds\.slice\(i, i \+ LEAD_ID_FILTER_BATCH\)\)\s*\.in\("recommendation_type", \[\.\.\.ENGINE_RECOMMENDATION_TYPES\]\)/,
-    );
+    // Orphans are listed only for session-agency lead ids, in batches.
+    expect(recommendationsStore).toContain("{ leadIds: leads.map((lead) => lead.id) }");
+    expect(recommendationsStore).toContain("leadIds.slice(i, i + LEAD_ID_FILTER_BATCH)");
+    expect(recommendationsStore).toMatch(/await query\.in\("lead_id", batch\)/);
     expect(recommendationsStore).not.toMatch(
       /\.from\("ai_recommendations"\)\s*\.delete\(\)\s*\.not\("id", "is", null\)/,
     );
