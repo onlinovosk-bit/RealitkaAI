@@ -1,3 +1,22 @@
+## 2026-12-05 — PROD ZMENA: zlúčenie 8 opráv (#978, #975, #963, #961, #968, #971, #977, #948)
+**GO:** Founder 5. 12. 2026 „Go vlna 1+2 Go počty“, pre #948 „Go 948“.
+**Čo:** vetvy aktualizované z main, drafty prepnuté na ready, squash merge iba so zeleným CI, bez migrácií. #948 bolo najprv podržané: jeden `.in()` filter by pri stovkách leadov bol v URL pridlhý. Pred mergom doplnené dávkovanie po 100 a testy.
+**Dôkaz:** CI zelené na každom heade pred mergom; po siedmich: main `27eff50a` „Lint, test, build“ success, Vercel produkcia READY, verejná `/nehnutelnosti` sa načíta. #948: všetky kontroly na `bef7fa8f` success, squash `62ae7cc3`.
+**Rollback:** revert príslušného squash commitu na `main`.
+
+## 2026-12-05 — PROD ZMENA: zlúčenie #979 (SVG ikony + dvojitá bodka)
+**GO:** Founder 5. 12. 2026 „Go“ po správe, že #979 čaká na GO (po zelenom CI zlúčiť; nasadí sa revolis-marketing).
+**Čo:** navyše k ikonám a skillu Unslop oprava textu „do piatka 11. 12..“ na titulke (bodka je teraz vo vnútri `js-friday-label`).
+**Dôkaz pred mergom:** marketing vitest 93/93; vykreslený text bez dvojitej bodky s JS aj bez JS. CI na heade a živý web sa overujú pri merge.
+**Rollback:** revert squash commitu #979 na `main`.
+
+## 2026-12-05 — BUILD: SVG ikony na titulke + skill Unslop (draft PR)
+**GO:** Founder 5. 12. 2026 „Go + Unslop“. Merge, produkcia, texty, ceny a logika akcie v GO neboli.
+**Čo:** na `apps/marketing/public/index.html` je 18 emoji nahradených jednou sadou SVG ikon (Lucide, ISC, licencia v `public/lucide-LICENSE.txt`), bez novej závislosti. Skill Unslop (CC BY 4.0, commit zdroja 8091f22) je v `.claude/skills/unslop/`; skripty prečítané, nespúšťané.
+**Dôkaz:** marketing vitest 93/93; screenshoty pred/po na 390 px a 1366 px; prepnutie ročne/mesačne a späť bez zmeny stavu ikon; prepush-gate exit 0. `revolis-verify completion`: NOT_VERIFIED (nástroj nemá kontrolu pre statickú marketingovú stránku).
+**Rollback:** revert commitu s ikonami; skill je samostatný commit.
+**BUILD/BACKLOG:** BUILD (malá vratná vizuálna úprava stránky kampane; dopad na platiaceho klienta nemeraný). Astryx, Hallmark, 21st.dev MCP a Hairline nenasadené (neboli v GO).
+
 ## 2026-11-30 — BUILD: sitemap test bez pevného draft slugu (ten istý draft PR)
 **GO:** Founder 30. 11. 2026 — oprava testu na draft PR #974. Merge a ready-for-review zakázané.
 **Čo:** Vylúčenie nepublikovaného článku zo sitemap testu ide cez fixture `published: false` a cez riadky katalógu s `published !== true`. Test už netvrdí, že konkrétny slug hypoték 2027 v sitemape nie je.

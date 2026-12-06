@@ -151,24 +151,39 @@ export async function listRecommendations(
   }));
 }
 
+/** Max lead ids per `.in()` filter (they travel in the URL). */
+const LEAD_ID_FILTER_BATCH = 100;
+
 async function clearRecommendations(
+  leadIds: string[],
   scoped?: import("@supabase/supabase-js").SupabaseClient | null,
 ) {
+  if (leadIds.length === 0) {
+    return;
+  }
+
   const supabase = await resolveTenantSupabase(scoped);
 
   if (!supabase) {
     const store = getDemoRecommendationsStore();
-    store.splice(0, store.length);
+    const keep = store.filter((row) => !row.leadId || !leadIds.includes(row.leadId));
+    store.splice(0, store.length, ...keep);
     return;
   }
 
-  const { error } = await supabase
-    .from("ai_recommendations")
-    .delete()
-    .not("id", "is", null);
+  // Scope to session-agency lead IDs. RLS allows every agency in
+  // profile_agencies_for_auth(); listLeads is single-agency — a blanket
+  // delete would wipe sibling tenants and leave them empty after rebuild.
+  // `.in()` goes into the request URL, so up to 500 lead ids are sent in batches.
+  for (let i = 0; i < leadIds.length; i += LEAD_ID_FILTER_BATCH) {
+    const { error } = await supabase
+      .from("ai_recommendations")
+      .delete()
+      .in("lead_id", leadIds.slice(i, i + LEAD_ID_FILTER_BATCH));
 
-  if (error) {
-    throw new Error(error.message);
+    if (error) {
+      throw new Error(error.message);
+    }
   }
 }
 
@@ -306,7 +321,10 @@ export async function recalculateAllRecommendations(
     };
   }
 
-  await clearRecommendations(scoped);
+  await clearRecommendations(
+    leads.map((lead) => lead.id),
+    scoped,
+  );
 
   const rows = leads.flatMap((lead) => {
     const leadMatches = matches.filter((item) => item.leadId === lead.id);
