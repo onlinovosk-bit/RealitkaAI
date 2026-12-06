@@ -1,3 +1,15 @@
+## 2026-12-06 — PROD ZMENA: zlúčenie #944 a #952 (mazanie odporúčaní pri prepočte)
+**GO:** Founder 6. 12. 2026 „GO konflikty“ (schválený návrh: zosúladiť #944 a #952 s novým main, zlúčiť po zelenom CI, pri migrácii alebo zmene správania zastaviť a spýtať sa).
+**Čo:** #944 a #952 sa s #948 bili o tú istú funkciu v `recommendations-store.ts`; naivné zlúčenie #952 by vrátilo späť to, čo urobilo #948. Výsledné správanie je jedno: prepočet najprv vloží nové odporúčania, potom maže iba staré riadky (a) leadov kancelárie v relácii, (b) typov, ktoré generuje engine (`ENGINE_RECOMMENDATION_TYPES`), (c) mimo práve vložených; zoznamy ID idú po 100. Chyba vloženia nič nezmaže. Bez migrácie, bez zmeny schémy.
+**Dôkaz:** #944 → main `a836bbb8`, #952 → main `238c6803`; CI „Lint, test, build“ na hlave #944 aj #952 (`e9bcf42a`) zelené pred mergom; strom na main sa rovná otestovanému stromu. Po nasadení `238c6803`: main „Lint, test, build“ success, Vercel produkcia `dpl_GkPJdFTMetVoRFGt43oev5i6oeXT` READY, runtime chyby za 1 h iba známe `CALENDAR_ICS_URL` (od 2026-10-01); verejná `/nehnutelnosti` sa načíta (162 ponúk). Prihlásený prepočet odporúčaní naživo nemeraný.
+**Rollback:** revert `238c6803`, potom `a836bbb8` na `main`.
+
+## 2026-12-06 — PROD ZMENA: zlúčenie 4 opráv platieb (#951, #962, #976, #970)
+**GO:** Founder 6. 12. 2026 „GO platby“.
+**Čo:** squash merge v poradí #951, #962, #976, #970; bez migrácií a bez zmeny nastavenia Stripe. Pred mergom by #976 a #962 spolu pridali 2 typové chyby (55 voči stropu 54), preto opravené na ich vetvách: typ parametra mocku v teste (#962) a typovaný lookup `agency_id` bez nebezpečného castu, správanie rovnaké (#976). Spolu 50 chýb.
+**Dôkaz:** všetky 4 vetvy po aktualizácii z main zelené (vrátane „Zmluva kódu“); lokálne spojená verzia: tsc 50 ≤ 54, vitest 176 súborov prešlo. Main `ddb6348c`: „Lint, test, build“ success, Vercel produkcia READY, runtime chyby iba stará `CALENDAR_ICS_URL`. Prihlásené platobné toky naživo nevyskúšané.
+**Rollback:** revert squash commitov `ddb6348c`, `663cc0bb`, `dee7664e`, `aa1e27db` na `main` (v tomto poradí).
+
 ## 2026-12-05 — PROD ZMENA: zlúčenie 8 opráv (#978, #975, #963, #961, #968, #971, #977, #948)
 **GO:** Founder 5. 12. 2026 „Go vlna 1+2 Go počty“, pre #948 „Go 948“.
 **Čo:** vetvy aktualizované z main, drafty prepnuté na ready, squash merge iba so zeleným CI, bez migrácií. #948 bolo najprv podržané: jeden `.in()` filter by pri stovkách leadov bol v URL pridlhý. Pred mergom doplnené dávkovanie po 100 a testy.
