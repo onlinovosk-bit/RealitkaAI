@@ -87,9 +87,16 @@ function scopedClient(matchResult: MatchResult = { data: [], error: null }) {
               return chain;
             },
             in: (col: string, vals: string[]) => {
-              if (col === "recommendation_type") deleteOp.types = vals;
-              return done;
+              if (col === "recommendation_type") {
+                deleteOp.types = vals;
+              } else {
+                deleteOp.filter = `${col}=${vals.join(",")}`;
+              }
+              return chain;
             },
+            // The delete chain is awaited after the last filter.
+            then: (resolve: (v: unknown) => unknown, reject?: (e: unknown) => unknown) =>
+              done.then(resolve, reject),
           };
           return chain;
         },
@@ -163,6 +170,7 @@ describe("recalculateAllRecommendations fail-closed", () => {
     const res = await recalculateAllRecommendations(client);
 
     expect(ops.map((o) => o.op)).toEqual(["delete", "insert"]);
+    expect(ops.some((o) => o.op === "delete" && o.filter === "lead_id=lead-1")).toBe(true);
     expect(res.totalRows).toBe(1);
     expect(res.totalLeads).toBe(1);
   });
@@ -179,6 +187,18 @@ describe("recalculateAllRecommendations fail-closed", () => {
     expect(del?.types).not.toContain("scoring_risk");
     expect(del?.types).not.toContain("custom");
     expect(del?.types).not.toContain("assignment");
+  });
+
+  it("global clear scopes delete to session lead IDs only", async () => {
+    const { client, ops } = scopedClient();
+    listLeadsMock.mockResolvedValue([LEAD, { ...LEAD, id: "lead-2" }]);
+
+    await recalculateAllRecommendations(client);
+
+    const del = ops.find((o) => o.op === "delete");
+    expect(del?.table).toBe("ai_recommendations");
+    expect(del?.filter).toBe("lead_id=lead-1,lead-2");
+    expect(del?.types).toEqual([...ENGINE_RECOMMENDATION_TYPES]);
   });
 });
 

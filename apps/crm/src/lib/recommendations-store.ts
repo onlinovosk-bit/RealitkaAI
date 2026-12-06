@@ -171,29 +171,46 @@ function isEngineRecommendationType(type: string): boolean {
   return (ENGINE_RECOMMENDATION_TYPES as readonly string[]).includes(type);
 }
 
+/** Max lead ids per `.in()` filter (they travel in the URL). */
+const LEAD_ID_FILTER_BATCH = 100;
+
 async function clearRecommendations(
+  leadIds: string[],
   scoped?: import("@supabase/supabase-js").SupabaseClient | null,
 ) {
+  if (leadIds.length === 0) {
+    return;
+  }
+
   const supabase = await resolveTenantSupabase(scoped);
 
   if (!supabase) {
     const store = getDemoRecommendationsStore();
-    for (let i = store.length - 1; i >= 0; i -= 1) {
-      if (isEngineRecommendationType(store[i].recommendationType)) {
-        store.splice(i, 1);
-      }
-    }
+    const keep = store.filter(
+      (row) =>
+        !row.leadId ||
+        !leadIds.includes(row.leadId) ||
+        !isEngineRecommendationType(row.recommendationType),
+    );
+    store.splice(0, store.length, ...keep);
     return;
   }
 
-  // Type-scoped: scoring_* + manual rows share this table and must survive.
-  const { error } = await supabase
-    .from("ai_recommendations")
-    .delete()
-    .in("recommendation_type", [...ENGINE_RECOMMENDATION_TYPES]);
+  // Scope to session-agency lead IDs. RLS allows every agency in
+  // profile_agencies_for_auth(); listLeads is single-agency — a blanket
+  // delete would wipe sibling tenants and leave them empty after rebuild.
+  // Type-scoped too: scoring_* + manual rows share this table and must survive.
+  // `.in()` goes into the request URL, so up to 500 lead ids are sent in batches.
+  for (let i = 0; i < leadIds.length; i += LEAD_ID_FILTER_BATCH) {
+    const { error } = await supabase
+      .from("ai_recommendations")
+      .delete()
+      .in("lead_id", leadIds.slice(i, i + LEAD_ID_FILTER_BATCH))
+      .in("recommendation_type", [...ENGINE_RECOMMENDATION_TYPES]);
 
-  if (error) {
-    throw new Error(error.message);
+    if (error) {
+      throw new Error(error.message);
+    }
   }
 }
 
@@ -336,7 +353,10 @@ export async function recalculateAllRecommendations(
     };
   }
 
-  await clearRecommendations(scoped);
+  await clearRecommendations(
+    leads.map((lead) => lead.id),
+    scoped,
+  );
 
   const rows = leads.flatMap((lead) => {
     const leadMatches = matches.filter((item) => item.leadId === lead.id);

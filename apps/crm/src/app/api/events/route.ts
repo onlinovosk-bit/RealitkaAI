@@ -23,6 +23,7 @@ import { validateBody }              from '@/lib/api-validate'
 import { logEventDetailed }          from '@/lib/events/log-event'
 import { checkIntegrity }            from '@/lib/events/integrity-monitor'
 import { recomputeBRI }              from '@/lib/events/bri-score'
+import { sameAgency }                from '@/lib/tenant-scope'
 import { ENTITY_TYPES, EVENT_TYPES } from '@/types/events'
 import type { EventType }            from '@/types/events'
 
@@ -59,10 +60,10 @@ export async function POST(request: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    // Get profile
+    // Get profile — agency_id gates the BRI admin RPC side-effect below.
     const { data: profile } = await supabase
       .from('profiles')
-      .select('id')
+      .select('id, agency_id')
       .eq('auth_user_id', user.id)
       .single()
     if (!profile) return NextResponse.json({ error: 'Profile not found' }, { status: 404 })
@@ -94,10 +95,21 @@ export async function POST(request: NextRequest) {
     // Side effects (fire-and-forget, don't block response)
     const sideEffects: Promise<unknown>[] = []
 
-    // 1. Recompute BRI if triggered
+    // 1. Recompute BRI if triggered — only for leads in the session agency.
+    // Side door to the same admin RPC hijack as /api/leads/bri-recompute:
+    // entityId was passed straight into recomputeBRI without a tenant check.
     if (BRI_TRIGGER_EVENTS.includes(body.eventType as EventType) && body.entityId) {
+      const entityId = body.entityId
       sideEffects.push(
-        recomputeBRI(body.entityId, profile.id).catch(console.error)
+        (async () => {
+          const { data: leadRow } = await supabase
+            .from('leads')
+            .select('agency_id')
+            .eq('id', entityId)
+            .maybeSingle()
+          if (!sameAgency(profile.agency_id, leadRow?.agency_id)) return
+          await recomputeBRI(entityId, profile.id)
+        })().catch(console.error),
       )
     }
 
