@@ -244,6 +244,11 @@ export async function applySeatCheckoutEntitlements(input: {
   const accountTier = tierConfig.planKey;
   const cockpitTier = resolveCockpitTier(seats, input.ownerCockpit);
 
+  // Legacy seat Checkout owns entitlements. A prior Pricing v2 cancel leaves
+  // `pricing_model`/`pricing_band`/`licensed_users` set while status is
+  // `canceled` (grants stay 0). Seat fulfill then flips status to `active`
+  // without clearing those fields → monthly-cycle uses the leftover v2 band
+  // (e.g. network 175) instead of the paid seat grant (team×3 = 75).
   const agencyUpdate: Record<string, unknown> = {
     seats,
     account_tier: accountTier,
@@ -252,6 +257,10 @@ export async function applySeatCheckoutEntitlements(input: {
     subscription_status: "active",
     billing_source: "stripe",
     billing_updated_at: new Date().toISOString(),
+    pricing_model: null,
+    pricing_band: null,
+    licensed_users: null,
+    pack_credits: 0,
   };
 
   if (input.stripeCustomerId) {
