@@ -341,6 +341,33 @@ describe("grant-engine", () => {
       });
     });
 
+    it("leftover v2 fields after seat fulfill would over-grant; cleared fields use seat math", () => {
+      // Concrete regression: canceled v2 network (licensed_users=12 → 175) then
+      // legacy team×3 seat Checkout flips status active but used to keep v2 fields.
+      const leftoverAfterSeatFulfill = agency({
+        seats: 3,
+        account_tier: "pro",
+        pricing_model: "v2",
+        pricing_band: "network",
+        licensed_users: 12,
+        pack_credits: 0,
+        subscription_status: "active",
+      });
+      expect(monthlyGrantAmountForAgency(leftoverAfterSeatFulfill)).toBe(175);
+
+      const clearedBySeatFulfill = {
+        ...leftoverAfterSeatFulfill,
+        pricing_model: null,
+        pricing_band: null,
+        licensed_users: null,
+        pack_credits: 0,
+      };
+      expect(monthlyGrantAmountForAgency(clearedBySeatFulfill)).toBe(
+        previewMonthlyGrant("team", 3, false),
+      );
+      expect(previewMonthlyGrant("team", 3, false)).toBe(75);
+    });
+
     it("legacy agency keeps being granted whatever its subscription_status (unchanged behaviour)", () => {
       expect(monthlyGrantAmountForAgency(agency({ subscription_status: "canceled" }))).toBe(previewMonthlyGrant("team", 4, false));
     });
