@@ -22,8 +22,43 @@ type ImportRowRecord = {
 
 const INSERT_CHUNK = 100;
 
+/**
+ * PostgREST / Supabase `max_rows` (apps/crm/supabase/config.toml).
+ * One select of pending import_rows is not the full job — upload allows
+ * MAX_IMPORT_ROWS=2000, so a single page would mark the job done while
+ * rows 1001+ stay pending forever (re-run then 409).
+ */
+export const IMPORT_ROWS_PAGE_SIZE = 1000;
+
 function defaultSourceLabel(sourceSystem: ImportJob["sourceSystem"]): string {
   return `Universal Import — ${SOURCE_SYSTEM_LABELS[sourceSystem] ?? sourceSystem}`;
+}
+
+async function listAllPendingImportRows(
+  supabase: SupabaseClient,
+  jobId: string,
+): Promise<ImportRowRecord[]> {
+  const all: ImportRowRecord[] = [];
+  let offset = 0;
+
+  for (;;) {
+    const { data, error } = await supabase
+      .from("import_rows")
+      .select("id, row_number, raw_data, status")
+      .eq("job_id", jobId)
+      .eq("status", "pending")
+      .order("row_number", { ascending: true })
+      .range(offset, offset + IMPORT_ROWS_PAGE_SIZE - 1);
+
+    if (error) throw new Error(error.message);
+
+    const page = (data ?? []) as ImportRowRecord[];
+    all.push(...page);
+    if (page.length < IMPORT_ROWS_PAGE_SIZE) break;
+    offset += page.length;
+  }
+
+  return all;
 }
 
 export async function runUniversalImport(
@@ -42,16 +77,7 @@ export async function runUniversalImport(
     .update({ status: "importing", importing_at: new Date().toISOString() })
     .eq("id", job.id);
 
-  const { data: rows, error: rowsError } = await supabase
-    .from("import_rows")
-    .select("id, row_number, raw_data, status")
-    .eq("job_id", job.id)
-    .eq("status", "pending")
-    .order("row_number", { ascending: true });
-
-  if (rowsError) throw new Error(rowsError.message);
-
-  const pendingRows = (rows ?? []) as ImportRowRecord[];
+  const pendingRows = await listAllPendingImportRows(supabase, job.id);
   const defaultSource = defaultSourceLabel(job.sourceSystem);
 
   let importedRows = 0;
@@ -196,6 +222,34 @@ export async function runUniversalImport(
 
   const completedAt = new Date().toISOString();
   const elapsedMs = Date.now() - startedAt;
+
+  // Fail closed: never stamp done while pending rows remain (pagination bug /
+  // concurrent insert / partial page). Re-run is allowed when status ≠ done.
+  const { count: remainingPending, error: remainError } = await supabase
+    .from("import_rows")
+    .select("id", { count: "exact", head: true })
+    .eq("job_id", job.id)
+    .eq("status", "pending");
+
+  if (remainError) throw new Error(remainError.message);
+
+  if ((remainingPending ?? 0) > 0) {
+    const fatal = `Po importe ostalo ${remainingPending} pending riadkov — job nie je hotový.`;
+    await supabase
+      .from("import_jobs")
+      .update({
+        status: "failed",
+        imported_rows: importedRows,
+        skipped_rows: skippedRows,
+        duplicate_rows: duplicateRows,
+        error_rows: errorRows,
+        error_log: errorLog.slice(0, 100),
+        fatal_error: fatal,
+        completed_at: completedAt,
+      })
+      .eq("id", job.id);
+    throw new Error(fatal);
+  }
 
   await supabase
     .from("import_jobs")
