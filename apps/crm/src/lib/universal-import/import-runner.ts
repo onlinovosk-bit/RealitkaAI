@@ -26,6 +26,37 @@ function defaultSourceLabel(sourceSystem: ImportJob["sourceSystem"]): string {
   return `Universal Import — ${SOURCE_SYSTEM_LABELS[sourceSystem] ?? sourceSystem}`;
 }
 
+/**
+ * Duplicate refresh must not blank CRM fields the CSV left empty.
+ * `mappedContactToLeadInsert` uses `?? ""` for inserts; posting those empties
+ * on update wiped phone/location/budget/note while the UI counted "duplikátov".
+ * Same omit-empty contract as `/api/import`.
+ */
+export function duplicateLeadUpdatePayload(
+  leadPayload: Record<string, unknown>,
+): Record<string, unknown> {
+  const name = typeof leadPayload.name === "string" ? leadPayload.name.trim() : "";
+  const update: Record<string, unknown> = {};
+  if (name) update.name = name;
+
+  const phone = leadPayload.phone;
+  if (typeof phone === "string" && phone.trim()) update.phone = phone.trim();
+
+  const location = leadPayload.location;
+  if (typeof location === "string" && location.trim()) update.location = location.trim();
+
+  const budget = leadPayload.budget;
+  if (typeof budget === "string" && budget.trim()) update.budget = budget.trim();
+
+  const source = leadPayload.source;
+  if (typeof source === "string" && source.trim()) update.source = source.trim();
+
+  const note = leadPayload.note;
+  if (typeof note === "string" && note.trim()) update.note = note.trim();
+
+  return update;
+}
+
 export async function runUniversalImport(
   supabase: SupabaseClient,
   job: ImportJob,
@@ -129,14 +160,7 @@ export async function runUniversalImport(
       toUpdate.push({
         rowId: row.id,
         leadId: existingId,
-        payload: {
-          name: leadPayload.name,
-          phone: leadPayload.phone,
-          location: leadPayload.location,
-          budget: leadPayload.budget,
-          source: leadPayload.source,
-          note: leadPayload.note,
-        },
+        payload: duplicateLeadUpdatePayload(leadPayload),
       });
     } else {
       toInsert.push({ rowId: row.id, payload: leadPayload });
