@@ -8,6 +8,7 @@ import {
   PRICING_V2_CHECKOUT_TYPE_PLAN,
 } from "@/lib/pricing-v2-contract";
 import { syncAgencyBillingLifecycle } from "@/lib/billing-lifecycle";
+import { ensurePricingV2CurrentPeriodGrant } from "@/lib/credits-billing-v2";
 import { describeError } from "@/lib/log-safe";
 
 /** Seat / top-up / starter-pack / pricing v2 — fulfilled only by handlePricingCheckoutWebhook. */
@@ -62,8 +63,9 @@ export async function POST(request: Request) {
 
     // Zrušenie, zmena miest a zlyhaná platba sa premietnu na kanceláriu. Chyba sa
     // nepolyká: non-2xx znamená, že Stripe udalosť zopakuje.
+    let lifecycle: Awaited<ReturnType<typeof syncAgencyBillingLifecycle>> | null = null;
     try {
-      await syncAgencyBillingLifecycle(event);
+      lifecycle = await syncAgencyBillingLifecycle(event);
     } catch (error) {
       console.error("[billing/webhook] lifecycle sync failed", {
         type: event.type,
@@ -71,6 +73,25 @@ export async function POST(request: Request) {
         error: describeError(error),
       });
       return new NextResponse("Billing lifecycle sync failed", { status: 500 });
+    }
+
+    // invoice.paid (a iné lifecycle) môžu vrátiť v2 agentúru na active bez subscription.updated
+    // vetvy — catch-up mesačného grantu musí prebehnúť aj tu (idempotentné).
+    if (
+      lifecycle?.applied &&
+      !lifecycle.revoked &&
+      lifecycle.status === "active" &&
+      (event.type === "invoice.paid" || event.type === "customer.subscription.updated")
+    ) {
+      const catchUpOk = await ensurePricingV2CurrentPeriodGrant(lifecycle.agencyId);
+      if (!catchUpOk) {
+        console.error("[billing/webhook] v2 monthly grant catch-up failed", {
+          type: event.type,
+          id: event.id,
+          agencyId: lifecycle.agencyId,
+        });
+        return new NextResponse("Pricing v2 monthly grant catch-up failed", { status: 500 });
+      }
     }
 
     await handleStripeWebhookEvent(event);

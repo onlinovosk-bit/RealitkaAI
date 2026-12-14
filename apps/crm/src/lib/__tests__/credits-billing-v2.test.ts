@@ -969,13 +969,37 @@ describe("subscription lifecycle for v3 prices (kritériá 4, 5)", () => {
     }
   });
 
-  it("recovery: active again restores the grant", async () => {
+  it("recovery: active again catch-up-grants current period (office+pack), idempotent on retry", async () => {
     db.agencies = [V2_AGENCY({ subscription_status: "past_due" })];
     liveSub("active", [SEAT, 10], [PACK100]);
-    await applyPricingV2SubscriptionEvent(
+    const { monthlyGrantIdempotencyKey } = await import("@/lib/credits/grant-idempotency");
+    const key = monthlyGrantIdempotencyKey(AGENCY, currentPeriodKey());
+
+    expect(await applyPricingV2SubscriptionEvent(
       subEvent("customer.subscription.updated", { status: "active", ...items([SEAT, 10], [PACK100]) }),
-    );
+    )).toBe(true);
+    expect(db.agencies[0].subscription_status).toBe("active");
     expect(monthlyGrantAmountForAgency(db.agencies[0] as never)).toBe(220);
+    expect(rpc.grantCalls).toHaveLength(1);
+    expect(rpc.grantCalls[0]).toMatchObject({ agencyId: AGENCY, amount: 220, periodKey: currentPeriodKey() });
+    expect(ledger.get(key)).toBe(220);
+
+    // Stripe retry / second updated must not double-grant
+    expect(await applyPricingV2SubscriptionEvent(
+      subEvent("customer.subscription.updated", { status: "active", ...items([SEAT, 10], [PACK100]) }),
+    )).toBe(true);
+    expect(rpc.grantCalls).toHaveLength(2);
+    expect(ledger.get(key)).toBe(220);
+  });
+
+  it("recovery catch-up: RPC failure fails closed so Stripe retries", async () => {
+    db.agencies = [V2_AGENCY({ subscription_status: "past_due" })];
+    liveSub("active", [SEAT, 10], [PACK100]);
+    rpc.failGrant = true;
+    expect(await applyPricingV2SubscriptionEvent(
+      subEvent("customer.subscription.updated", { status: "active", ...items([SEAT, 10], [PACK100]) }),
+    )).toBe(false);
+    expect(ledger.size).toBe(0);
   });
 
   it("stale past_due event does not overwrite live active (grants stay)", async () => {
