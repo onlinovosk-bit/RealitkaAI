@@ -43,6 +43,7 @@ vi.mock("@/lib/recommendations-engine", () => ({
 
 import {
   ENGINE_RECOMMENDATION_TYPES,
+  INSERT_RETURNING_BATCH,
   MATCHES_READ_MAX,
   recalculateAllRecommendations,
   recalculateRecommendationsForLead,
@@ -61,11 +62,15 @@ function scopedClient(options?: {
   matchResult?: MatchResult;
   insertError?: { message: string } | null;
   existingRecIds?: string[];
+  /** Simulate PostgREST max_rows truncating INSERT RETURNING (no error). */
+  truncateReturningTo?: number;
 }) {
   const matchResult = options?.matchResult ?? { data: [], error: null };
   const insertError = options?.insertError ?? null;
   const existingRecIds = options?.existingRecIds ?? ["old-1"];
+  const truncateReturningTo = options?.truncateReturningTo;
   const ops: Op[] = [];
+  let insertSeq = 0;
 
   const client = {
     from: (table: string) => {
@@ -95,7 +100,14 @@ function scopedClient(options?: {
               if (insertError) {
                 return { data: null, error: insertError };
               }
-              const data = rows.map((_, i) => ({ id: `new-${i + 1}` }));
+              const full = rows.map(() => {
+                insertSeq += 1;
+                return { id: `new-${insertSeq}` };
+              });
+              const data =
+                typeof truncateReturningTo === "number"
+                  ? full.slice(0, truncateReturningTo)
+                  : full;
               return { data, error: null };
             },
           };
@@ -250,6 +262,39 @@ describe("recalculateAllRecommendations fail-closed", () => {
 
     expect(ops.map((o) => o.op)).toEqual(["insert"]);
     expect(ops.filter((o) => o.op === "delete-in")).toEqual([]);
+  });
+
+  it("INSERT RETURNING truncated (max_rows) → no orphan delete (keeps new + old)", async () => {
+    const { client, ops } = scopedClient({
+      truncateReturningTo: 0,
+      existingRecIds: ["old-keep"],
+    });
+    listLeadsMock.mockResolvedValue([LEAD]);
+
+    const res = await recalculateAllRecommendations(client);
+
+    expect(ops.filter((o) => o.op === "insert")).toHaveLength(1);
+    expect(ops.filter((o) => o.op === "delete-in")).toEqual([]);
+    expect(res.totalRows).toBe(0);
+  });
+
+  it(`> INSERT_RETURNING_BATCH (${INSERT_RETURNING_BATCH}) rows → batched inserts then orphan delete`, async () => {
+    const leadCount = INSERT_RETURNING_BATCH + 20;
+    const { client, ops } = scopedClient({
+      existingRecIds: ["old-1"],
+    });
+    listLeadsMock.mockResolvedValue(
+      Array.from({ length: leadCount }, (_, i) => ({ ...LEAD, id: `lead-${i}` })),
+    );
+
+    const res = await recalculateAllRecommendations(client);
+
+    const inserts = ops.filter((o) => o.op === "insert");
+    expect(inserts).toHaveLength(2);
+    expect((inserts[0].rows ?? []).length).toBe(INSERT_RETURNING_BATCH);
+    expect((inserts[1].rows ?? []).length).toBe(20);
+    expect(ops.some((o) => o.op === "delete-in")).toBe(true);
+    expect(res.totalRows).toBe(leadCount);
   });
 });
 

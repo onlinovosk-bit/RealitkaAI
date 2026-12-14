@@ -180,6 +180,14 @@ type RecalculatePersistScope = { leadId: string } | { leadIds: string[] };
 const ROW_ID_FILTER_BATCH = 100;
 
 /**
+ * Insert + `select("id")` RETURNING is capped by PostgREST `max_rows` (1000 in
+ * `apps/crm/supabase/config.toml` and typical hosted projects). A single insert
+ * of more rows returns a truncated id list with no error — orphan cleanup would
+ * then delete the live rows that never made `keepIds`. Stay well under the cap.
+ */
+export const INSERT_RETURNING_BATCH = 100;
+
+/**
  * Insert the new rows first, then delete the previous engine rows of the same
  * scope. Never DELETE before a successful write: a failed or timed-out insert
  * after a clear would wipe ai_recommendations while the API returns 400.
@@ -237,27 +245,44 @@ async function persistRecalculatedRecommendations(
   const keepIds = new Set<string>();
 
   if (rows.length > 0) {
-    const payload = rows.map((row) => ({
-      lead_id: row.leadId,
-      recommendation_type: row.recommendationType,
-      title: row.title,
-      description: row.description,
-      priority: row.priority,
-      status: row.status,
-      model_version: row.modelVersion,
-    }));
+    for (let i = 0; i < rows.length; i += INSERT_RETURNING_BATCH) {
+      const chunk = rows.slice(i, i + INSERT_RETURNING_BATCH);
+      const payload = chunk.map((row) => ({
+        lead_id: row.leadId,
+        recommendation_type: row.recommendationType,
+        title: row.title,
+        description: row.description,
+        priority: row.priority,
+        status: row.status,
+        model_version: row.modelVersion,
+      }));
 
-    const { data, error } = await supabase
-      .from("ai_recommendations")
-      .insert(payload)
-      .select("id");
+      const { data, error } = await supabase
+        .from("ai_recommendations")
+        .insert(payload)
+        .select("id");
 
-    if (error) {
-      throw new Error(error.message);
-    }
+      if (error) {
+        throw new Error(error.message);
+      }
 
-    for (const row of data ?? []) {
-      if (row?.id) keepIds.add(String(row.id));
+      const returned = data ?? [];
+      // Truncated RETURNING (max_rows) or RLS-hidden rows → incomplete keepIds.
+      // Must not orphan-delete: live inserts outside keepIds would be wiped.
+      if (returned.length !== chunk.length) {
+        console.warn(
+          "[recommendations-store] insert RETURNING incomplete — skipping orphan delete to avoid wiping new rows",
+          { expected: chunk.length, returned: returned.length },
+        );
+        for (const row of returned) {
+          if (row?.id) keepIds.add(String(row.id));
+        }
+        return { inserted: keepIds.size };
+      }
+
+      for (const row of returned) {
+        if (row?.id) keepIds.add(String(row.id));
+      }
     }
   }
 

@@ -66,6 +66,10 @@ describe("[verification] Matching + recommendations scoped writes (R3 remediatio
     const recommendationsStore = readFileSync(join(CRM_ROOT, "src/lib/recommendations-store.ts"), "utf8");
 
     expect(recommendationsStore).toContain("persistRecalculatedRecommendations");
+    expect(recommendationsStore).toContain("INSERT_RETURNING_BATCH");
+    expect(recommendationsStore).toMatch(
+      /returned\.length !== chunk\.length[\s\S]*skipping orphan delete/,
+    );
     expect(recommendationsStore).toMatch(
       /\.insert\(payload\)[\s\S]*\.select\("id"\)[\s\S]*\.delete\(\)[\s\S]*\.in\("id", orphanList\.slice/,
     );
