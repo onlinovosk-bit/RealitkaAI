@@ -2,7 +2,7 @@
 
 **Head verified:** `origin/main` @ `dc65b19e`  
 **Verdict:** Prior audit claim (2026-12-11) is **still true** on main. **CRITICAL.**  
-**Fix branch:** `cursor/fix-v2-monthly-grant-catchup`  
+**Fix branch:** `cursor/critical-bug-identification-and-fix-b12d`  
 **Not tracked in open PRs:** #965, #966, #933, #960, #953, #946, #945, #984, #983, #985
 
 ---
