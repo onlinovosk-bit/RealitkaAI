@@ -394,12 +394,21 @@ function isSessionPaid(session: Stripe.Checkout.Session): boolean {
   return session.payment_status === "paid" || session.payment_status === "no_payment_required";
 }
 
-/** Prvý mesačný grant v2: rovnaký idempotentný kľúč ako cron (agency + YYYYMM), takže ho nikdy nedostane dvakrát. */
-async function applyFirstPricingV2Grant(row: AgencyCreditRow): Promise<boolean> {
+/**
+ * Mesačný grant v2 pre aktuálne YYYYMM (rovnaký idempotentný kľúč ako credits-cycle).
+ * Volá sa pri prvom fulfill aj pri catch-up po návrate na `active`.
+ */
+async function applyPricingV2PeriodGrant(
+  row: AgencyCreditRow,
+  opts: { requirePositiveAmount: boolean },
+): Promise<boolean> {
   const amount = monthlyGrantAmountForAgency(row);
   if (amount <= 0) {
-    console.warn("[pricing-v2] first grant amount is 0", { agencyId: row.id });
-    return false;
+    if (opts.requirePositiveAmount) {
+      console.warn("[pricing-v2] first grant amount is 0", { agencyId: row.id });
+      return false;
+    }
+    return true;
   }
   const periodKey = currentPeriodKey();
   const result = await applyMonthlyGrantCredits({
@@ -410,10 +419,45 @@ async function applyFirstPricingV2Grant(row: AgencyCreditRow): Promise<boolean> 
   });
   if (!result.ok) {
     // Chybu NEzamlčíme: 500 → Stripe zopakuje, entitlement aj grant sú idempotentné.
-    console.warn("[pricing-v2] first grant failed:", result.error);
+    console.warn("[pricing-v2] period grant failed:", result.error);
     return false;
   }
   return true;
+}
+
+async function applyFirstPricingV2Grant(row: AgencyCreditRow): Promise<boolean> {
+  return applyPricingV2PeriodGrant(row, { requirePositiveAmount: true });
+}
+
+/**
+ * Catch-up: ak je v2 agentúra `active` a aktuálny mesačný grant ešte nie je v ledgeri
+ * (cron na 1. v mesiaci ju preskočil pri past_due/trialing, alebo fulfill grant vynechal),
+ * prideli ho teraz. Idempotentné — opakovaný webhook nič neduplikuje.
+ *
+ * Vráti false LEN pri hard zlyhaní RPC (Stripe má retry). Ne-v2 / ne-active / amount 0 = true.
+ */
+export async function ensurePricingV2CurrentPeriodGrant(agencyId: string): Promise<boolean> {
+  const supabase = createServiceRoleClient();
+  if (!supabase) return false;
+
+  const { data, error } = await supabase
+    .from("agencies")
+    .select(
+      "id, seats, account_tier, grant_credits_balance, purchased_credits_balance, owner_cockpit_active, credits_balance, pricing_model, pricing_band, licensed_users, pack_credits, subscription_status",
+    )
+    .eq("id", agencyId)
+    .maybeSingle();
+  if (error) {
+    console.warn("[pricing-v2] catch-up grant: agency read failed:", error.message);
+    return false;
+  }
+  if (!data) return true;
+
+  const row = data as AgencyCreditRow;
+  if (row.pricing_model !== PRICING_V2_AGENCY_MODEL) return true;
+  if (row.subscription_status !== "active") return true;
+
+  return applyPricingV2PeriodGrant(row, { requirePositiveAmount: false });
 }
 
 /** Stavy, v ktorých kancelária o platený plán prišla; takéto predplatné sa nesmie znova aktivovať. */
@@ -550,8 +594,9 @@ export async function fulfillPricingV2PlanCheckout(
     if (profileErr) console.warn("[pricing-v2] profile tier update:", profileErr.message);
   }
 
-  // Grant ide len pri aktívnom predplatnom. Pri inom stave (napr. past_due) je entitlement zapísaný
-  // a kredity pridelí cron, keď sa stav vráti na active; zlyhanie by len donekonečna opakovalo udalosť.
+  // Grant ide len pri aktívnom predplatnom. Pri inom stave (napr. past_due/trialing) je entitlement
+  // zapísaný; catch-up grant príde na customer.subscription.updated / invoice.paid cez
+  // ensurePricingV2CurrentPeriodGrant, keď sa stav vráti na active (credits-cycle beží len 1. v mesiaci).
   if (live.status !== "active") {
     console.info("[pricing-v2] plan checkout: first grant skipped, subscription not active", {
       sessionId: session.id,
@@ -782,6 +827,12 @@ export async function applyPricingV2SubscriptionEvent(
   if (error) {
     console.warn("[pricing-v2] subscription update failed:", error.message);
     return false;
+  }
+
+  // past_due/trialing na 1. v mesiaci → credits-cycle grant amount=0 (bez ledger kľúča).
+  // Po návrate na active musíme doplniť aktuálny mesačný grant; inak 0 kreditov do ďalšieho 1.
+  if (status === "active") {
+    return ensurePricingV2CurrentPeriodGrant(agency.id as string);
   }
   return true;
 }
