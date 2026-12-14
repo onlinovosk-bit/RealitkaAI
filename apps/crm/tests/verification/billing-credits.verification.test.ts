@@ -91,6 +91,30 @@ describe("billing credits panel verification", () => {
     expect(webhookRoute).toContain("Pricing checkout fulfillment failed");
   });
 
+  it("v2 monthly grant catch-up runs on subscription.updated and invoice.paid when active", () => {
+    const v2 = fs.readFileSync(
+      path.join(CRM_ROOT, "src/lib/credits-billing-v2.ts"),
+      "utf8",
+    );
+    const webhookRoute = fs.readFileSync(
+      path.join(CRM_ROOT, "src/app/api/billing/webhook/route.ts"),
+      "utf8",
+    );
+    const grantEngine = fs.readFileSync(
+      path.join(CRM_ROOT, "src/lib/credits/grant-engine.ts"),
+      "utf8",
+    );
+    // Gate: v2 grant only while active (cron skip writes no ledger key).
+    expect(grantEngine).toContain('if (agency.subscription_status !== "active") return 0');
+    // Catch-up helper + subscription.updated path.
+    expect(v2).toContain("ensurePricingV2CurrentPeriodGrant");
+    expect(v2).toMatch(/if \(status === "active"\)[\s\S]*ensurePricingV2CurrentPeriodGrant/);
+    // invoice.paid / subscription.updated lifecycle catch-up in webhook (fail-closed).
+    expect(webhookRoute).toContain("ensurePricingV2CurrentPeriodGrant");
+    expect(webhookRoute).toContain("invoice.paid");
+    expect(webhookRoute).toContain("Pricing v2 monthly grant catch-up failed");
+  });
+
   it("legacy seat checkout refuses a second live subscription (409 subscription_exists)", () => {
     const billing = fs.readFileSync(
       path.join(CRM_ROOT, "src/lib/credits-billing.ts"),
