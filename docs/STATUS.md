@@ -1,6 +1,6 @@
 # Revolis.AI — STAV NA JEDNEJ STRÁNKE
 
-> **2026-12-06 platby kartou + odporúčania:** zlúčené #951, #962, #976, #970 (`ddb6348c`) a po zosúladení s #948 aj #944, #952 (`238c6803`); bez migrácií, CI na main zelené, nasadenie READY. GO foundera „GO platby“ a „GO konflikty“. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-12-06**.
+> **2026-12-15 critical bug hunt:** gmail-pull 150-cap fix branch `cursor/fix-gmail-pull-list-truncation` (fail-closed paging). Predchádzajúce zlúčenia platieb/#944/#952 ostávajú. Posledná aktualizácia SESSION: **2026-12-15**. zlúčené #951, #962, #976, #970 (`ddb6348c`) a po zosúladení s #948 aj #944, #952 (`238c6803`); bez migrácií, CI na main zelené, nasadenie READY. GO foundera „GO platby“ a „GO konflikty“. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-12-06**.
 
 > **2026-12-05 ikony na titulke + Unslop:** emoji na marketingovej titulke nahradené SVG ikonami, skill Unslop v `.claude/skills/unslop/`, oprava dvojitej bodky. #979, GO merge foundera 5. 12. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-12-05**.
 

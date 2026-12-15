@@ -75,8 +75,15 @@ function decodeB64Url(data: string): string {
 /** Strop na telo jednej správy. Dopyt z portálu má pár kB; viac je newsletter alebo príloha. */
 export const MAX_BODY_CHARS = 200_000;
 const DEFAULT_LOOKBACK_DAYS = 3;
-const PAGE_SIZE = 50;
-const MAX_PAGES = 3;
+/** Gmail `messages.list` page size (API max 500; 50 keeps each list call light). */
+export const GMAIL_LIST_PAGE_SIZE = 50;
+/**
+ * Safety ceiling on list pages per pull. Gmail returns newest-first; stopping after
+ * a few pages used to drop messages 151+ forever (never marked seen, never acquired,
+ * until they aged out of `newer_than`). Cron is daily — one truncated run is permanent
+ * loss for that window. If the ceiling still leaves a `nextPageToken`, fail closed.
+ */
+export const GMAIL_LIST_MAX_PAGES = 40;
 /** Dlhšie než najväčší lookback (14 dní), takže prune nikdy nezabudne ID, ktoré list ešte vráti. */
 const SEEN_RETENTION_DAYS = 30;
 
@@ -161,7 +168,7 @@ export function gmailListUrl(labelId: string, opts: { pageToken?: string; lookba
   if (!labelId) throw new Error("label_id_required");
   const u = new URL(`${GMAIL_API_BASE}/messages`);
   u.searchParams.set("labelIds", labelId);
-  u.searchParams.set("maxResults", String(PAGE_SIZE));
+  u.searchParams.set("maxResults", String(GMAIL_LIST_PAGE_SIZE));
   // Časové okno: bez neho by každý beh prechádzal celú históriu štítku.
   u.searchParams.set("q", `newer_than:${opts.lookbackDays ?? DEFAULT_LOOKBACK_DAYS}d`);
   if (opts.pageToken) u.searchParams.set("pageToken", opts.pageToken);
@@ -260,7 +267,7 @@ function isPermanentAcquireRejection(status: number): boolean {
 async function listLabeledIds(labelId: string, access: string, fetchFn: FetchFn, lookbackDays: number) {
   const ids: string[] = [];
   let pageToken: string | undefined;
-  for (let page = 0; page < MAX_PAGES; page += 1) {
+  for (let page = 0; page < GMAIL_LIST_MAX_PAGES; page += 1) {
     const res = await fetchFn(gmailListUrl(labelId, { pageToken, lookbackDays }), {
       headers: { Authorization: `Bearer ${access}` },
     });
@@ -268,9 +275,11 @@ async function listLabeledIds(labelId: string, access: string, fetchFn: FetchFn,
     const json = (await res.json()) as { messages?: { id?: string }[]; nextPageToken?: string };
     for (const m of json.messages ?? []) if (m.id) ids.push(m.id);
     pageToken = json.nextPageToken;
-    if (!pageToken) break;
+    if (!pageToken) return ids;
   }
-  return ids;
+  // Leftover page token after the safety ceiling = incomplete inventory. Returning
+  // a partial list as success would leave older labeled mail unacquired forever.
+  throw new Error("gmail_list_truncated");
 }
 
 /** Nájde ID štítka podľa názvu (bez ohľadu na veľkosť písmen). `null` = štítok ešte nevznikol. */

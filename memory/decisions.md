@@ -1,3 +1,10 @@
+## 2026-12-15 — CRITICAL: gmail-pull list truncation (150-cap) → fail-closed paging
+**GO:** Automatizovaný critical-bug hunt (Cursor Automation); 1 PR = 1 logická zmena; bez merge/PROD.
+**Čo:** `listLabeledIds` malo `PAGE_SIZE=50` + `MAX_PAGES=3` → max 150 najnovších správ v `newer_than` okne; zvyšok sa nikdy neposlal do `/api/acquire/email`, nikdy nebol seen, a po vypršaní okna bol natrvalo stratený. Pull vracal `ok: true` + `markPulled`. Oprava: stránkovanie do `GMAIL_LIST_MAX_PAGES=40` (2000 ID); zvyšný `nextPageToken` → `gmail_list_truncated` / `ok: false`.
+**Dôkaz:** vitest `gmail-pull.test.ts` + `gmail-pull-boundaries.verification.test.ts` 33/33 PASS; report `docs/reports/2026-12-15-critical-bug-hunt-gmail-pull-truncation.md`.
+**Rollback:** revert PR commitu na `gmail-pull.ts` (+ testy).
+**Ďalší kandidát (neopravený):** dead-lead-campaign POST multi-agency draft insert (2026-12-01) — stále bez sameAgency pred service-role zápisom.
+
 ## 2026-12-06 — PROD ZMENA: zlúčenie #944 a #952 (mazanie odporúčaní pri prepočte)
 **GO:** Founder 6. 12. 2026 „GO konflikty“ (schválený návrh: zosúladiť #944 a #952 s novým main, zlúčiť po zelenom CI, pri migrácii alebo zmene správania zastaviť a spýtať sa).
 **Čo:** #944 a #952 sa s #948 bili o tú istú funkciu v `recommendations-store.ts`; naivné zlúčenie #952 by vrátilo späť to, čo urobilo #948. Výsledné správanie je jedno: prepočet najprv vloží nové odporúčania, potom maže iba staré riadky (a) leadov kancelárie v relácii, (b) typov, ktoré generuje engine (`ENGINE_RECOMMENDATION_TYPES`), (c) mimo práve vložených; zoznamy ID idú po 100. Chyba vloženia nič nezmaže. Bez migrácie, bez zmeny schémy.

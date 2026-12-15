@@ -21,6 +21,15 @@ describe("[verification] Gmail pull — hranice čítania", () => {
     expect(src).toContain("(msg.labelIds ?? []).includes(labelId)");
   });
 
+  it("list stránkuje do bezpečného stropu a pri zvyšnom nextPageToken fail-closed (nie tichých 150)", () => {
+    const src = pull();
+    expect(src).toContain("export const GMAIL_LIST_PAGE_SIZE = 50");
+    expect(src).toContain("export const GMAIL_LIST_MAX_PAGES = 40");
+    expect(src).toContain('throw new Error("gmail_list_truncated")');
+    // Starý strop MAX_PAGES=3 (150 správ) nesmie zostať — tiché orezanie = strata dopytov.
+    expect(src).not.toMatch(/const MAX_PAGES\s*=\s*3\b/);
+  });
+
   it("bez pamäte spracovaných správ nečíta (fail-closed)", () => {
     const src = pull();
     expect(src).toContain('error: "seen_store_unavailable"');
