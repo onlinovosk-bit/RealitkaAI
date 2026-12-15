@@ -1,3 +1,18 @@
+## Session 2026-12-15 (critical bug hunt — gmail-pull 150-cap)
+### Dokončené
+- Overený gmail-pull 150-cap na `dc65b19e`: stále CRITICAL (silent inbound loss).
+- Fix: `GMAIL_LIST_MAX_PAGES=40` + fail-closed `gmail_list_truncated`; unit+verification 33/33.
+- Report: `docs/reports/2026-12-15-critical-bug-hunt-gmail-pull-truncation.md`.
+### Rozpracované / Pending
+- Dead-lead multi-agency draft insert stále bez PR (ďalší kandidát).
+- Otvorené billing/import PR z MEMORIES (#988…#843) nemenené.
+### Kľúčové súbory zmenené
+- `apps/crm/src/lib/inbound/gmail-pull.ts`: paging + fail-closed truncation.
+- `apps/crm/src/lib/inbound/__tests__/gmail-pull.test.ts`, `tests/verification/gmail-pull-boundaries.verification.test.ts`.
+### Ďalší krok
+Merge tohto PR po zelenom CI (founder GO); potom dead-lead sameAgency.
+
+---
 ## Session 2026-12-06 (zlúčenie #944 a #952)
 ### Dokončené
 - #944 (`a836bbb8`) a #952 (`238c6803`) zlúčené do `main` po zosúladení s #948; jedno správanie: najprv vložiť, potom mazať iba staré riadky enginu v kancelárii relácie, po 100 ID.

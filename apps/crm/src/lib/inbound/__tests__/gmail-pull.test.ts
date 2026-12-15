@@ -10,6 +10,8 @@ import {
   GMAIL_TOKEN_URL,
   gmailListUrl,
   isDmarcReject,
+  GMAIL_LIST_MAX_PAGES,
+  GMAIL_LIST_PAGE_SIZE,
   lookbackDaysFrom,
   MAX_BODY_CHARS,
   mapGmailMessageToAcquire,
@@ -241,10 +243,80 @@ describe("gmail inbound pull — dokončenie (trvalý dedup, hranice čítania)"
     expect(url).toContain(`labelIds=${LABEL}`);
     expect(url).toContain("q=newer_than%3A5d");
     expect(url).toContain("pageToken=tok");
+    expect(url).toContain(`maxResults=${GMAIL_LIST_PAGE_SIZE}`);
     expect(lookbackDaysFrom("5")).toBe(5);
     expect(lookbackDaysFrom("0")).toBe(3);
     expect(lookbackDaysFrom("999")).toBe(3);
     expect(lookbackDaysFrom(undefined)).toBe(3);
+  });
+
+  it("list stránkuje cez nextPageToken a získa správy za prvými 150", async () => {
+    const ids = Array.from({ length: 160 }, (_, i) => `msg-${i}`);
+    const pages: Array<{ messages: { id: string }[]; nextPageToken?: string }> = [];
+    for (let i = 0; i < ids.length; i += GMAIL_LIST_PAGE_SIZE) {
+      const chunk = ids.slice(i, i + GMAIL_LIST_PAGE_SIZE).map((id) => ({ id }));
+      const hasMore = i + GMAIL_LIST_PAGE_SIZE < ids.length;
+      pages.push({ messages: chunk, ...(hasMore ? { nextPageToken: `p${i}` } : {}) });
+    }
+    let listCalls = 0;
+    const posted: string[] = [];
+    const fetchFn: typeof fetch = async (input, init) => {
+      const url = String(input);
+      if (url === GMAIL_TOKEN_URL) return jsonResponse(fixtures.token_readonly);
+      if (url.includes("/messages?") && url.includes(`labelIds=${LABEL}`)) {
+        const page = pages[listCalls++] ?? { messages: [] };
+        return jsonResponse(page);
+      }
+      const get = url.match(/\/messages\/(msg-\d+)/);
+      if (get) {
+        return jsonResponse({
+          id: get[1],
+          labelIds: [LABEL],
+          internalDate: "1755165600000",
+          payload: { headers: [{ name: "From", value: "a@b.sk" }, { name: "Subject", value: "dopyt" }], mimeType: "text/plain", body: { data: "" } },
+        });
+      }
+      if (url === "https://crm.test/api/acquire/email") {
+        const body = JSON.parse(String(init?.body)) as { mailbox: { agencyId: string } };
+        posted.push(body.mailbox.agencyId);
+        return jsonResponse({ ok: true });
+      }
+      throw new Error(`unexpected_fetch:${url}`);
+    };
+
+    const result = await runGmailInboundPull({
+      env: ENV,
+      fetch: fetchFn,
+      loadMailbox: async () => MAILBOX,
+      seenStore: memorySeenStore(),
+    });
+    expect(result).toMatchObject({ ok: true, pulled: 160, posted: 160 });
+    expect(listCalls).toBe(4);
+    expect(posted).toHaveLength(160);
+  });
+
+  it("nedokončený list (nextPageToken po strope) → ok:false, nič sa neoznačí ako úspech", async () => {
+    let listCalls = 0;
+    const fetchFn: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url === GMAIL_TOKEN_URL) return jsonResponse(fixtures.token_readonly);
+      if (url.includes("/messages?") && url.includes(`labelIds=${LABEL}`)) {
+        listCalls += 1;
+        const ids = Array.from({ length: GMAIL_LIST_PAGE_SIZE }, (_, i) => ({ id: `msg-${listCalls}-${i}` }));
+        // Always claim another page — forces the safety ceiling to trip.
+        return jsonResponse({ messages: ids, nextPageToken: `more-${listCalls}` });
+      }
+      throw new Error(`unexpected_fetch:${url}`);
+    };
+
+    const result = await runGmailInboundPull({
+      env: ENV,
+      fetch: fetchFn,
+      loadMailbox: async () => MAILBOX,
+      seenStore: memorySeenStore(),
+    });
+    expect(result).toEqual({ ok: false, error: "gmail_list_truncated" });
+    expect(listCalls).toBe(GMAIL_LIST_MAX_PAGES);
   });
 
   it("telo správy je orezané na strop", () => {
