@@ -24,6 +24,7 @@ const mockProfileSelect = vi.fn(() => ({
 // gives them real implementations.
 const {
   mockCustomersRetrieve,
+  mockSubscriptionsRetrieve,
   mockListUsers,
   mockCheckoutSessionsCreate,
   mockAgencyBillingMaybeSingle,
@@ -31,6 +32,7 @@ const {
   mockGetCurrentProfile,
 } = vi.hoisted(() => ({
   mockCustomersRetrieve: vi.fn(),
+  mockSubscriptionsRetrieve: vi.fn(),
   mockListUsers: vi.fn(async () => ({ data: { users: [] } })),
   mockCheckoutSessionsCreate: vi.fn(),
   mockAgencyBillingMaybeSingle: vi.fn(),
@@ -48,6 +50,10 @@ vi.mock('stripe', () => ({
     this.customers = {
       list: vi.fn(async () => ({ data: [] })),
       retrieve: mockCustomersRetrieve,
+    };
+    // Legacy created/updated profile sync retrieves live subscription status.
+    this.subscriptions = {
+      retrieve: (...args: unknown[]) => mockSubscriptionsRetrieve(...args),
     };
     return this;
   }),
@@ -114,6 +120,13 @@ describe('billing-store', () => {
       id: 'cs_classic',
       url: 'https://stripe.test/classic',
     });
+    // Default: live retrieve echoes whatever the test will put on the event object
+    // unless a test overrides (stale-event cases).
+    mockSubscriptionsRetrieve.mockImplementation(async (id: string) => ({
+      id,
+      status: 'active',
+      items: { data: [{ price: { id: process.env.STRIPE_PRICE_PRO || 'price_pro' } }] },
+    }));
   });
 
   describe('createCustomerPortalSession', () => {
@@ -423,6 +436,11 @@ describe('billing-store', () => {
         email: 'broker@example.com',
         deleted: false,
       });
+      mockSubscriptionsRetrieve.mockResolvedValue({
+        id: 'sub_inc',
+        status: 'incomplete',
+        items: { data: [{ price: { id: 'price_pro' } }] },
+      });
 
       const { handleStripeWebhookEvent } = await import('@/lib/billing-store');
       await handleStripeWebhookEvent({
@@ -437,6 +455,7 @@ describe('billing-store', () => {
         },
       } as never);
 
+      expect(mockSubscriptionsRetrieve).toHaveBeenCalledWith('sub_inc');
       expect(mockProfileUpdate).not.toHaveBeenCalled();
     });
 
@@ -448,6 +467,11 @@ describe('billing-store', () => {
         id: 'cus_unpaid',
         email: 'broker@example.com',
         deleted: false,
+      });
+      mockSubscriptionsRetrieve.mockResolvedValue({
+        id: 'sub_unpaid',
+        status: 'unpaid',
+        items: { data: [{ price: { id: 'price_pro' } }] },
       });
 
       const { handleStripeWebhookEvent } = await import('@/lib/billing-store');
@@ -464,6 +488,7 @@ describe('billing-store', () => {
         },
       } as never);
 
+      expect(mockSubscriptionsRetrieve).toHaveBeenCalledWith('sub_unpaid');
       expect(mockProfileSelectIlike).toHaveBeenCalledWith('email', 'broker@example.com');
       expect(mockProfileUpdate).toHaveBeenCalled();
       expect(mockProfileUpdate.mock.calls[0][0]).toMatchObject({
@@ -471,6 +496,69 @@ describe('billing-store', () => {
         ui_role: 'agent',
       });
       expect(mockProfileUpdateEq).toHaveBeenCalledWith('auth_user_id', 'user-from-email');
+    });
+
+    it('stale active subscription.updated cannot re-grant after live cancel', async () => {
+      // Delayed/out-of-order webhook: event payload still says active, but Stripe
+      // retrieve shows canceled. Agency lifecycle already revoked; profile must
+      // not be re-elevated from the stale payload (#962 gated event status only).
+      vi.resetModules();
+      vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test');
+      vi.stubEnv('STRIPE_PRICE_PRO', 'price_pro');
+      mockCustomersRetrieve.mockResolvedValue({
+        id: 'cus_stale',
+        email: 'broker@example.com',
+        deleted: false,
+      });
+      mockSubscriptionsRetrieve.mockResolvedValue({
+        id: 'sub_stale',
+        status: 'canceled',
+        items: { data: [{ price: { id: 'price_pro' } }] },
+      });
+
+      const { handleStripeWebhookEvent } = await import('@/lib/billing-store');
+      await handleStripeWebhookEvent({
+        type: 'customer.subscription.updated',
+        data: {
+          object: {
+            id: 'sub_stale',
+            customer: 'cus_stale',
+            status: 'active',
+            items: { data: [{ price: { id: 'price_pro' } }] },
+          },
+          previous_attributes: { status: 'past_due' },
+        },
+      } as never);
+
+      expect(mockSubscriptionsRetrieve).toHaveBeenCalledWith('sub_stale');
+      expect(mockProfileUpdate).toHaveBeenCalled();
+      expect(mockProfileUpdate.mock.calls[0][0]).toMatchObject({
+        account_tier: 'free',
+        ui_role: 'agent',
+      });
+    });
+
+    it('throws when live subscription retrieve fails so Stripe retries', async () => {
+      vi.resetModules();
+      vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test');
+      vi.stubEnv('STRIPE_PRICE_PRO', 'price_pro');
+      mockSubscriptionsRetrieve.mockRejectedValue(new Error('stripe_timeout'));
+
+      const { handleStripeWebhookEvent } = await import('@/lib/billing-store');
+      await expect(
+        handleStripeWebhookEvent({
+          type: 'customer.subscription.updated',
+          data: {
+            object: {
+              id: 'sub_timeout',
+              customer: 'cus_timeout',
+              status: 'active',
+              items: { data: [{ price: { id: 'price_pro' } }] },
+            },
+          },
+        } as never),
+      ).rejects.toThrow(/cannot verify live Stripe status/);
+      expect(mockProfileUpdate).not.toHaveBeenCalled();
     });
 
     it('forces free on subscription.deleted', async () => {
@@ -527,6 +615,11 @@ describe('billing-store', () => {
         id: 'cus_guard',
         email: BROKER,
         deleted: false,
+      });
+      mockSubscriptionsRetrieve.mockResolvedValue({
+        id: 'sub_guard',
+        status: 'active',
+        items: { data: [{ price: { id: opts.newPriceId } }] },
       });
       mockListUsers.mockResolvedValue({
         data: { users: [{ id: 'user-guard', email: BROKER }] },
