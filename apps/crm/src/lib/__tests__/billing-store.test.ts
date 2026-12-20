@@ -24,6 +24,7 @@ const mockProfileSelect = vi.fn(() => ({
 // gives them real implementations.
 const {
   mockCustomersRetrieve,
+  mockSubscriptionsRetrieve,
   mockListUsers,
   mockCheckoutSessionsCreate,
   mockAgencyBillingMaybeSingle,
@@ -31,6 +32,7 @@ const {
   mockGetCurrentProfile,
 } = vi.hoisted(() => ({
   mockCustomersRetrieve: vi.fn(),
+  mockSubscriptionsRetrieve: vi.fn(),
   mockListUsers: vi.fn(async () => ({ data: { users: [] } })),
   mockCheckoutSessionsCreate: vi.fn(),
   mockAgencyBillingMaybeSingle: vi.fn(),
@@ -48,6 +50,9 @@ vi.mock('stripe', () => ({
     this.customers = {
       list: vi.fn(async () => ({ data: [] })),
       retrieve: mockCustomersRetrieve,
+    };
+    this.subscriptions = {
+      retrieve: (...args: unknown[]) => mockSubscriptionsRetrieve(...args),
     };
     return this;
   }),
@@ -108,6 +113,7 @@ describe('billing-store', () => {
       data: { subscription_status: null, stripe_subscription_id: null },
       error: null,
     });
+    mockSubscriptionsRetrieve.mockResolvedValue({ id: 'sub_classic', status: 'active' });
     mockGetCurrentUser.mockResolvedValue({ id: 'user-1', email: 'owner@example.com' });
     mockGetCurrentProfile.mockResolvedValue({ id: 'profile-1', agency_id: 'agency-1' });
     mockCheckoutSessionsCreate.mockResolvedValue({
@@ -365,6 +371,7 @@ describe('billing-store', () => {
 
     it('still syncs legacy planKey checkout to the paid tier', async () => {
       vi.resetModules();
+      vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_classic');
       vi.stubEnv('STRIPE_PRICE_PRO', 'price_legacy_pro');
       const { handleStripeWebhookEvent, BILLING_PLANS } = await import('@/lib/billing-store');
       expect(BILLING_PLANS.find((p) => p.key === 'pro')?.priceId).toBe('price_legacy_pro');
@@ -375,6 +382,7 @@ describe('billing-store', () => {
           object: {
             id: 'cs_legacy_pro',
             customer: 'cus_1',
+            subscription: 'sub_classic',
             customer_email: 'broker@example.com',
             payment_status: 'paid',
             metadata: {
@@ -385,10 +393,68 @@ describe('billing-store', () => {
         },
       } as never);
 
+      expect(mockSubscriptionsRetrieve).toHaveBeenCalledWith('sub_classic');
       expect(mockProfileUpdate).toHaveBeenCalled();
       expect(mockProfileUpdate.mock.calls[0][0]).toMatchObject({
         account_tier: 'pro',
       });
+    });
+
+    it('does not re-grant paid tier when classic session replays after cancel', async () => {
+      vi.resetModules();
+      vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_classic');
+      vi.stubEnv('STRIPE_PRICE_PRO', 'price_legacy_pro');
+      mockSubscriptionsRetrieve.mockResolvedValue({ id: 'sub_classic', status: 'canceled' });
+      const { handleStripeWebhookEvent } = await import('@/lib/billing-store');
+
+      await handleStripeWebhookEvent({
+        type: 'checkout.session.completed',
+        data: {
+          object: {
+            id: 'cs_legacy_pro_replay',
+            customer: 'cus_1',
+            subscription: 'sub_classic',
+            payment_status: 'paid',
+            metadata: {
+              planKey: 'pro',
+              authUserId: 'user-legacy',
+            },
+          },
+        },
+      } as never);
+
+      expect(mockSubscriptionsRetrieve).toHaveBeenCalledWith('sub_classic');
+      expect(mockProfileUpdate).toHaveBeenCalled();
+      expect(mockProfileUpdate.mock.calls[0][0]).toMatchObject({
+        account_tier: 'free',
+      });
+    });
+
+    it('fails closed when classic planKey checkout cannot retrieve live subscription', async () => {
+      vi.resetModules();
+      vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_classic');
+      vi.stubEnv('STRIPE_PRICE_PRO', 'price_legacy_pro');
+      mockSubscriptionsRetrieve.mockRejectedValue(new Error('stripe_down'));
+      const { handleStripeWebhookEvent } = await import('@/lib/billing-store');
+
+      await expect(
+        handleStripeWebhookEvent({
+          type: 'checkout.session.completed',
+          data: {
+            object: {
+              id: 'cs_legacy_pro_retrieve_fail',
+              customer: 'cus_1',
+              subscription: 'sub_classic',
+              payment_status: 'paid',
+              metadata: {
+                planKey: 'pro',
+                authUserId: 'user-legacy',
+              },
+            },
+          },
+        } as never),
+      ).rejects.toThrow(/could not retrieve subscription/);
+      expect(mockProfileUpdate).not.toHaveBeenCalled();
     });
 
     it('does not grant paid tier on checkout.session.completed when payment is unpaid', async () => {
@@ -402,6 +468,7 @@ describe('billing-store', () => {
           object: {
             id: 'cs_async_pending',
             customer: 'cus_1',
+            subscription: 'sub_classic',
             payment_status: 'unpaid',
             metadata: {
               planKey: 'pro',
@@ -412,6 +479,7 @@ describe('billing-store', () => {
       } as never);
 
       expect(mockProfileUpdate).not.toHaveBeenCalled();
+      expect(mockSubscriptionsRetrieve).not.toHaveBeenCalled();
     });
 
     it('does not grant paid tier on subscription.created when status is incomplete', async () => {

@@ -1,3 +1,10 @@
+
+## 2026-12-20 — CRITICAL classic Checkout session replay (live status)
+
+- **BUILD (fix PR):** Classic planKey checkout.session.completed must not invent entitling profile status from payment_status; live Stripe retrieve required (same class as v2 fulfill). Distinct from open #946/#990/#985.
+- **Evidence:** docs/reports/2026-12-20-critical-bug-classic-checkout-session-replay.md; vitest 43/43.
+- **Gate:** merge/PROD only on founder GO.
+
 ## 2026-12-06 — PROD ZMENA: zlúčenie #944 a #952 (mazanie odporúčaní pri prepočte)
 **GO:** Founder 6. 12. 2026 „GO konflikty“ (schválený návrh: zosúladiť #944 a #952 s novým main, zlúčiť po zelenom CI, pri migrácii alebo zmene správania zastaviť a spýtať sa).
 **Čo:** #944 a #952 sa s #948 bili o tú istú funkciu v `recommendations-store.ts`; naivné zlúčenie #952 by vrátilo späť to, čo urobilo #948. Výsledné správanie je jedno: prepočet najprv vloží nové odporúčania, potom maže iba staré riadky (a) leadov kancelárie v relácii, (b) typov, ktoré generuje engine (`ENGINE_RECOMMENDATION_TYPES`), (c) mimo práve vložených; zoznamy ID idú po 100. Chyba vloženia nič nezmaže. Bez migrácie, bez zmeny schémy.

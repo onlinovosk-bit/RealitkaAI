@@ -1,3 +1,21 @@
+## Session 2026-12-20 (critical bug hunt billing/credits — classic Checkout replay)
+### Dokončené
+- CRITICAL: classic `planKey` `checkout.session.completed` hard-coded entitling status → unpaid profile re-grant on session replay after cancel.
+- Fix: `fulfillClassicPlanCheckoutProfile` live `subscriptions.retrieve` + status into `syncAccountTier`; outside activity try/catch.
+- Report: `docs/reports/2026-12-20-critical-bug-classic-checkout-session-replay.md`.
+- Tests: billing-store + billing-credits.verification → 43/43 PASS.
+### Rozpracované / Pending
+- Founder GO na merge fix PR (nie #985/#990 — iná plocha).
+- Otvorené billing PRs stále čakajú samostatné GO.
+### Kľúčové súbory zmenené
+- `apps/crm/src/lib/billing-store.ts`: live status pre classic Checkout profile sync.
+- `apps/crm/src/lib/__tests__/billing-store.test.ts`: replay after cancel + fail-closed retrieve.
+- `apps/crm/tests/verification/billing-credits.verification.test.ts`: živá špecifikácia.
+- `docs/reports/2026-12-20-critical-bug-classic-checkout-session-replay.md`: dôkaz.
+### Ďalší krok
+Founder GO merge tohto fixu **alebo** ďalšia billing triage mimo už otvorených PR.
+
+---
 ## Session 2026-12-06 (zlúčenie #944 a #952)
 ### Dokončené
 - #944 (`a836bbb8`) a #952 (`238c6803`) zlúčené do `main` po zosúladení s #948; jedno správanie: najprv vložiť, potom mazať iba staré riadky enginu v kancelárii relácie, po 100 ID.
