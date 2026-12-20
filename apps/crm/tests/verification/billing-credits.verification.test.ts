@@ -132,9 +132,28 @@ describe("billing credits panel verification", () => {
     expect(billingStore).toContain('return "unknown"');
     expect(billingStore).toContain("isPricingCheckoutMetadata");
     expect(billingStore).toContain("SEAT_TIER_STRIPE_ENV");
-    expect(billingStore).toMatch(/if\s*\(\s*!isPricingCheckoutMetadata/);
+    // Classic fulfill runs outside the activity try/catch:
+    // `if (event.type === "checkout.session.completed" && !isPricingCheckoutMetadata(...))`
+    expect(billingStore).toMatch(/!isPricingCheckoutMetadata\s*\(/);
     expect(billingStore).not.toMatch(
       /Unknown Stripe price id — defaulting tier to free/,
+    );
+  });
+
+  it("classic planKey Checkout profile sync uses live Stripe subscription status", () => {
+    const billingStore = fs.readFileSync(
+      path.join(CRM_ROOT, "src/lib/billing-store.ts"),
+      "utf8",
+    );
+    expect(billingStore).toContain("fulfillClassicPlanCheckoutProfile");
+    expect(billingStore).toMatch(
+      /await fulfillClassicPlanCheckoutProfile\(\s*object\s*\)/,
+    );
+    expect(billingStore).toContain("subscriptions.retrieve(subscriptionId)");
+    expect(billingStore).toContain("subscriptionStatus: liveStatus");
+    // Must not invent active solely from Checkout payment_status.
+    expect(billingStore).not.toMatch(
+      /subscriptionStatus:\s*"active"/,
     );
   });
 

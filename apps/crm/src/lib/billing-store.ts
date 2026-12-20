@@ -3,6 +3,7 @@ import { autoErrorCapture } from "./auto-error-capture";
 import { createActivity } from "@/lib/activities-store";
 import { PLAN_KEYS, PLAN_LIMITS, type PlanKey } from "@/lib/billing-types";
 import { createServiceRoleClient } from "@/lib/supabase/admin";
+import { describeError } from "@/lib/log-safe";
 import { logInfo } from "./logger";
 import { PROGRAM_BRAND_LABEL } from "@/lib/program-brand-names";
 import {
@@ -685,6 +686,98 @@ async function fetchCurrentBillingStatusUncached(stripe: Stripe) {
   };
 }
 
+function classicCheckoutSubscriptionId(
+  session: { subscription?: string | { id?: string } | null },
+): string | null {
+  const subscription = session.subscription;
+  if (typeof subscription === "string" && subscription.trim()) return subscription.trim();
+  if (subscription && typeof subscription === "object" && typeof subscription.id === "string") {
+    const id = subscription.id.trim();
+    return id || null;
+  }
+  return null;
+}
+
+/**
+ * Classic planKey Checkout must not invent an entitling status from
+ * `payment_status` alone. Delayed/replayed `checkout.session.completed` after
+ * cancel would re-elevate `profiles.account_tier` while the subscription is gone
+ * (v2 fulfill already live-retrieves; seat path is #946).
+ *
+ * Fail-closed: missing subscription id / retrieve error throws so the webhook
+ * route can non-2xx and Stripe retries. `resource_missing` → treat as canceled.
+ */
+export async function fulfillClassicPlanCheckoutProfile(
+  session: {
+    id?: string;
+    customer?: string | { id?: string } | null;
+    subscription?: string | { id?: string } | null;
+    metadata?: Record<string, string> | null;
+  },
+  deps: {
+    stripe?: { subscriptions: { retrieve(id: string): Promise<{ status: string }> } } | null;
+  } = {},
+): Promise<void> {
+  const planKeyRaw = typeof session.metadata?.planKey === "string"
+    ? session.metadata.planKey.trim()
+    : "";
+  const plan = BILLING_PLANS.find((item) => item.key === planKeyRaw);
+  if (!plan) {
+    throw new Error("Classic checkout missing/invalid planKey — profile tier not synced.");
+  }
+
+  const subscriptionId = classicCheckoutSubscriptionId(session);
+  if (!subscriptionId) {
+    throw new Error("Classic checkout missing subscription id — profile tier not synced.");
+  }
+
+  const stripe = deps.stripe ?? getStripe();
+  if (!stripe) {
+    throw new Error("STRIPE_SECRET_KEY missing — cannot verify classic subscription before profile sync.");
+  }
+
+  let liveStatus: string;
+  try {
+    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+    liveStatus = subscription.status;
+  } catch (err) {
+    const code = (err as { code?: unknown } | null)?.code;
+    if (code === "resource_missing") {
+      liveStatus = "canceled";
+    } else {
+      throw new Error(
+        `Classic checkout could not retrieve subscription ${subscriptionId}: ${describeError(err)}`,
+      );
+    }
+  }
+
+  const authUserId = typeof session.metadata?.authUserId === "string"
+    ? session.metadata.authUserId.trim()
+    : "";
+  if (authUserId) {
+    await syncAccountTier(authUserId, plan.priceId, {
+      byAuthUserId: true,
+      resetLock: true,
+      subscriptionStatus: liveStatus,
+    });
+    return;
+  }
+
+  const customer = session.customer;
+  const customerId =
+    typeof customer === "string" && customer.trim()
+      ? customer.trim()
+      : customer && typeof customer === "object" && typeof customer.id === "string"
+        ? customer.id.trim()
+        : "";
+  if (customerId) {
+    await syncAccountTier(customerId, plan.priceId, {
+      resetLock: true,
+      subscriptionStatus: liveStatus,
+    });
+  }
+}
+
 export async function handleStripeWebhookEvent(event: Stripe.Event) {
   const object: any = event.data.object;
   // The Stripe webhook has no user session. Without an explicit client the
@@ -703,39 +796,28 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
     return { ok: true };
   }
 
+  // Classic planKey Checkout profile sync MUST run outside the activity try/catch.
+  // Synthesizing an entitling status from payment_status alone re-granted unpaid
+  // tiers on delayed/replayed sessions after cancel; retrieve failures used to be
+  // swallowed as "activity logging" and Stripe would stop retrying.
+  if (event.type === "checkout.session.completed" && !isPricingCheckoutMetadata(object.metadata)) {
+    const paymentStatus = typeof object.payment_status === "string"
+      ? object.payment_status
+      : "";
+    // Async methods fire session.completed while payment is still unpaid —
+    // do not mint paid profiles.account_tier until Stripe confirms payment.
+    const paymentConfirmed =
+      paymentStatus === "paid" || paymentStatus === "no_payment_required";
+    const planKey = typeof object.metadata?.planKey === "string"
+      ? object.metadata.planKey.trim()
+      : "";
+    if (paymentConfirmed && planKey) {
+      await fulfillClassicPlanCheckoutProfile(object);
+    }
+  }
+
   try {
     if (event.type === "checkout.session.completed") {
-      // Pricing checkouts (seat/top-up/starter-pack) are applied by
-      // handlePricingCheckoutWebhook in the same route. Skipping here prevents
-      // a free-tier overwrite when metadata has authUserId but no planKey.
-      if (!isPricingCheckoutMetadata(object.metadata)) {
-        const paymentStatus = typeof object.payment_status === "string"
-          ? object.payment_status
-          : "";
-        // Async methods fire session.completed while payment is still unpaid —
-        // do not mint paid profiles.account_tier until Stripe confirms payment.
-        const paymentConfirmed =
-          paymentStatus === "paid" || paymentStatus === "no_payment_required";
-        if (paymentConfirmed) {
-          const priceId = object.metadata?.planKey
-            ? BILLING_PLANS.find((p) => p.key === object.metadata.planKey)?.priceId
-            : undefined;
-          const authUserId = object.metadata?.authUserId as string | undefined;
-          if (authUserId) {
-            await syncAccountTier(authUserId, priceId, {
-              byAuthUserId: true,
-              resetLock: true,
-              subscriptionStatus: "active",
-            });
-          } else if (object.customer) {
-            await syncAccountTier(object.customer as string, priceId, {
-              resetLock: true,
-              subscriptionStatus: "active",
-            });
-          }
-        }
-      }
-
       await createActivity({
         leadId: null,
         type: "Billing",
