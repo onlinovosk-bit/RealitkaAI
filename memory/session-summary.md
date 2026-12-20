@@ -1,3 +1,17 @@
+## Session 2026-12-20 (critical bug hunt AI Control Tower + model-gateway)
+### Dokončené
+- Deep hunt #955/#957/#947 na `origin/main` @ `dc65b19e`: **žiadny nový CRITICAL**.
+- Report: `docs/reports/2026-12-20-critical-bug-hunt-ai-control-tower-model-gateway.md`.
+- `npm run model-gateway:test` 26/26 PASS.
+### Rozpracované / Pending
+- Standing HIGH: unordered `.limit(2000/500)` v `load.ts` (display-only; fix len na founder GO).
+- CRM stále nevolá `createModelGateway().complete()` — latentné TOCTOU/JSONL landmine pri budúcom wiring.
+### Kľúčové súbory zmenené
+- `docs/reports/2026-12-20-critical-bug-hunt-ai-control-tower-model-gateway.md`: verdikt + dôkaz kontroly.
+### Ďalší krok
+Founder GO na order+window fix Control Tower load **alebo** iná triage CRITICAL mimo tohto scope.
+
+---
 ## Session 2026-12-06 (zlúčenie #944 a #952)
 ### Dokončené
 - #944 (`a836bbb8`) a #952 (`238c6803`) zlúčené do `main` po zosúladení s #948; jedno správanie: najprv vložiť, potom mazať iba staré riadky enginu v kancelárii relácie, po 100 ID.
