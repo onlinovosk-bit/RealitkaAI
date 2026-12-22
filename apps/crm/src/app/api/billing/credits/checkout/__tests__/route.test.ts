@@ -58,7 +58,10 @@ beforeEach(() => {
   vi.useRealTimers();
   vi.clearAllMocks();
   for (const [k, v] of Object.entries(SEAT_ENV)) vi.stubEnv(k, v);
-  h.createSeat.mockResolvedValue({ id: "cs_seat", url: "https://stripe.test/seat" });
+  h.createSeat.mockResolvedValue({
+    kind: "ok",
+    result: { id: "cs_seat", url: "https://stripe.test/seat" },
+  });
   h.createTopup.mockResolvedValue({ id: "cs_topup", url: "https://stripe.test/topup" });
   h.createV2.mockResolvedValue({ kind: "ok", result: { id: "cs_v2", url: "https://stripe.test/v2" } });
 });
@@ -70,6 +73,13 @@ describe("POST /api/billing/credits/checkout — PRICING_V2_ENABLED vypnuté (kr
     expect(await res.json()).toEqual({ ok: true, result: { id: "cs_seat", url: "https://stripe.test/seat" } });
     expect(h.createSeat).toHaveBeenCalledWith({ seatTier: "team", quantity: 3, includeOwnerCockpit: false });
     expect(h.createV2).not.toHaveBeenCalled();
+  });
+
+  it("legacy seat with live subscription -> 409 subscription_exists (no second sub)", async () => {
+    h.createSeat.mockResolvedValueOnce({ kind: "subscription_exists" });
+    const res = await call({ checkoutType: "seat", seatTier: "team", quantity: 3 });
+    expect(res.status).toBe(409);
+    expect((await res.json()).code).toBe("subscription_exists");
   });
 
   it("missing seat Price ID -> 503 with env NAMES only, Stripe is not called", async () => {

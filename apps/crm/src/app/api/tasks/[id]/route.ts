@@ -26,10 +26,29 @@ export async function PATCH(
       );
     }
 
-    const { data: leadRow } = await supabase
-      .from("leads").select("agency_id").eq("id", body.leadId).maybeSingle();
-    if (!sameAgency(callerProfile?.agency_id, leadRow?.agency_id)) {
-        return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
+    // Fail-closed: tasks have no agency_id column — tenant is lead_id → leads.agency_id.
+    // Under profile_agencies_for_auth() multi-agency RLS, checking only body.leadId
+    // allows hijacking a sibling-tenant task by reassigning it to a session-agency lead.
+    if (!callerProfile?.agency_id) {
+      return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
+    }
+
+    const { data: taskRow } = await supabase
+      .from("tasks").select("lead_id").eq("id", id).maybeSingle();
+    if (!taskRow?.lead_id) {
+      return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
+    }
+
+    const [{ data: existingLeadRow }, { data: bodyLeadRow }] = await Promise.all([
+      supabase.from("leads").select("agency_id").eq("id", taskRow.lead_id).maybeSingle(),
+      supabase.from("leads").select("agency_id").eq("id", body.leadId).maybeSingle(),
+    ]);
+
+    if (!sameAgency(callerProfile.agency_id, existingLeadRow?.agency_id)) {
+      return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
+    }
+    if (!sameAgency(callerProfile.agency_id, bodyLeadRow?.agency_id)) {
+      return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
     }
 
     const completedAt =
@@ -91,12 +110,14 @@ export async function DELETE(
     }
     const { data: taskRow } = await supabase
       .from("tasks").select("lead_id").eq("id", id).maybeSingle();
-    if (taskRow?.lead_id) {
-      const { data: leadRow } = await supabase
-        .from("leads").select("agency_id").eq("id", taskRow.lead_id).maybeSingle();
-      if (!sameAgency(callerProfile.agency_id, leadRow?.agency_id)) {
-        return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
-      }
+    // Fail-closed: task without lead has no resolvable tenant — refuse delete.
+    if (!taskRow?.lead_id) {
+      return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
+    }
+    const { data: leadRow } = await supabase
+      .from("leads").select("agency_id").eq("id", taskRow.lead_id).maybeSingle();
+    if (!sameAgency(callerProfile.agency_id, leadRow?.agency_id)) {
+      return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
     }
 
     await deleteTask(id, supabase);

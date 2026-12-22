@@ -264,13 +264,26 @@ export type AgencyBillingFacts = {
 const NO_AGENCY_FACTS: AgencyBillingFacts = { trialEndsAt: null, paysOutsideStripe: false };
 
 /**
- * Stavy, pri ktorých predplatné skončilo. `isPayingAgency()` by taký riadok
- * ešte mohol vyhodnotiť ako platiaci (stačí mu `plan` iný než free, a ten sa
- * pri zrušení nemusí prepísať), a účet by tak zostal otvorený po zrušení.
+ * Stavy, pri ktorých predplatné skončilo alebo zlyháva platba. `isPayingAgency()`
+ * by taký riadok ešte mohol vyhodnotiť ako platiaci (stačí mu `plan` iný než free,
+ * a ten sa pri `past_due` / zrušení nemusí prepísať — billing-lifecycle plán
+ * pri zlyhanej platbe zámerne necháva). Bez týchto stavov by `paysOutsideStripe`
+ * otvoril plný prístup, keď Stripe lookup pre session vráti „bez predplatného"
+ * (iný e-mail než billing, zmena e-mailu) hoci agentúra je `past_due`.
  */
-const ENDED_SUBSCRIPTION_STATES = new Set(["canceled", "unpaid", "incomplete_expired"]);
+const ENDED_SUBSCRIPTION_STATES = new Set([
+  "canceled",
+  "unpaid",
+  "incomplete_expired",
+  "past_due",
+]);
 
 export function agencyPaysOutsideStripe(row: AgencyBillingRow): boolean {
+  // Ručne pridelený / fakturovaný plán je zdroj pravdy mimo Stripe. Leftover
+  // `subscription_status` (canceled/past_due po skúšobnom Stripe checkoute)
+  // ho nesmie prebiť — inak by referenčný klient po triali spadol do read-only,
+  // hoci `manual_plan` stále platí.
+  if ((row.manual_plan ?? "").trim()) return true;
   if (ENDED_SUBSCRIPTION_STATES.has((row.subscription_status ?? "").trim().toLowerCase())) {
     return false;
   }
@@ -417,6 +430,20 @@ export function trialGraceFrom(input: TrialGraceInput): TrialGraceState {
   }
 
   if (status === "past_due" || status === "unpaid") {
+    // Fakturovaný / ručný plán je zdroj pravdy mimo Stripe. Leftover past_due
+    // (neúspešný self-serve checkout na tom istom billing e-maile) nesmie
+    // prebiť `manual_plan` do grace/blocked — inak referenčný klient po triali
+    // padne do read-only hoci stále platí faktúrou. Stripe-only účty
+    // (paysOutsideStripe=false) ostávajú na grace/blocked ako doteraz.
+    if (input.paysOutsideStripe) {
+      return {
+        state: "active",
+        trialDaysLeft: 0,
+        graceDaysLeft: 0,
+        message: "Plán je aktívny (fakturácia mimo Stripe).",
+      };
+    }
+
     const periodEnd = input.currentPeriodEndMs ?? input.nowMs;
     const graceEnd = periodEnd + input.graceDays * 86400000;
     const graceDaysLeft = diffInDays(graceEnd, input.nowMs);
@@ -438,12 +465,31 @@ export function trialGraceFrom(input: TrialGraceInput): TrialGraceState {
     };
   }
 
-  if (status === "canceled" || status === "incomplete_expired") {
+  if (status === "canceled" || status === "incomplete_expired" || status === "incomplete") {
+    // Rovnaká trieda ako #938: leftover / nedokončený Checkout. Ak agentúra
+    // platí mimo Stripe, Stripe stav ju nezamyká.
+    if (input.paysOutsideStripe) {
+      return {
+        state: "active",
+        trialDaysLeft: 0,
+        graceDaysLeft: 0,
+        message: "Plán je aktívny (fakturácia mimo Stripe).",
+      };
+    }
     return {
       state: "limited",
       trialDaysLeft: 0,
       graceDaysLeft: 0,
       message: "Predplatné nie je aktívne. Funkcie sú obmedzené.",
+    };
+  }
+
+  if (input.paysOutsideStripe) {
+    return {
+      state: "active",
+      trialDaysLeft: 0,
+      graceDaysLeft: 0,
+      message: "Plán je aktívny (fakturácia mimo Stripe).",
     };
   }
 

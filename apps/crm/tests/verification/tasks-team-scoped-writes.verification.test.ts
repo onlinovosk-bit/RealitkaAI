@@ -16,6 +16,19 @@ describe("[verification] Tasks + team scoped writes (R2 remediation)", () => {
     expect(idRoute).toContain("deleteTask(id, supabase)");
   });
 
+  it("POST/PATCH/DELETE /api/tasks gate on session agency (not multi-agency RLS alone)", () => {
+    const postRoute = readFileSync(join(CRM_ROOT, "src/app/api/tasks/route.ts"), "utf8");
+    const idRoute = readFileSync(join(CRM_ROOT, "src/app/api/tasks/[id]/route.ts"), "utf8");
+
+    expect(postRoute).toContain('from("leads").select("agency_id")');
+    expect(postRoute).toContain("sameAgency(callerProfile?.agency_id, leadRow?.agency_id)");
+    // PATCH must check EXISTING task→lead agency, not only body.leadId
+    expect(idRoute).toContain('from("tasks").select("lead_id")');
+    expect(idRoute).toContain("sameAgency(callerProfile.agency_id, existingLeadRow?.agency_id)");
+    expect(idRoute).toContain("sameAgency(callerProfile.agency_id, bodyLeadRow?.agency_id)");
+    expect(idRoute).toContain("sameAgency(callerProfile.agency_id, leadRow?.agency_id)");
+  });
+
   it("team write routes pass scoped server client", () => {
     const teamsRoute = readFileSync(join(CRM_ROOT, "src/app/api/team/teams/route.ts"), "utf8");
     const usersRoute = readFileSync(join(CRM_ROOT, "src/app/api/team/users/route.ts"), "utf8");
@@ -27,6 +40,20 @@ describe("[verification] Tasks + team scoped writes (R2 remediation)", () => {
     expect(usersRoute).toContain("}, supabase)");
     expect(assignRoute).toContain("assignLeadToProfile(leadId, profileId, supabase)");
     expect(assignRoute).toContain("createClient()");
+  });
+
+  it("team create routes require owner/founder and stamp caller agency only", () => {
+    const teamsRoute = readFileSync(join(CRM_ROOT, "src/app/api/team/teams/route.ts"), "utf8");
+    const usersRoute = readFileSync(join(CRM_ROOT, "src/app/api/team/users/route.ts"), "utf8");
+
+    expect(usersRoute).toContain('callerProfile?.role !== "owner"');
+    expect(usersRoute).toContain('callerProfile?.role !== "founder"');
+    expect(usersRoute).not.toMatch(/agency_id\s*\?\?\s*/);
+    expect(usersRoute).toContain("const agencyId = callerProfile.agency_id");
+    expect(usersRoute).toMatch(/createProfile\(\{\s*agencyId,/);
+    expect(teamsRoute).toContain('callerProfile?.role !== "owner"');
+    expect(teamsRoute).not.toMatch(/agency_id\s*\?\?\s*/);
+    expect(teamsRoute).toContain("agencyId: callerProfile.agency_id");
   });
 
   it("store writers accept optional scoped client", () => {

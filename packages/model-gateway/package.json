@@ -1,0 +1,16 @@
+{
+  "name": "@revolis/model-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./usage": "./src/usage.ts",
+    "./config": "./src/config.ts",
+    "./subscription-capacity": "./src/subscription-capacity.ts"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.ts"
+  }
+}

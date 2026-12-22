@@ -1,12 +1,46 @@
 # Revolis.AI — STAV NA JEDNEJ STRÁNKE
 
+> **2026-12-06 platby kartou + odporúčania:** zlúčené #951, #962, #976, #970 (`ddb6348c`) a po zosúladení s #948 aj #944, #952 (`238c6803`); bez migrácií, CI na main zelené, nasadenie READY. GO foundera „GO platby“ a „GO konflikty“. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-12-06**.
+
+> **2026-12-05 ikony na titulke + Unslop:** emoji na marketingovej titulke nahradené SVG ikonami, skill Unslop v `.claude/skills/unslop/`, oprava dvojitej bodky. #979, GO merge foundera 5. 12. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-12-05**.
+
+> **2026-11-30 technické SEO:** marketing `robots.ts` menuje crawlerov a opakuje existujúce disallow; layout a články majú JSON-LD; sitemap test viaže `lastmod` na `published: true` a obsahuje URL hypoték 2027. Draft PR #974 na `main` `745a214c`. Merge/deploy/PROD nerobené. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-30**.
+
+> **2026-11-30 Blog hypotéky 2027:** zmergované do `main` ako #973 (`745a214c`). Tabuľka % sa NEMENÍ.
+
+> **2026-11-30 blog publish drafts:** `crm-pre-realitnych-maklerov-ako-vybrat` a `ai-inzerat-nehnutelnosti` na `published: true` + sitemap. Zmergované do `main` ako #972 (`84260fde`). Tabuľka % sa NEMENÍ.
+
+> **2026-11-30 blog Q3:** článok `/blog/ceny-nehnutelnosti-3-stvrtrok-2026-male-byty` + sitemap `lastmod`. Zmergované do `main` ako #972. Tabuľka % sa NEMENÍ.
+
+> **2026-11-23 Main Green Gate:** zmergované do `main` ako #964 (`8d61d2f9`). Code Contract Guard na `f100d7e3` bol success. Tabuľka % sa NEMENÍ.
+
+> **2026-11-17 ADAF:** read-only preflight (13 sekcií) a rozhodovacia brána Ústavy v2: founder „A" → **BACKLOG**, odomkne ho Stripe krok C a prvá platiaca agentúra. Nič nenasadené, PROD nezmenená. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-17**.
+
+> **2026-11-16 Control Tower ledger:** `schema_migrations` 136 → 138 (`20261116120000`, `20261116140000`). DDL už bolo. Snapshoty 0. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-16**.
+
+> **2026-11-16 External Subscription Capacity:** percentuálne pooly na AI Control Tower (Grok weekly shared, Claude session/weekly). Zmergované do `main` ako `b981d704` (#957). DDL na PROD aplikované founderom; ledger opravený. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-16**.
+
+> **2026-11-16 zlúčenie CRM draftov:** starší `crm-pre-realitnych-maklerov` ide do checklistu; `published: false`. Zmergované do `main` ako `41819133` (#956). Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-16**.
+
+> **2026-11-16 SEO audit:** interné odkazy `/blog`, homepage meta+JSON-LD, úvod `/blog`, dva draft články. Zmergované do `main` ako `933e65b1` (#954). Tabuľka % sa NEMENÍ.
+
+> **2026-11-12 rolling Friday deadline:** follow-up na draft PR #950. Homepage countdown/sticky/FAQ bez hardcoded `23. 10.`; `fridayDeadline()` Europe/Bratislava. Merge/deploy/PROD nerobené. Tabuľka % sa NEMENÍ.
+
+> **2026-11-12 SEO homepage + robots + draft blog:** draft PR na `cursor/seo-homepage-robots-blog-1a71`. Title/meta homepage, CRM privacy metadata + `robots.ts`, článok `/blog/crm-pre-realitnych-maklerov` ako `published: false`. Merge/deploy/PROD nerobené. Tabuľka % sa NEMENÍ.
+
+> **2026-11-06 (UPTM Governance v1.1 + self-audit):** dokumenty a draft PR #35 v UPTM repe; v Revolise sa mení iba pamäť a blok SESSION. Tabuľka % sa NEMENÍ a je STARÁ (posledný prepočet 2026-10-05). Vercel prod env metadata ukazujú `STRIPE_PRICE_V3_SEAT_MONTHLY` prítomné, takže „Stripe 0 %“ je s nimi v rozpore. Revidované číslo sa neuvádza bez merania (chýba hodnota `pricingV2.enabled`).
+
+> **2026-10-26 BLOG:** `/blog` + prvý článok v `apps/marketing` na draft PR; PRODUCTION nezmenená. Tabuľka % sa NEMENÍ.
+
 > Aktualizuje sa **po každom uzavretom bloku** (jeden riadok zmeny hore + tabuľka). Čísla sú merané, kde je uvedený dôkaz;
-> **celkové % je môj odhad** s uvedenými váhami (môžeš ich zmeniť). Posledná aktualizácia: **2026-10-05** (GMAIL-CONNECT: pripojenie Gmailu s šifrovaným tokenom a karta v Integráciách sú v kóde, **neaktivované** — % nezmenené).
+> **celkové % je môj odhad** s uvedenými váhami (môžeš ich zmeniť). Posledná aktualizácia: **2026-10-23** (LEDGER-REPAIR: ledger 81 → 136, 3 migrácie na PROD, tabuľka % nepreratúvaná; pôvodne 2026-10-05 GMAIL-CONNECT: pripojenie Gmailu s šifrovaným tokenom a karta v Integráciách sú v kóde, **neaktivované** — % nezmenené).
 > **celkové % je môj odhad** s uvedenými váhami (môžeš ich zmeniť). Posledná aktualizácia: **2026-10-02, 20:45 UTC** (opt-in auto-odpoveď: migrácia na PROD + fail-closed #811; `last_contact_at` sa zapisuje #800; „Čakajú na kontakt" prestalo byť celá kniha #804).
 > **celkové % je môj odhad** s uvedenými váhami (môžeš ich zmeniť). Posledná aktualizácia: **2026-10-05, 07:55 UTC** (FAIL-OPEN-SWEEP + TRIAL-GATE-CLOSED variant A: po vypršaní trialu je účet read-only, nie otvorený; hlavička prepočítaná z tabuľky 53 % → 51 %).
 > **celkové % je môj odhad** s uvedenými váhami (môžeš ich zmeniť). Posledná aktualizácia: **2026-10-02, 08:30 UTC** (EVENTS-WIRE + CRON-ALIVE, zatiaľ nezmergované).
 > **2026-10-09 AGENTIC-WAVES:** Vlna 1 (WP-1…WP-6) zmergovaná do `main` (#836–#841): bez 180 000 € fallbackov, čítač `inbound_mail_outcomes`, send-gate, inventár trás, návrh Strážcu follow-upu (BACKLOG), PROD balíky **neaplikované**. Tabuľka nižšie sa NEMENÍ (nič z toho nie je PROD dôkaz). Plán: `docs/plans/2026-10-09-agentic-waves.md`.
 
+> **2026-10-22 (PROD aktivácia doručiteľnosti):** tabuľka sa neprepočítava, produkt ostáva **≈ 51 %** (odhad; tabuľka STARÁ, posledný prepočet 2026-10-05). Migrácia `email_suppressions` je na PROD, kód nasadený; odchádzajúci outreach e-mail je fail-closed, kým founder nenastaví `UNSUBSCRIBE_TOKEN_SECRET`. Posledná aktualizácia: **2026-10-22**.
+>
 > **2026-10-16 (víkend, bez prepočtu tabuľky):** vážené **≈ 51 %** ostáva meranie z **2026-10-05**. **ZMERANÉ** `git rev-list --count origin/main --since=2026-10-05` na `9168d583` = **34** commitov. SESSION blok nižšie už má body 1, 2, 3, 4, 5, 9 a 10 odškrtnuté s PR na main (#851, #852, #855, #856, #858, #857, #854). Predaj / platby ostáva **0 %**, lebo live Stripe katalóg je v tomto behu **NEZMERANÉ** (žiaden live kľúč, `scripts/ops/stripe-verify-prices.sh` sa nespúšťal). Tabuľka sa neprepočítava, kým nie je živý nákup.
 >
 > **2026-10-08 SIGNUP-PROD:** migrácie SIGNUP-ARCH a pricing v2 stĺpce sú **aplikované na PROD** (dôkaz v `docs/architecture/2026-10-06-self-serve-signup.md`). Zavreté 2 nové cesty (zápis billing/trial stĺpcov agentúry z prehliadača; zhoda neoverený e-mail → tenant). Tabuľka nižšie sa NEPREPOČÍTAVA, kým nie je aj živý nákup (váha Predaj/platby 30).
@@ -44,15 +78,13 @@
 
 <!-- SESSION:START -->
 ## Session: postup v % (zdroj pre `.claude/hooks/session-progress.sh`)
-Cieľ: Reverse engineering a discovery systému Revolis (iba čítanie) — 5 dokumentov s dôkazmi
+Cieľ: opravy platieb kartou a výmazu odporúčaní na produkcii
 > % = podiel hotových míľnikov (rovnaká váha, nie odhad práce). Míľnik sa odškrtne iba s dôkazom z toho istého turnu.
-- [x] 1 — `ARCHITECTURE.md`: mapa systému (monorepo, proxy, multi-tenant, AI vrstva)
-- [x] 2 — `DATA_FLOWS.md`: toky príjem leadu, odchádzajúci e-mail, platby, prierezové mechanizmy
-- [x] 3 — `INTEGRATIONS.md`: 24 verejných ciest, cron autentifikácia, inventár integrácií, CI
-- [x] 4 — `FINDINGS.md`: 29 nálezov (3× P1) s dôkazom, dopadom, overením a krokom
-- [x] 5 — `OPEN_QUESTIONS.md`: 31 otvorených otázok (UNKNOWN) s postupom overenia
-- [x] 6 — Founder: read-only potvrdenie F-02 na `/api/resend-webhook` (snímka GET bez session: `{"ok":false,"error":"Unauthorized"}` z proxy; Resend delivery log zostáva otvorený v Q-01)
-- [x] 7 — GO stena „doručiteľnosť a odhlásenie" v kóde: F-02 bypass + F-01 potlačenie/List-Unsubscribe + bounce/complaint + GDPR analýza; testy 58+164 PASS, lint/typecheck/check-security čisté. **Neaplikované na PROD** (migrácia, `UNSUBSCRIBE_TOKEN_SECRET`, nasadenie čakajú na GO); CI na heade nemerané
+- [x] Stav 4 PR zistený (CI, súbory, žiadna migrácia)
+- [x] Typové chyby opravené (spolu 50, strop 54)
+- [x] #951, #962, #976, #970 zlúčené so zeleným CI
+- [x] #944 a #952 zosúladené s #948 a zlúčené so zeleným CI
+- [x] Produkcia overená (CI na main `238c6803`, nasadenie READY, runtime chyby, verejná ponuka)
 <!-- SESSION:END -->
 
 ## Hotové 2026-10-07 — s dôkazom (REALVIA-SEC-01)

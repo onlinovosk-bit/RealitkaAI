@@ -110,18 +110,58 @@ export function buildSeatCheckoutSessionParams(input: SeatCheckoutInput): {
   };
 }
 
+/**
+ * Live / leftover seat subscription must block a second Checkout.
+ * Same predicate as credits-billing-v2 `hasLiveSubscription` (kept local —
+ * v2 already imports this module; a reverse import would cycle).
+ */
+const LIVE_SEAT_SUBSCRIPTION_STATUSES = [
+  "active",
+  "trialing",
+  "past_due",
+  "unpaid",
+  "incomplete",
+] as const;
+
+export function agencyHasLiveSeatSubscription(row: {
+  subscription_status?: string | null;
+  stripe_subscription_id?: string | null;
+} | null | undefined): boolean {
+  if (!row) return false;
+  const status = (row.subscription_status ?? "").toLowerCase();
+  if ((LIVE_SEAT_SUBSCRIPTION_STATUSES as readonly string[]).includes(status)) return true;
+  return Boolean(row.stripe_subscription_id) && status !== "canceled";
+}
+
+export type SeatCheckoutOutcome =
+  | { kind: "ok"; result: { id: string; url: string | null } }
+  | { kind: "subscription_exists" }
+  | { kind: "unavailable" };
+
 /** Seat checkout — recurring, quantity = počet seatov. */
-export async function createSeatCheckoutSession(input: SeatCheckoutInput) {
-  if (!areSeatCheckoutPricesConfigured()) return null;
+export async function createSeatCheckoutSession(
+  input: SeatCheckoutInput,
+): Promise<SeatCheckoutOutcome> {
+  if (!areSeatCheckoutPricesConfigured()) return { kind: "unavailable" };
 
   const stripe = getStripe();
-  if (!stripe) return null;
+  const supabase = createServiceRoleClient();
+  if (!stripe || !supabase) return { kind: "unavailable" };
 
   const { getCurrentUser, getCurrentProfile } = await loadAuthHelpers();
   const user = await getCurrentUser();
   const profile = await getCurrentProfile();
   if (!user?.email) throw new Error("Používateľ nemá email.");
   const agencyId = requireCheckoutAgencyId(profile);
+
+  // Fail-closed: unread agency state must not open a second paid subscription.
+  const { data: agency, error } = await supabase
+    .from("agencies")
+    .select("subscription_status, stripe_subscription_id")
+    .eq("id", agencyId)
+    .maybeSingle();
+  if (error) throw new Error("Stav predplatného kancelárie sa nepodarilo overiť.");
+  if (agencyHasLiveSeatSubscription(agency)) return { kind: "subscription_exists" };
 
   const { lineItems, metadata, quantity } = buildSeatCheckoutSessionParams(input);
   const appUrl = getAppUrl();
@@ -143,7 +183,7 @@ export async function createSeatCheckoutSession(input: SeatCheckoutInput) {
     },
   });
 
-  return { id: session.id, url: session.url };
+  return { kind: "ok", result: { id: session.id, url: session.url } };
 }
 
 /** Top-up kredity — one-time, platba kartou. */
@@ -221,13 +261,19 @@ export async function applySeatCheckoutEntitlements(input: {
     agencyUpdate.stripe_subscription_id = input.stripeSubscriptionId;
   }
 
-  const { error: agencyErr } = await supabase
+  // .select("id"): UPDATE na neexistujúci riadok nevráti chybu, len 0 riadkov —
+  // to nesmie prejsť ako úspech (inak Stripe dostane ACK a platba ostane bez aktivácie).
+  const { data: updated, error: agencyErr } = await supabase
     .from("agencies")
     .update(agencyUpdate)
-    .eq("id", input.agencyId);
+    .eq("id", input.agencyId)
+    .select("id");
 
-  if (agencyErr) {
-    console.warn("[credits-billing] agency entitlement:", agencyErr.message);
+  if (agencyErr || !updated || updated.length === 0) {
+    console.warn(
+      "[credits-billing] agency entitlement:",
+      agencyErr?.message ?? "no_row",
+    );
     return false;
   }
 
@@ -249,9 +295,9 @@ export async function applySeatCheckoutEntitlements(input: {
 /** Idempotentný prvý mesačný grant po seat checkout (reuse grant-engine). */
 export async function triggerInitialGrantAfterSeatCheckout(
   agencyId: string,
-): Promise<{ granted: number; skipped: boolean }> {
+): Promise<{ granted: number; skipped: boolean; error?: string }> {
   const supabase = createServiceRoleClient();
-  if (!supabase) return { granted: 0, skipped: true };
+  if (!supabase) return { granted: 0, skipped: true, error: "service_unavailable" };
 
   const { data: agency, error } = await supabase
     .from("agencies")
@@ -261,7 +307,9 @@ export async function triggerInitialGrantAfterSeatCheckout(
     .eq("id", agencyId)
     .single();
 
-  if (error || !agency) return { granted: 0, skipped: true };
+  if (error || !agency) {
+    return { granted: 0, skipped: true, error: error?.message ?? "agency_not_found" };
+  }
 
   return grantMonthlyCreditsForAgency(agency as AgencyCreditRow, currentPeriodKey());
 }

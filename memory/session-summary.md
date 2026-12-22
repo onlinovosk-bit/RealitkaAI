@@ -1,3 +1,503 @@
+## Session 2026-12-06 (zlúčenie #944 a #952)
+### Dokončené
+- #944 (`a836bbb8`) a #952 (`238c6803`) zlúčené do `main` po zosúladení s #948; jedno správanie: najprv vložiť, potom mazať iba staré riadky enginu v kancelárii relácie, po 100 ID.
+- `apps/crm/src/lib/recommendations-store.ts`: spoločná funkcia `persistRecalculatedRecommendations`, export `ENGINE_RECOMMENDATION_TYPES`.
+- Testy: `recommendations-recalculate-fail-closed.test.ts` prepísaný na nový model, upravené overovacie regexy v `matching-recommendations-scoped-writes.verification.test.ts`.
+### Rozpracované / Pending
+- Z triáže ostávajú: #967, #953, #933, #946, #930, #924, #843, #960 (migrácia, samostatné GO).
+- Prihlásené toky a Stripe naživo neotestované.
+### Kľúčové súbory zmenené
+- `apps/crm/src/lib/recommendations-store.ts`, dva testy vyššie, `memory/`, `docs/STATUS.md` (iba záznam).
+### Ďalší krok
+Vybrať jednu zo zvyšných opráv z triáže (samostatné GO).
+
+## Session 2026-12-06 (zlúčenie 4 opráv platieb)
+### Dokončené
+- #951, #962, #976, #970 zlúčené do `main` (`ddb6348c`) a nasadené; CI na main zelené.
+- `apps/crm/src/lib/billing-store.ts` (#976): typovaný lookup `agency_id`/`agencyId` bez castu.
+- `apps/crm/src/lib/__tests__/billing-store.test.ts` (#962): typ parametra `mockProfileUpdate`; typové chyby 55 → 50.
+### Rozpracované / Pending
+- Z triáže ostávajú: #967, #953, #933, #946, #944, #952, #930, #960 (migrácia, samostatné GO), #924, #843.
+- Platobné toky naživo neotestované (vyžadujú prihlásenie a Stripe).
+### Kľúčové súbory zmenené
+- `memory/`, `docs/STATUS.md` (iba záznam).
+### Ďalší krok
+Zosúladiť #944 a #952 s novým main (konflikt s #948).
+
+## Session 2026-12-05 (zlúčenie 8 opráv)
+### Dokončené
+- #978, #975, #963, #961, #968, #971, #977 zlúčené do `main` (`27eff50a`) a nasadené; CI na main zelené.
+- #948: doplnené dávkovanie mazania po 100 (`apps/crm/src/lib/matching-store.ts`, `recommendations-store.ts`) a testy; zlúčené (`62ae7cc3`).
+### Rozpracované / Pending
+- Otvorené opravy platieb kartou čakajú na samostatné GO.
+### Kľúčové súbory zmenené
+- `memory/`, `docs/STATUS.md` (iba záznam).
+### Ďalší krok
+Opravy platieb kartou pred prvou platbou (samostatné GO).
+
+## Session 2026-12-05 (GO merge #979)
+### Dokončené
+- `apps/marketing/public/index.html`: oprava dvojitej bodky pri piatkovom termíne (2 miesta); vitest 93/93.
+- Founder dal „Go“ na zlúčenie #979.
+### Rozpracované / Pending
+- Piatkový termín sa po piatku posúva na ďalší (GO 2026-11-12), nemenené; rozhodnutie foundera.
+- Prejdenie otvorených opráv účtovania a oddelenia dát (read-only) čaká na samostatné GO.
+### Kľúčové súbory zmenené
+- `apps/marketing/public/index.html`, `docs/STATUS.md`, `memory/`.
+### Ďalší krok
+Po zlúčení overiť nasadenie revolis-marketing a živú titulku.
+
+## Session 2026-12-05 (SVG ikony na titulke + skill Unslop)
+### Dokončené
+- `apps/marketing/public/index.html`: emoji nahradené SVG ikonami Lucide (sprite), texty a ceny nezmenené.
+- `.claude/skills/unslop/`: skill pridaný (`git add -f`, priečinok je v `.gitignore`), LICENSE + NOTICE.md.
+- Marketing vitest 93/93, screenshoty pred/po, prepush-gate exit 0.
+### Rozpracované / Pending
+- Draft PR #979 (CI na `209129e` zelené) čaká na pohľad foundera na obrázky pred/po; merge iba na GO.
+- Vercel náhľad marketingu pre `claude/*` nevzniká (`apps/marketing/vercel.json` → `git.deploymentEnabled`); nemenené.
+- Nález mimo rozsahu: „do piatka 11. 12..“ (dvojitá bodka) v karte `whyOffer`.
+- Nález mimo rozsahu: piatkový termín sa po piatku sám posunie na ďalší (GO 2026-11-12), text „Potom stojí 49 €“ sa tak na stránke nikdy neprejaví.
+### Kľúčové súbory zmenené
+- `apps/marketing/public/index.html`, `apps/marketing/public/lucide-LICENSE.txt`, `.claude/skills/unslop/**`, `docs/STATUS.md`.
+### Ďalší krok
+Founder pozrie obrázky; na „GO merge“ zlúčiť PR po zelenom CI na aktuálnom heade.
+
+## Session 2026-11-30 (SEO sitemap test bez pevného draft slugu)
+### Dokončené
+- Draft-exclusion v sitemap teste ide cez fixture `published: false` a cez `listAllArticles()` kde `published !== true`.
+- Konkrétny slug hypoték 2027 sa v teste už nevyžaduje ako neprítomný.
+### Rozpracované / Pending
+- CI na novom heade draft PR #974.
+- Merge zakázaný.
+### Kľúčové súbory zmenené
+- `apps/marketing/lib/blog.ts`: `selectPublishedArticles`, `listAllArticles`.
+- `apps/marketing/__tests__/seo.test.ts`, `blog.test.tsx`.
+### Ďalší krok
+Po zelenom CI nechať #974 draft. Merge až na výslovné GO.
+
+## Session 2026-11-30 (technické SEO marketing)
+### Dokončené
+- `apps/marketing/app/robots.ts`: menovaní crawleri opakujú allow `/` a existujúce disallow; sitemap URL ostáva.
+- `blogPostingJsonLd` na článkoch; `homepageJsonLd` v `app/layout.tsx`. Statická homepage už Organization + WebSite mala.
+- Sitemap test: každý `published: true` má `lastmod` z `date`; `hypoteky-2027-nove-pravidla-ltv-nbs` v sitemape nie je.
+- Marketing vitest 91/91, eslint zmenených súborov 0, tsc 0, `next build --webpack` (16 stránok, 4 blog slugy).
+### Rozpracované / Pending
+- CI „Lint, test, build“ na hlave draft PR.
+- Merge a nasadenie — zakázané bez samostatného GO.
+### Kľúčové súbory zmenené
+- `apps/marketing/app/robots.ts`: druhá skupina user-agentov.
+- `apps/marketing/lib/json-ld.ts`: `blogPostingJsonLd`.
+- `apps/marketing/app/layout.tsx`, `app/blog/[slug]/page.tsx`.
+- `apps/marketing/__tests__/seo.test.ts`, `blog.test.tsx`.
+### Ďalší krok
+Founder: review draft PR. Merge až na výslovné GO. Ďalšia stena mimo tohto PR: Stripe krok C (env price ID), tiež len na GO.
+
+## Session 2026-11-30 (blog hypotéky 2027 LTV)
+### Dokončené
+- Nový článok `/blog/hypoteky-2027-nove-pravidla-ltv-nbs` v `apps/marketing/lib/blog.ts` (`published: true`, dátum 2026-11-30, presný copy z GO 14:05).
+- Základ `origin/main` `84260fde` — #972 už v main; sitemap lastmod helper znovupoužitý.
+- Marketing 92/92, tsc 0, `next build --webpack` SSG slugu; CRM verification 1/1.
+### Rozpracované / Pending
+- Draft PR; CI „Lint, test, build“ na hlave.
+- Merge/LIVE až na výslovné GO.
+### Kľúčové súbory zmenené
+- `apps/marketing/lib/blog.ts`: článok hypotéky 2027.
+- `apps/marketing/__tests__/blog.test.tsx`, `seo.test.ts`, `apps/crm/tests/verification/marketing-blog.verification.test.ts`.
+- `docs/reports/2026-11-30-blog-hypoteky-2027.md`.
+### Ďalší krok
+Po zelenom CI: founder review draft PR; merge až na „merguj“.
+
+## Session 2026-11-30 (publish existujúcich blog draftov, #972)
+### Dokončené
+- Rebase `cursor/blog-ceny-q3-2026-611f` na `origin/main` `8d61d2f9` (#964).
+- `published: true` na checklist a AI inzerát; copy nezmenené.
+- `hypoteky-2027-nove-pravidla-ltv-nbs` v `blog.ts` na main nie je — nevytvorené.
+- Marketing vitest 91/91, tsc 0, webpack build SSG 4 slugov.
+### Rozpracované / Pending
+- CI „Lint, test, build“ na novom heade.
+- Merge — zakázané.
+### Kľúčové súbory zmenené
+- `apps/marketing/lib/blog.ts`: dva `published: true`.
+- Testy blog/seo/verification.
+### Ďalší krok
+Founder: review draft PR #972. Merge až na výslovné GO.
+
+## Session 2026-11-30 (blog Q3 2026 + sitemap lastmod)
+### Dokončené
+- Nový článok `ceny-nehnutelnosti-3-stvrtrok-2026-male-byty` v `apps/marketing/lib/blog.ts`, `published: true`, dátum 2026-11-30, presný copy z GO.
+- Sitemap lastmod: dátum článku pre blog, `2026-11-16` pre statické stránky.
+- Drafty checklist, AI inzerát a hypotéky 2027 ostávajú mimo sitemapu.
+- Marketing vitest 91/91, tsc 0, `next build --webpack` SSG dvoch slugov, CRM verification 1/1.
+### Rozpracované / Pending
+- CI „Lint, test, build“ na heade draft PR.
+- Merge/deploy — čaká na samostatné GO foundera.
+### Kľúčové súbory zmenené
+- `apps/marketing/lib/blog.ts`: Q3 článok + lastmod helper.
+- `apps/marketing/app/sitemap.ts`: lastModified na každej URL.
+- `apps/marketing/__tests__/blog.test.tsx`, `seo.test.ts`, `apps/crm/tests/verification/marketing-blog.verification.test.ts`.
+### Ďalší krok
+Founder: review draft PR. Merge až na výslovné GO.
+
+## Session 2026-11-23 (Main Green Gate)
+### Dokončené
+- Code Contract Guard: dve nové porušenia na `snapshots/route.ts` (ratelimit, telemetry). Route doplnená, guard nezmenený. Lokálne `check-api-contract.mjs --ci` exit 0. GitHub job `137769131512` success na `f100d7e3`.
+- Nightly príčina potvrdená z logov `44511986576` a `45168513746`: Playwright 1.59.1 odmieta chromium na ubuntu26.04-x64. Pin `ubuntu-24.04` v nightly a preview smoke.
+- Draft PR #964. `workflow_dispatch` nightly vrátil HTTP 403.
+### Rozpracované / Pending
+- `Lint, test, build` a ostatné required checks na hlave PR (v čase zápisu ešte bežali na `f100d7e3`; docs commit ich spustí znova).
+- Nightly install na pinutom runneri: UNVERIFIED, kým neprebehne cron `0 3 * * *` alebo dispatch s právom na Actions.
+- Merge len na výslovné GO.
+### Kľúčové súbory zmenené
+- `apps/crm/src/app/api/ai-control-tower/snapshots/route.ts`: rate limit po admin gate, `ai_control_tower_snapshot`.
+- `.github/workflows/nightly-playwright.yml`, `preview-playwright-smoke.yml`: `ubuntu-24.04`.
+- `docs/reports/2026-11-23-main-green-gate.md`: dôkaz.
+### Ďalší krok
+Po zelených required checks na hlave PR: founder buď spustí `workflow_dispatch` nightly na vetve, alebo počká na cron 03:00 UTC. Merge až na „merguj“.
+
+## Session 2026-11-17 (ADAF — preflight a rozhodovacia brána)
+### Dokončené
+- Read-only preflight ADAF (13 sekcií) nad `main` b3fc170: repo, auth/tenant, DB/RLS, Model Gateway a cost, joby, integrácie, CI/ops. Nič v repe ani v PROD nezmenené.
+- Rozhodovacia brána Ústavy v2: founder „A" → **BACKLOG** (Q1 veto, Q7, Q8 veto). Zápis: `memory/decisions.md`.
+### Rozpracované / Pending
+- Odomykacia podmienka: Stripe krok C + prvá platiaca agentúra. Definícia CFGP od foundera, ak sa ADAF odomkne.
+- Samostatné nálezy bez vlastníka: `/admin/health` bez server-side gate, `createAdminClient()` s tichým fallbackom na anon kľúč, AI Control Tower bez zapisovateľa do `ai_usage_entries`.
+### Kľúčové súbory zmenené
+- `memory/decisions.md`: záznam ADAF — BACKLOG + čo ostáva z preflightu.
+- `memory/session-summary.md`: tento záznam.
+- `docs/STATUS.md`: jednoriadková poznámka a nový blok SESSION (tabuľka % sa nemení).
+### Ďalší krok
+Stripe krok C (jediný krok, ktorý odblokuje platiaceho klienta).
+
+## Session 2026-11-16 (Control Tower ledger repair)
+### Dokončené
+- Preflight PROD: 7/526/177, ledger 136, DDL Control Tower prítomné, ledger verzie 0.
+- Izolovaný Postgres INSERT 2 / rerun 0 / unique_violation PASS.
+- PROD ledger 136 → 138 (`20261116120000`, `20261116140000`). Snapshoty 0.
+### Rozpracované / Pending
+- Tri manuálne snapshoty na `/ai-control-tower` (Grok weekly, Claude session, Claude weekly).
+### Kľúčové súbory zmenené
+- `docs/reports/2026-11-16-control-tower-ledger-repair.md`
+- `memory/decisions.md`, `memory/session-summary.md`, `docs/STATUS.md`
+### Ďalší krok
+Founder: zadať tri reálne percentá na `https://app.revolis.ai/ai-control-tower`.
+
+---
+## Session 2026-11-16 (external subscription capacity)
+### Dokončené
+- Percentuálne subscription pooly na AI Control Tower (Grok weekly shared, Claude session/weekly, manuálny snapshot).
+- Idempotentná migrácia v repe; PROD neaplikovaná.
+### Rozpracované / Pending
+- Merge, LIVE, apply migrácie na PROD — čaká na GO.
+### Kľúčové súbory zmenené
+- `packages/model-gateway/src/subscription-capacity.ts`
+- `apps/crm/supabase/migrations/20261116140000_ai_quota_subscription_capacity.sql`
+- `apps/crm/src/app/api/ai-control-tower/snapshots/route.ts`
+### Ďalší krok
+Founder: review PR; apply migrácie a merge len na výslovné GO.
+
+---
+## Session 2026-11-16 (Q9 read-only wording)
+### Dokončené
+- Otázka 9: „sama vypne“ → „prejde do režimu len na čítanie“. Draft #956, published: false.
+### Rozpracované / Pending
+- Merge/LIVE/`published: true` čaká na GO.
+### Kľúčové súbory zmenené
+- `apps/marketing/lib/blog.ts` otázka 9
+- `docs/reports/2026-11-16-crm-blog-q9-copy.md`, `docs/reports/2026-11-16-crm-blog-merge.md`
+### Ďalší krok
+Founder: review nového znenia Q9 v #956.
+
+---
+## Session 2026-11-16 (otázka 9 copy)
+### Dokončené
+- Checklist Q9: skúšobná doba namiesto uvítacieho obdobia; „sama vypne“ overené v trial kóde (read-only).
+### Rozpracované / Pending
+- Draft PR #956. Merge/LIVE/`published: true` čaká na GO.
+### Kľúčové súbory zmenené
+- `apps/marketing/lib/blog.ts` otázka 9
+- `docs/reports/2026-11-16-crm-blog-q9-copy.md`
+### Ďalší krok
+Founder: review Q9 v #956.
+
+---
+## Session 2026-11-16 (zlúčenie CRM draftov)
+### Dokončené
+- Starší draft `crm-pre-realitnych-maklerov` zlúčený do checklistu (1029 slov) a odstránený z `lib/blog.ts`.
+- Oba nové články `published: false`. Refund z copy von.
+- Marketing vitest 89/89; tsc 0.
+### Rozpracované / Pending
+- Draft PR; CI na heade. Merge/LIVE/`published: true` čaká na FOUNDER GO.
+### Kľúčové súbory zmenené
+- `apps/marketing/lib/blog.ts`: zlúčené telo, starý záznam preč.
+- `apps/marketing/__tests__/blog.test.tsx`, `seo.test.ts`.
+### Ďalší krok
+Founder: review zlúčeného textu v reporte. Zverejnenie a merge len na výslovné GO.
+
+---
+## Session 2026-11-16
+### Dokončené
+- AI Control Tower v CRM na `/ai-control-tower` (`apps/crm/src/app/(dashboard)/ai-control-tower/page.tsx`).
+- Governor `decidePreflight` (ALLOW/BLOCK/DEFER, fail-closed) a zdieľaný pool bez dvojitého súčtu (`packages/model-gateway`).
+- Migrácia `apps/crm/supabase/migrations/20261116120000_ai_control_tower.sql` — neaplikovaná na PROD.
+### Rozpracované / Pending
+- Aplikácia migrácie na produkčnú databázu čaká na samostatné GO.
+### Kľúčové súbory zmenené
+- `packages/model-gateway/src/governor.ts`: jedna preflight brána vrátane rezervy a projektových stropov
+- `packages/model-gateway/src/usage.ts`: pool, prognóza, alerty, stav Živé/Manuálne/Zastarané/Nedostupné
+- `apps/crm/src/lib/ai-control-tower/load.ts`: čítanie ledgeru, auditu a snímok
+### Ďalší krok
+Founder GO na aplikáciu migrácie `20261116120000_ai_control_tower.sql` mimo tohto PR. Merge a deploy nie.
+
+---
+## Session 2026-11-16
+### Dokončené
+- Interné odkazy `/blog` z homepage (header+footer „Blog pre maklérov“), `/demo` („prehľad trhu pre maklérov“), `/balik` („ďalšie tipy pre maklérov“); článok ceny → `/demo` („pozrite si ukážku Revolis“).
+- Homepage meta + og:description (`HOMEPAGE_DESCRIPTION`); JSON-LD Organization+WebSite, CollectionPage, BreadcrumbList.
+- Úvod `/blog` 123 slov; dva draft články `published: false` (checklist 773, AI inzerát 706).
+- Marketing vitest 89/89; tsc 0; next build --webpack; Playwright screenshoty desktop 1440 / mobil 390.
+- Report `docs/reports/2026-11-16-seo-audit.md` (plné texty na schválenie + mapa tvrdení).
+### Rozpracované / Pending
+- Draft PR na vetve `cursor/seo-audit-blog-jsonld-611f`. Merge/deploy/PROD čaká na FOUNDER GO.
+- Publikovať drafty a rozhodnúť o starom `crm-pre-realitnych-maklerov` (ponechať/zlúčiť/prepis keyword — nemazať).
+### Kľúčové súbory zmenené
+- `apps/marketing/lib/json-ld.ts`, `public/index.html`, `lib/blog.ts`, `app/demo/*`, `app/balik/*`, `app/blog/*`
+- `apps/marketing/__tests__/seo.test.ts`, `blog.test.tsx`, `index-html.test.ts`
+### Ďalší krok
+Founder: review draft PR a textov v reporte. Merge/LIVE/`published: true` len na výslovné GO.
+
+---
+## Session 2026-11-12 (follow-up: rolling Friday deadline)
+### Dokončené
+- Hardcoded `23. 10.` preč z homepage countdown, sticky, FAQ a JS (`apps/marketing/public/index.html`).
+- `fridayDeadline()`: piatok 23:59:59 Europe/Bratislava; Po–Pia tento týždeň, So–Ne ďalší; zobrazenie `do piatka 13. 11.`.
+- Klient dopĺňa dátum po loade (fallback `do piatka`); žiadny fixný DEADLINE/expire.
+- Marketing vitest 82/82; tsc --noEmit exit 0.
+### Rozpracované / Pending
+- Draft PR #950 ostáva Draft. Merge/deploy/PROD čaká na FOUNDER GO.
+- Marketing Vercel preview pre `cursor/*` je v `apps/marketing/vercel.json` vypnutý (nemením).
+### Kľúčové súbory zmenené
+- `apps/marketing/lib/friday-deadline.ts`, `apps/marketing/public/friday-deadline.js`
+- `apps/marketing/public/index.html`, `apps/marketing/__tests__/friday-deadline.test.ts`, `index-html.test.ts`
+### Ďalší krok
+Founder: review draft PR #950; marketing preview len ak sa povolí `cursor/*` (samostatné GO). Merge nie.
+
+---
+
+## Session 2026-11-12
+### Dokončené
+- RAU route: GO_REQUIRED (keyword false-positive na never merge/deploy/secrets); vykonaný len draft PR rozsah.
+- Homepage SEO + odstránenie deadlinu 23. 10. z title/meta/hero (`apps/marketing/public/index.html`, `app/layout.tsx`).
+- CRM privacy title/description + `apps/crm/src/app/robots.ts`.
+- Draft blog `/blog/crm-pre-realitnych-maklerov` (`published: false`).
+- Testy: marketing vitest 75/75; CRM robots/privacy 4/4.
+### Rozpracované / Pending
+- Draft PR a CI na heade. Merge/deploy/PROD čaká na samostatné FOUNDER GO.
+- Publikovanie článku (`published: true`) nie je v tomto PR.
+### Kľúčové súbory zmenené
+- `apps/marketing/public/index.html`, `apps/marketing/app/layout.tsx`: title/meta/OG, hero bez 23. 10.
+- `apps/crm/src/app/robots.ts`, `apps/crm/src/lib/app-robots.ts`: allow legal / disallow auth.
+- `apps/marketing/lib/blog.ts`: draft článok CRM pre realitných maklérov.
+### Ďalší krok
+Founder: review draft PR; publikovať článok a merge len na výslovné GO.
+RAU route: GO_REQUIRED BUILD revolis (→ draft PR only; merge/deploy nespustené)
+
+---
+
+## Session 2026-11-06 (UPTM Governance v1.1 + Ownership self-audit)
+### Dokončené
+- UPTM Governance Decision v1.1 (PAPER-ONLY, LIVE_TRADING=FALSE): päť dokumentov `docs/governance/01–05` v repe `onlinovosk-bit/onlinovosk-bit-uptm`, commit `f24ebe1`, draft PR #35 (nezmergovaný, čaká na „merguj 35“). Evidence Audit, porovnanie limitov A–D (odporúčanie B), architektúra Risk Governora, špecifikácia Expected Value Gate (G1–G6, prahy značené D/P/U), backlog P0–P7 s ODHADMI.
+- Stripe krok C: read-only metadáta Vercel Production env (bez decrypt). Zúžené na jeden chýbajúci vstup: HODNOTA `PRICING_V2_ENABLED` (alebo `pricingV2.enabled` z `GET /api/billing/checkout-config`).
+- Self-audit podľa Directive v1.0 §8: 3 agenti + bodové overenie (flag default OFF, 10 crons mimo vercel.json aj .github, dvojitý gmail-pull, 19 crons vo vercel.json).
+### Rozpracované / Pending
+- UPTM rozhodnutia foundera D1–D5 (sada limitov, hodnota per-trade, referenčné equity, P-parametre EV gate, hranica procesu, autentifikácia reštartu). Risk Governor implementácia = BACKLOG do dokončenia Stripe kroku C + samostatné GO na každú fázu.
+- STRIPE-C-RECONCILE: founder dodá `pricingV2.enabled` (jeden curl na `checkout-config`) alebo výslovné GO na decrypt iba `PRICING_V2_ENABLED`; live vs test price ID overí `bash scripts/ops/stripe-verify-prices.sh --spec`.
+- `docs/STATUS.md` tabuľka % je STARÁ (posledný prepočet 2026-10-05); Stripe 0 % je v rozpore s metadátami Vercel env, revidované číslo sa NEUVÁDZA bez merania.
+- Predchádzajúci záznam (2026-11-03) „Parent must open PR“ je PREKONANÝ: PR #939 je zmergovaný, obsah overený na `main` (`ASSIGNABLE_ROLES` v `profiles/[id]/route.ts:21,112`).
+- Poznámka: vzdialená vetva `claude/ai-workflow-architecture-prompts-iwvo57` ukazovala na `f94b1b11` (#802), ktorý JE predok `main` (overené po prehĺbení plytkého klonu); push je fast-forward.
+### Kľúčové súbory zmenené
+- `memory/session-summary.md`, `memory/decisions.md`, `docs/STATUS.md`: záznam tejto steny (iba dokumenty).
+- UPTM repo (iný repozitár, PR #35): `docs/governance/01-evidence-audit-report.md`, `02-risk-limits-comparison.md`, `03-risk-governor-architecture-proposal.md`, `04-expected-value-gate-specification.md`, `05-implementation-backlog.md`.
+### Ďalší krok
+STRIPE-C-RECONCILE: founder pošle hodnotu `pricingV2.enabled` (curl `GET /api/billing/checkout-config`). Potom read-only zosúladenie a PR, ktorý nechá verifikačný skript čítať flag.
+
+---
+
+## Session 2026-11-03 (critical bug hunt auth/unsub/capture)
+### Dokončené
+- Hunt CRITICAL auth/permissions/deliverability/capture on main `24d0eed6`; report `docs/reports/2026-11-03-critical-bug-hunt-auth-unsubscribe-capture.md`.
+- NEW CRITICAL: `PATCH /api/profiles/[id]` founder mint → unpaid protocol_authority; fixed on `cursor/critical-bug-remediation-8d1d` (`43d8f131`) with ASSIGNABLE_ROLES + self-PK guard; vitest 10/10.
+### Rozpracované / Pending
+- Parent must open PR + Slack (subagent cannot). Founder GO merge after green CI.
+- Tracked still open: #938 #937 #934 #933 #930 #924 #923 #911 #902 #843 #859 #881.
+### Kľúčové súbory zmenené
+- `apps/crm/src/app/api/profiles/[id]/route.ts`: role allowlist + self-PK refuse.
+- `docs/reports/2026-11-03-critical-bug-hunt-auth-unsubscribe-capture.md`: hunt report.
+### Ďalší krok
+Open PR from `cursor/critical-bug-remediation-8d1d` and wait for CI + founder merge GO.
+RAU route: GO_REQUIRED FIX revolis (hunt keyword wipe; no PROD)
+
+---
+
+## Session 2026-10-31 (meta-prompt Agentic Creative Prompt Stack uložený do repa)
+### Dokončené
+- „GO uložiť do repa“: meta-prompt v1.1 uložený ako `docs/prompts/agentic/creative-agentic-prompt-stack-v1.1.md` (hlavička Status/Repo/Cesta/Jazyk podľa susedného stacku, telo bez zmeny; 0 výskytov „Smolko“).
+- Zápis v `memory/decisions.md` (VALIDATE/BACKLOG, skóre Konštitúcie sa nevymýšľalo).
+- Blok SESSION v `docs/STATUS.md` nahradený cieľom tejto steny.
+### Rozpracované / Pending
+- INI-5: „GO Q1 / GO Q4 / NIE“ a „merguj 842“ (PR #842 teraz nesie tri docs-only celky: plán INI-5, CRO audit s náhľadom, meta-prompt).
+- Prvé reálne použitie meta-promptu: vyplnený `<brief>`, pomenovaný Compliance Owner a právny preset s dátumom a zdrojom (inak `NOT_VERIFIED`).
+- Reálne volanie Anthropic API: v prostredí nie je kľúč, founder ho uloží v nastaveniach prostredia (nová session).
+- Vstupy majiteľa 1–4 z časti 6 CRO auditu (nie sú blokujúce).
+- Otvorené z predchádzajúcich blokov: Stripe krok C (`bash scripts/ops/stripe-verify-prices.sh --spec`), ručný P&L single set, dôvod zastavenia Meta, medzera `resolveAuthority` NaN, Anthropic DPA + `/legal/sub-processors`.
+### Kľúčové súbory zmenené
+- `docs/prompts/agentic/creative-agentic-prompt-stack-v1.1.md`: nový meta-prompt (iba dokument, nič sa nespúšťa ani nenasadzuje).
+- `memory/decisions.md`: záznam 2026-10-31 (VALIDATE/BACKLOG).
+- `memory/session-summary.md`: tento záznam (PREPEND).
+- `docs/STATUS.md`: blok SESSION nahradený cieľom uloženia meta-promptu.
+### Ďalší krok
+Stripe krok C (priorita #1 podľa Prime Directive): founder spustí `bash scripts/ops/stripe-verify-prices.sh --spec` a pošle výstup.
+
+---
+
+## Session 2026-10-28 (CRO audit Boreal + Caribbean)
+### Dokončené
+- „merguj 834“: PR #834 (GA4 audit 10/10) zmergovaný, squash `e9ece0f`, CI 6/6 zelené na hlave `0c4f039` (overené v tom istom turne).
+- INI-5 plán geo-holdout testu pre PMax: `docs/onlinovo/2026-10-09-inc5-pmax-holdout-plan.md` v PR #842 (draft). Čaká na „GO Q1 / GO Q4 / NIE“.
+- Analýza ceny Boreal 100 ml (31,90 € / 33,90 € / 32,90 €): výpočet je len v chate, v repozitári je iba záver v `memory/decisions.md`.
+- „GO CRO“: `docs/onlinovo/2026-10-28-cro-audit-boreal-caribbean.md` (verdikt VALIDATE, nie VERIFIED; backlog QW-1/2/3, HI-1/2/3, MF-1/2; experimenty E1–E3; texty; mobil M1–M7; otázky pre majiteľa; kotvy dôkazov).
+- Off-Shoptet náhľad `docs/onlinovo/mockups/2026-10-28-boreal-price-header-offer-block.html` (HI-1, QW-2, QW-3), označený „NÁVRH — nenasadené“. Overené v prehliadači: 375 px bez horizontálneho rolovania, svetlý aj tmavý režim, bez chýb v konzole.
+- Zápis v `memory/decisions.md`.
+### Rozpracované / Pending
+- INI-5: „GO Q1 / GO Q4 / NIE“ a „merguj 842“ (PR #842 teraz nesie dva docs-only celky: plán INI-5 a CRO audit s náhľadom).
+- Reálne volanie Anthropic API: v prostredí nie je kľúč, founder ho uloží v nastaveniach prostredia (nová session).
+- Vstupy majiteľa 1–4 z časti 6 auditu (nie sú blokujúce): 1) export GA4 alebo obnova Supermetrics (trial skončil 23.10.), 2) export objednávok zo Shoptetu za 28 dní (profitový baseline MF-2), 3) reálny náklad testera a báza DPH, 4) pravidlá testera.
+- Nezmerané: mobil vizuálne (F), podiel Yodeyma stránok na návštevnosti (N).
+- Otvorené z predchádzajúcich blokov: Stripe krok C (`bash scripts/ops/stripe-verify-prices.sh --spec`), ručný P&L single set, dôvod zastavenia Meta, medzera `resolveAuthority` NaN, Anthropic DPA + `/legal/sub-processors`.
+- Dôkazy z tejto session (scrapy stránok, Leadhub dotazy) boli v dočasnom adresári. Zachované sú len ako kotvy v časti 11 auditu.
+### Kľúčové súbory zmenené
+- `docs/onlinovo/2026-10-28-cro-audit-boreal-caribbean.md`: nový audit (iba čítanie, nič sa nenasadilo).
+- `docs/onlinovo/mockups/2026-10-28-boreal-price-header-offer-block.html`: nový náhľad hlavičky a bloku ponuky.
+- `memory/decisions.md`: záznam 2026-10-28 (VALIDATE, nie BUILD).
+- `memory/session-summary.md`: tento záznam (PREPEND).
+- `docs/STATUS.md`: blok SESSION nahradený cieľom CRO.
+### Ďalší krok
+Stripe krok C (priorita #1 podľa Prime Directive): founder spustí `bash scripts/ops/stripe-verify-prices.sh --spec` a pošle výstup.
+
+## Session 2026-10-12 (INI-5 plán testu s kontrolnou skupinou)
+### Dokončené
+- „merguj 834“: PR #834 (GA4 audit 10/10) zmergovaný, squash `e9ece0f`, CI 6/6 zelené na hlave `0c4f039` (overené v tom istom turne).
+- `docs/onlinovo/2026-10-09-inc5-pmax-holdout-plan.md`: plán geo-holdout testu pre PMax (rozhodnutie „A“): prah rentability, návrh pokusu, A/A šum a sila z exportu, pravidlá TRIM/HOLD/KEEP, cena, Q4 variant ako výnimka, kroky, otvorené neznáme, Príloha A (priradenie 12 párov).
+- Zápis v `memory/decisions.md`.
+### Rozpracované / Pending
+- Rozhodnutie foundera: „GO Q1“ / „GO Q4“ / „NIE“ (predvolené: návrh, v Ads sa nič nemení). Čítacia kontrola v Ads (PSČ/okresy, Brand polohy, Experiments) pre PPC správcu do 18. 12.
+- Stripe krok C čaká na výstup `bash scripts/ops/stripe-verify-prices.sh`; ručný P&L na jednu množinu (Vybavená); dôvod zastavenia Meta; `resolveAuthority` s NaN čaká na vlastné GO.
+### Kľúčové súbory zmenené
+- `docs/onlinovo/2026-10-09-inc5-pmax-holdout-plan.md`, `memory/decisions.md`, `memory/session-summary.md`.
+### Ďalší krok
+Stripe krok C (Prime Directive): founder pošle výstup `scripts/ops/stripe-verify-prices.sh`; overenie spravím ja.
+
+## Session 2026-10-25 (STENA UX cenníka + ročná zľava 17 %)
+### Dokončené
+- `PricingV2Comparison` prepracovaný (jedna dominantná cena, jednotné riadky, jeden banner), `annualDiscountPercent` v `billing/v2/format.ts` a `marketing/pricing-v2-copy.ts`.
+- Ročná zľava 17 % z katalógu na `/porovnanie-programov`, `/upgrade` a v marketingu (`FinalCTAV2`, `monthlyBillingLine`); testy 169/169.
+### Rozpracované / Pending
+- Blokované: preflight `coach-loop-graph-v3.patch` (patch je len na founderovom disku `C:\RealitkaAI`).
+- Founder: Stripe rotácia webhook secretu → „secret zosúladený" → minimálna live platba + refund; `UNSUBSCRIBE_TOKEN_SECRET` + Redeploy; Q-01; právnik (terms riadok 119 vs. 17 %); `20261016170000`.
+- Vizuálny render nového layoutu: nemerané.
+### Kľúčové súbory zmenené
+- `apps/crm/src/components/billing/v2/PricingV2Comparison.tsx`: nový layout porovnania.
+- `apps/crm/src/components/billing/v2/{format.ts,PricingV2Plans.tsx}`: ročná zľava z katalógu.
+- `apps/crm/src/components/marketing/pricing-v2-copy.ts`, `apps/crm/src/app/(marketing)/landing/sections/FinalCTAV2.tsx`: marketingový text s 17 %.
+### Ďalší krok
+Stripe krok C: founder zosúladí webhook secret, potom minimálna live platba + refund ako dôkaz.
+
+## Session 2026-10-23 (STENA LEDGER-REPAIR)
+### Dokončené
+- PROD transakcia (ROLLBACK dôkaz, potom COMMIT): 3 chýbajúce migrácie (`agency_gmail_inbound_oauth`, `lead_assignment_rules` agency_id + tenantová RLS, `morning_briefs.content_source*`) + 55 ledger riadkov; ledger 81 → 136, dôkaz v `memory/decisions.md`.
+- Odmietnuté do ledgera: 13 verzií bez prítomného efektu v PROD (zoznam + dôvody v decisions.md).
+### Rozpracované / Pending
+- Founder: `UNSUBSCRIBE_TOKEN_SECRET` + Redeploy + `RESEND_API_KEY`; Q-01 bounce; Stripe krok C; právnik; rozhodnutie o `20261016170000`.
+- `leads_demo_source_check` (`hero_email_capture`) chýba na PROD; anon write granty (105 z 143 tabuliek) čakajú na mapu ciest + test s anon kľúčom.
+- Lokálny izolovaný test migrácií: nemerané (Postgres nepovolený v prostredí).
+### Kľúčové súbory zmenené
+- `memory/decisions.md`, `memory/session-summary.md`, `docs/STATUS.md`: záznam steny, SESSION blok. Kód sa nemenil.
+### Ďalší krok
+GO na stenu ANON-WRITE-MAP: úplná mapa ciest (tabuľky × anon/authenticated × kód) + test s anon kľúčom, potom jeden balík SQL.
+
+## Session 2026-10-22 (STENA PROD aktivácia doručiteľnosti)
+### Dokončené
+- PROD migrácia `apps/crm/supabase/migrations/20261022100000_email_suppressions.sql` aplikovaná, dôkaz v transakcii s ROLLBACK, ledger zapísaný.
+- Overené: PROD deployment READY na `a2e42ac`; verejné cesty `/api/resend-webhook` (405) a `/api/unsubscribe` (400 bez tokenu) dosiahnuteľné bez proxy 401.
+### Rozpracované / Pending
+- Founder: `UNSUBSCRIBE_TOKEN_SECRET` (≥ 32 znakov, Production) vo Vercel projekte `realitka-ai` + Redeploy; potvrdiť existenciu `RESEND_API_KEY`. Do tej doby je outreach e-mail fail-closed.
+- Founder: Q-01 testovací bounce / Resend delivery log.
+- Právnik: základ obchodného e-mailu fyzickej osobe, odtlačok bez soli, retencia.
+### Kľúčové súbory zmenené
+- `docs/STATUS.md`: SESSION blok prepísaný na cieľ PROD aktivácia (4/6), poznámka k stavu.
+- `memory/decisions.md`, `memory/session-summary.md`: PREPEND záznamy.
+### Ďalší krok
+Founder nastaví `UNSUBSCRIBE_TOKEN_SECRET` a spraví Redeploy; potom jedno overenie Q-01.
+
+## Session 2026-10-23 (Agentic stacks review fixes)
+
+### Dokončené
+- #918: blocked workflow už nekončí exit 0; `PR_READY` vyžaduje otvorený artefakt; chýbajúci `previousState` je `invalid_transition`. Commit na `cursor/agentic-completion-gate-dd79`.
+- #919: lokálne UI snímky Playwrightom (`visual-qa-pages.mjs`, exit 0) plus syntetický RGBA test. Chránené routy skončili na `/login`.
+- #921: v reporte rozdelené overené list prices a unknown. Limity 0.5/5/25 a `applied: false` bez zmeny.
+- #922: `revolis-orchestrate.mjs` volá `probeStacks`. `MISSING`/`FAILED`/`NOT_VERIFIED` nie sú úspech. JSON zásobník neprepisuje sondu.
+- Rebase 919 na 918, 920 na 919, 921 na 920, 922 na 921. Bez merge a bez deploy.
+
+### Rozpracované / Pending
+- CI na nových headov v čase tohto zápisu ešte nie je prečítané.
+- Nezávislá recenzia týchto opráv NOT_VERIFIED (písal ich ten istý agent).
+- Haiku 4.5 sadzba v kóde (0.8/4) sa nezhoduje s prečítaným cenníkom ($1/$5) a ostáva unknown.
+- `/dashboard` za prihlásením sa na snímke neukázal.
+
+### Kľúčové súbory zmenené
+- `scripts/ci/lib/verify-core.mjs`, `scripts/ci/revolis-verify.mjs`, `scripts/ci/lib/orchestrate.mjs`, `scripts/ci/revolis-orchestrate.mjs`
+- `docs/reports/2026-10-23-agentic-prompt-stacks.md`
+- `scripts/ci/fixtures/visual-qa/pages/`
+
+### Ďalší krok
+Po zelenom required CI na aktuálnom hede a po novej nezávislej recenzii môže founder povedať merge. Tento agent nemerguje.
+RAU route: GO_REQUIRED BUILD revolis
+
+## Session 2026-10-23 (Agentic Prompt Stacks)
+### Dokončené
+- Fáza 1 completion gate: `scripts/ci/lib/verify-core.mjs`, `scripts/ci/revolis-verify.mjs`. PR #918, commit `6c55672a`. Testy 33 pass.
+- Fáza 2 visual QA: `scripts/ci/lib/visual-qa.mjs`. PR #919, commit `a8791653`. Testy 3 pass. Browser launch BLOCKED (chýba binárka).
+- Fáza 3 API lifecycle: `scripts/ci/lib/api-lifecycle.mjs` + inventory JSON. PR #920, commit `57c4e5f2`. Testy 2 pass.
+- Fáza 4 `selectRoute` v `packages/bus-core/src/cost-governor.ts`. PR #921, commit `1075b7c8`. Testy 22 pass, tsc exit 0. Limity nezmenené.
+- Fáza 5 orchestrácia: `scripts/ci/lib/orchestrate.mjs`, `scripts/ci/revolis-orchestrate.mjs`. Testy 5 pass. Číslo PR je v popise po otvorení.
+- Report na každej vetve: `docs/reports/2026-10-23-agentic-prompt-stacks.md`.
+### Rozpracované / Pending
+- CI na headov PR v čase zápisu NOT_VERIFIED.
+- Nezávislá recenzia NOT_VERIFIED (ten istý agent písal aj testy).
+- In-process prepojenie súrodeneckých modulov na vetve fázy 5 je NOT_VERIFIED: visual a lifecycle `module_absent`, completion a cost súbor existuje, ale probe bez výsledku nie je PASS.
+- Screenshot v prehliadači BLOCKED.
+### Kľúčové súbory zmenené
+- viď PR #918–#921, vetva `cursor/agentic-orchestration-dd79` a `memory/decisions.md` (záznam 2026-10-23).
+### Ďalší krok
+Founder po zelenom CI na aktuálnom hede každého PR: merge v poradí #918, #919, #920, #921, potom PR fázy 5 (konflikty v reporte, `AGENTS.md` a riadku CI testov). Tento agent nemerguje.
+RAU route: GO_REQUIRED BUILD revolis
+
+## Session 2026-10-26 (GO marketing /blog + prvý článok)
+RAU route: GO_REQUIRED BUILD revolis
+### Dokončené
+- `apps/marketing` `/blog` + `/blog/ceny-nehnutelnosti-2026-sadzby-nove-ltv` (TS dáta, markdown renderer, navy/gold chrome).
+- Sitemap + `seo.test.ts` + `blog.test.tsx` + CRM verification; lokálny HTTP 200/404 smoke.
+- Draft PR proti `main` (merge/deploy nie).
+### Rozpracované / Pending
+- Merge a nasadenie `revolis-marketing` čakajú na samostatné GO. Vercel Preview pre `cursor/*` je vypnutý.
+### Kľúčové súbory zmenené
+- `apps/marketing/lib/blog.ts`, `lib/markdown.tsx`, `lib/site.ts`, `app/blog/**`, `components/blog/BlogChrome.tsx`
+- `apps/marketing/__tests__/{blog.test.tsx,seo.test.ts,palette.test.ts}`
+- `apps/crm/tests/verification/marketing-blog.verification.test.ts`
+- `docs/reports/2026-10-26-marketing-blog.md`
+### Ďalší krok
+Review draft PR; merge + deploy len na GO.
+
+---
 ## Session 2026-10-22 (STENA doručiteľnosť a odhlásenie)
 ### Dokončené
 - Kód: `apps/crm/src/proxy.ts` (verejné cesty), `lib/email/{suppression,unsubscribe-token}.ts`, `app/api/unsubscribe/route.ts`, `app/api/resend-webhook/route.ts` (bounce/complaint/suppressed), `lib/outreach-store.ts` (kontrola potlačenia + List-Unsubscribe), `lib/morning-brief/generators/email-html.ts` (podpísaný odkaz), `app/api/notifications/unsubscribe/route.ts` (len redirect).
