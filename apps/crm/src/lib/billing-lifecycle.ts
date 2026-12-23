@@ -100,10 +100,31 @@ function seatItemOf(
   return null;
 }
 
+/**
+ * Owner Cockpit is a separate Stripe line item (standard or founder price).
+ * Lifecycle used to keep `owner_cockpit_active` from the DB and only clear it
+ * on revoke — removing the add-on while seats stayed live left unpaid cockpit
+ * entitlement + 100 monthly grant credits.
+ */
+function ownerCockpitItemActive(subscription: Stripe.Subscription): boolean {
+  const configured = [
+    process.env.STRIPE_PRICE_OWNER_COCKPIT,
+    process.env.STRIPE_PRICE_OWNER_COCKPIT_FOUNDER,
+  ]
+    .map((value) => value?.trim() ?? "")
+    .filter(Boolean);
+  if (configured.length === 0) return false;
+
+  for (const item of subscription.items?.data ?? []) {
+    const priceId = item.price?.id;
+    if (priceId && configured.includes(priceId)) return true;
+  }
+  return false;
+}
+
 type AgencyRow = {
   id: string;
   stripe_subscription_id: string | null;
-  owner_cockpit_active: boolean | null;
 };
 
 export async function syncAgencyBillingLifecycle(
@@ -122,7 +143,8 @@ export async function syncAgencyBillingLifecycle(
   const customerId =
     typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id;
 
-  const select = "id, stripe_subscription_id, owner_cockpit_active";
+  // Cockpit entitlement is derived from live Stripe items, not the sticky DB flag.
+  const select = "id, stripe_subscription_id";
   const bySubscription = await supabase
     .from("agencies")
     .select(select)
@@ -167,9 +189,11 @@ export async function syncAgencyBillingLifecycle(
     if (seat) {
       const config = SEAT_TIER_CONFIG[seat.tier];
       const seats = Math.max(config.minSeats, seat.quantity);
+      const ownerCockpit = ownerCockpitItemActive(subscription);
       update.seats = seats;
       update.account_tier = config.planKey;
-      update.cockpit_tier = agency.owner_cockpit_active ? "owner" : cockpitLiteEligible(seats) ? "lite" : null;
+      update.owner_cockpit_active = ownerCockpit;
+      update.cockpit_tier = ownerCockpit ? "owner" : cockpitLiteEligible(seats) ? "lite" : null;
     }
   }
 
