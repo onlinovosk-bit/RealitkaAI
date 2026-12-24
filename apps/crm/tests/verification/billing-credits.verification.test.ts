@@ -108,6 +108,18 @@ describe("billing credits panel verification", () => {
     expect(checkoutRoute).toMatch(/409/);
   });
 
+  it("legacy seat fulfill takes seats/cockpit from live Stripe items (not checkout metadata alone)", () => {
+    const billing = fs.readFileSync(
+      path.join(CRM_ROOT, "src/lib/credits-billing.ts"),
+      "utf8",
+    );
+    // Replay after portal seat/cockpit change must not restore frozen Checkout metadata.
+    expect(billing).toContain("readLiveSeatCheckoutItems");
+    expect(billing).toContain("resolveSeatEntitlementsAgainstLive");
+    expect(billing).toContain("live.ownerCockpit ?? input.ownerCockpit");
+    expect(billing).toContain("live.seat?.quantity ?? input.seatQuantity");
+  });
+
   it("top-up purchase cannot leave a ledger row without the balance", () => {
     const billing = fs.readFileSync(
       path.join(CRM_ROOT, "src/lib/credits-billing.ts"),

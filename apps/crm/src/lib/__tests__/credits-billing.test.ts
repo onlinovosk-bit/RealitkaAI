@@ -6,6 +6,7 @@ import {
   applyTopupPurchase,
   createSeatCheckoutSession,
   parseCheckoutBody,
+  readLiveSeatCheckoutItems,
   requireCheckoutAgencyId,
 } from "@/lib/credits-billing";
 import { handlePricingCheckoutWebhook } from "@/lib/credits-billing-webhook";
@@ -19,6 +20,7 @@ const mockDeleteEq = vi.fn();
 const mockAgencyUpdateResult = vi.fn();
 const mockAgencyBillingMaybeSingle = vi.fn();
 const mockCheckoutSessionsCreate = vi.fn();
+const mockSubscriptionRetrieve = vi.fn();
 const mockGetCurrentUser = vi.fn();
 const mockGetCurrentProfile = vi.fn();
 
@@ -34,6 +36,9 @@ vi.mock("stripe", () => ({
       sessions: {
         create: (...args: unknown[]) => mockCheckoutSessionsCreate(...args),
       },
+    };
+    subscriptions = {
+      retrieve: (...args: unknown[]) => mockSubscriptionRetrieve(...args),
     };
   },
 }));
@@ -71,6 +76,7 @@ describe("credits-billing", () => {
     vi.clearAllMocks();
     process.env = {
       ...envBackup,
+      STRIPE_SECRET_KEY: "sk_test_seat_live_items",
       STRIPE_PRICE_SOLO_SEAT: "price_solo",
       STRIPE_PRICE_TEAM_SEAT: "price_team",
       STRIPE_PRICE_OFFICE_SEAT: "price_office",
@@ -81,6 +87,16 @@ describe("credits-billing", () => {
       STRIPE_PRICE_CREDITS_RAST: "price_rast",
     };
 
+    mockSubscriptionRetrieve.mockResolvedValue({
+      id: "sub_1",
+      status: "active",
+      items: {
+        data: [
+          { price: { id: "price_team" }, quantity: 4 },
+          { price: { id: "price_1CockpitOwner000" }, quantity: 1 },
+        ],
+      },
+    });
     mockAgencyUpdateResult.mockResolvedValue({
       data: [{ id: "agency-1" }],
       error: null,
@@ -395,8 +411,44 @@ describe("credits-billing", () => {
     });
   });
 
+  describe("readLiveSeatCheckoutItems", () => {
+    it("reads seat tier/quantity and Owner Cockpit from live items", () => {
+      expect(
+        readLiveSeatCheckoutItems({
+          items: {
+            data: [
+              { price: { id: "price_team" }, quantity: 5 },
+              { price: { id: "price_1CockpitOwner000" }, quantity: 1 },
+            ],
+          },
+        } as never),
+      ).toEqual({
+        seat: { tier: "team", quantity: 5 },
+        ownerCockpit: true,
+      });
+    });
+
+    it("reports ownerCockpit false when items exist but cockpit price is gone", () => {
+      expect(
+        readLiveSeatCheckoutItems({
+          items: { data: [{ price: { id: "price_team" }, quantity: 3 }] },
+        } as never),
+      ).toEqual({
+        seat: { tier: "team", quantity: 3 },
+        ownerCockpit: false,
+      });
+    });
+
+    it("returns nulls when items are empty (metadata fallback)", () => {
+      expect(readLiveSeatCheckoutItems({ items: { data: [] } } as never)).toEqual({
+        seat: null,
+        ownerCockpit: null,
+      });
+    });
+  });
+
   describe("applySeatCheckoutEntitlements", () => {
-    it("writes agency tier, seats, and cockpit", async () => {
+    it("writes agency tier, seats, and cockpit from live Stripe items", async () => {
       const ok = await applySeatCheckoutEntitlements({
         agencyId: "agency-1",
         authUserId: "user-1",
@@ -408,6 +460,7 @@ describe("credits-billing", () => {
       });
 
       expect(ok).toBe(true);
+      expect(mockSubscriptionRetrieve).toHaveBeenCalledWith("sub_1");
       expect(mockUpdate).toHaveBeenCalledWith(
         expect.objectContaining({
           seats: 4,
@@ -420,6 +473,80 @@ describe("credits-billing", () => {
         "id",
         "agency-1",
       );
+    });
+
+    it("replay after portal seat drop uses live quantity, not frozen checkout metadata", async () => {
+      // Metadata still says team×5 + cockpit; live sub was reduced to team×3 without cockpit.
+      mockSubscriptionRetrieve.mockResolvedValueOnce({
+        id: "sub_1",
+        status: "active",
+        items: { data: [{ price: { id: "price_team" }, quantity: 3 }] },
+      });
+
+      const ok = await applySeatCheckoutEntitlements({
+        agencyId: "agency-1",
+        authUserId: "user-1",
+        seatTier: "team",
+        seatQuantity: 5,
+        ownerCockpit: true,
+        stripeCustomerId: "cus_1",
+        stripeSubscriptionId: "sub_1",
+      });
+
+      expect(ok).toBe(true);
+      expect(mockUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          seats: 3,
+          account_tier: "pro",
+          owner_cockpit_active: false,
+          cockpit_tier: "lite",
+        }),
+        "id",
+        "agency-1",
+      );
+    });
+
+    it("replay after Team→Solo uses live seat Price, not metadata tier", async () => {
+      mockSubscriptionRetrieve.mockResolvedValueOnce({
+        id: "sub_1",
+        status: "active",
+        items: { data: [{ price: { id: "price_solo" }, quantity: 1 }] },
+      });
+
+      const ok = await applySeatCheckoutEntitlements({
+        agencyId: "agency-1",
+        seatTier: "team",
+        seatQuantity: 5,
+        ownerCockpit: true,
+        stripeSubscriptionId: "sub_1",
+      });
+
+      expect(ok).toBe(true);
+      expect(mockUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          seats: 1,
+          account_tier: "starter",
+          owner_cockpit_active: false,
+          cockpit_tier: null,
+        }),
+        "id",
+        "agency-1",
+      );
+    });
+
+    it("fails closed when live subscription retrieve fails", async () => {
+      mockSubscriptionRetrieve.mockRejectedValueOnce({ code: "resource_missing" });
+
+      const ok = await applySeatCheckoutEntitlements({
+        agencyId: "agency-1",
+        seatTier: "team",
+        seatQuantity: 3,
+        ownerCockpit: false,
+        stripeSubscriptionId: "sub_gone",
+      });
+
+      expect(ok).toBe(false);
+      expect(mockUpdate).not.toHaveBeenCalled();
     });
 
     it("returns false when UPDATE matches no agency row (silent 0-row must not ACK)", async () => {
@@ -510,6 +637,46 @@ describe("credits-billing", () => {
 
       expect(handled).toBe(true);
       expect(mockUpdate).toHaveBeenCalled();
+      expect(grantMonthlyCreditsForAgencyMock).toHaveBeenCalled();
+    });
+
+    it("seat checkout replay after cockpit removal does not restore unpaid cockpit", async () => {
+      mockSubscriptionRetrieve.mockResolvedValueOnce({
+        id: "sub_1",
+        status: "active",
+        items: { data: [{ price: { id: "price_team" }, quantity: 4 }] },
+      });
+
+      const handled = await handlePricingCheckoutWebhook({
+        type: "checkout.session.completed",
+        data: {
+          object: {
+            id: "cs_seat_replay_cockpit",
+            payment_status: "paid",
+            customer: "cus_1",
+            subscription: "sub_1",
+            metadata: {
+              checkoutType: "seat",
+              agencyId: "agency-1",
+              authUserId: "user-1",
+              seatTier: "team",
+              seatQuantity: "4",
+              ownerCockpit: "true",
+            },
+          },
+        },
+      } as never);
+
+      expect(handled).toBe(true);
+      expect(mockUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          seats: 4,
+          owner_cockpit_active: false,
+          cockpit_tier: "lite",
+        }),
+        "id",
+        "agency-1",
+      );
       expect(grantMonthlyCreditsForAgencyMock).toHaveBeenCalled();
     });
 
