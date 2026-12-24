@@ -2,7 +2,9 @@ import Stripe from "stripe";
 import { createServiceRoleClient } from "@/lib/supabase/admin";
 import {
   COCKPIT_PRODUCTS,
+  SEAT_TIERS,
   SEAT_TIER_CONFIG,
+  SEAT_TIER_STRIPE_ENV,
   areSeatCheckoutPricesConfigured,
   cockpitLiteEligible,
   getOwnerCockpitStripePriceId,
@@ -226,28 +228,165 @@ function resolveCockpitTier(seats: number, ownerCockpit: boolean): string | null
   return null;
 }
 
+export type StripeSubscriptionReader = {
+  subscriptions: { retrieve(id: string): Promise<Stripe.Subscription> };
+};
+
+type LiveSeatItems = {
+  /** null = items absent or no configured seat Price matched → metadata fallback. */
+  seat: { tier: SeatTier; quantity: number } | null;
+  /**
+   * null = items absent (cannot tell). When items exist, boolean is authoritative:
+   * false means cockpit was removed even if checkout metadata still says true.
+   */
+  ownerCockpit: boolean | null;
+};
+
+/**
+ * Seat/cockpit entitlement from live Stripe line items (not Checkout metadata).
+ * Same price envs as `syncAgencyBillingLifecycle` / seat Checkout create.
+ */
+export function readLiveSeatCheckoutItems(
+  subscription: Pick<Stripe.Subscription, "items">,
+): LiveSeatItems {
+  const items = subscription.items?.data;
+  if (!Array.isArray(items) || items.length === 0) {
+    return { seat: null, ownerCockpit: null };
+  }
+
+  let seat: LiveSeatItems["seat"] = null;
+  for (const item of items) {
+    const priceId = item.price?.id;
+    if (!priceId) continue;
+    for (const tier of SEAT_TIERS) {
+      const configured = process.env[SEAT_TIER_STRIPE_ENV[tier]]?.trim();
+      if (configured && configured === priceId) {
+        seat = { tier, quantity: item.quantity ?? 1 };
+        break;
+      }
+    }
+    if (seat) break;
+  }
+
+  const cockpitPrices = [
+    process.env.STRIPE_PRICE_OWNER_COCKPIT,
+    process.env.STRIPE_PRICE_OWNER_COCKPIT_FOUNDER,
+  ]
+    .map((value) => value?.trim() ?? "")
+    .filter(Boolean);
+
+  let ownerCockpit: boolean | null = null;
+  if (cockpitPrices.length > 0) {
+    ownerCockpit = items.some((item) => {
+      const priceId = item.price?.id;
+      return Boolean(priceId && cockpitPrices.includes(priceId));
+    });
+  }
+
+  return { seat, ownerCockpit };
+}
+
+/**
+ * Checkout metadata is frozen at session create. A delayed/replayed
+ * `checkout.session.completed` after portal seat/cockpit changes must follow
+ * live Stripe items (same class as Pricing v2 pack_credits live read).
+ */
+async function resolveSeatEntitlementsAgainstLive(
+  input: {
+    seatTier: SeatTier;
+    seatQuantity: number;
+    ownerCockpit: boolean;
+    stripeSubscriptionId?: string | null;
+  },
+  deps: { stripe?: StripeSubscriptionReader } = {},
+): Promise<
+  | { ok: true; seatTier: SeatTier; seatQuantity: number; ownerCockpit: boolean }
+  | { ok: false }
+> {
+  const subscriptionId =
+    typeof input.stripeSubscriptionId === "string" ? input.stripeSubscriptionId.trim() : "";
+  if (!subscriptionId) {
+    // No sub id → cannot reconcile; keep metadata (rare; webhook normally stamps it).
+    return {
+      ok: true,
+      seatTier: input.seatTier,
+      seatQuantity: input.seatQuantity,
+      ownerCockpit: input.ownerCockpit,
+    };
+  }
+
+  const stripe = deps.stripe ?? getStripe();
+  if (!stripe) {
+    console.error(
+      "[credits-billing] seat checkout: STRIPE_SECRET_KEY chýba, live items sa nedajú overiť",
+    );
+    return { ok: false };
+  }
+
+  let subscription: Stripe.Subscription;
+  try {
+    subscription = await stripe.subscriptions.retrieve(subscriptionId);
+  } catch (err) {
+    console.error("[credits-billing] seat checkout: predplatné sa nepodarilo načítať", {
+      subscriptionId,
+      code: (err as { code?: unknown } | null)?.code ?? null,
+    });
+    return { ok: false };
+  }
+
+  const live = readLiveSeatCheckoutItems(subscription);
+  const seatTier = live.seat?.tier ?? input.seatTier;
+  const seatQuantity = live.seat?.quantity ?? input.seatQuantity;
+  const ownerCockpit = live.ownerCockpit ?? input.ownerCockpit;
+
+  if (live.seat && (live.seat.tier !== input.seatTier || live.seat.quantity !== input.seatQuantity)) {
+    console.warn("[credits-billing] seat checkout: Stripe seats differ from metadata; using Stripe", {
+      subscriptionId,
+      liveTier: live.seat.tier,
+      liveQuantity: live.seat.quantity,
+      metaTier: input.seatTier,
+      metaQuantity: input.seatQuantity,
+    });
+  }
+  if (live.ownerCockpit !== null && live.ownerCockpit !== input.ownerCockpit) {
+    console.warn("[credits-billing] seat checkout: Stripe cockpit differs from metadata; using Stripe", {
+      subscriptionId,
+      liveCockpit: live.ownerCockpit,
+      metaCockpit: input.ownerCockpit,
+    });
+  }
+
+  return { ok: true, seatTier, seatQuantity, ownerCockpit };
+}
+
 /** Po úspešnom seat checkout webhook — zapíše tier/seaty/cockpit na agency + profil. */
-export async function applySeatCheckoutEntitlements(input: {
-  agencyId: string;
-  authUserId?: string;
-  seatTier: SeatTier;
-  seatQuantity: number;
-  ownerCockpit: boolean;
-  stripeCustomerId?: string | null;
-  stripeSubscriptionId?: string | null;
-}): Promise<boolean> {
+export async function applySeatCheckoutEntitlements(
+  input: {
+    agencyId: string;
+    authUserId?: string;
+    seatTier: SeatTier;
+    seatQuantity: number;
+    ownerCockpit: boolean;
+    stripeCustomerId?: string | null;
+    stripeSubscriptionId?: string | null;
+  },
+  deps: { stripe?: StripeSubscriptionReader } = {},
+): Promise<boolean> {
   const supabase = createServiceRoleClient();
   if (!supabase || !input.agencyId) return false;
 
-  const tierConfig = SEAT_TIER_CONFIG[input.seatTier];
-  const seats = Math.max(tierConfig.minSeats, input.seatQuantity);
+  const resolved = await resolveSeatEntitlementsAgainstLive(input, deps);
+  if (!resolved.ok) return false;
+
+  const tierConfig = SEAT_TIER_CONFIG[resolved.seatTier];
+  const seats = Math.max(tierConfig.minSeats, resolved.seatQuantity);
   const accountTier = tierConfig.planKey;
-  const cockpitTier = resolveCockpitTier(seats, input.ownerCockpit);
+  const cockpitTier = resolveCockpitTier(seats, resolved.ownerCockpit);
 
   const agencyUpdate: Record<string, unknown> = {
     seats,
     account_tier: accountTier,
-    owner_cockpit_active: input.ownerCockpit,
+    owner_cockpit_active: resolved.ownerCockpit,
     cockpit_tier: cockpitTier,
     subscription_status: "active",
     billing_source: "stripe",
