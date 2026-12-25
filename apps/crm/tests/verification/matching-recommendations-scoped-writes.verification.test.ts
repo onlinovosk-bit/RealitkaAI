@@ -90,7 +90,16 @@ describe("[verification] Matching + recommendations scoped writes (R3 remediatio
     expect(recommendationsStore).toContain("ENGINE_RECOMMENDATION_TYPES");
     // The orphan listing (the only source of ids to delete) is limited to engine types.
     expect(recommendationsStore).toMatch(
-      /\.select\("id"\)\s*\.in\("recommendation_type", \[\.\.\.ENGINE_RECOMMENDATION_TYPES\]\)[\s\S]*\.eq\("lead_id", scope\.leadId\)[\s\S]*\.delete\(\)/,
+      /\.select\("id, created_at"\)\s*\.in\("recommendation_type", \[\.\.\.ENGINE_RECOMMENDATION_TYPES\]\)[\s\S]*\.eq\("lead_id", scope\.leadId\)[\s\S]*\.delete\(\)/,
+    );
+  });
+
+  it("recommendation orphan delete skips rows created at/after this persist (concurrent race)", () => {
+    const recommendationsStore = readFileSync(join(CRM_ROOT, "src/lib/recommendations-store.ts"), "utf8");
+
+    expect(recommendationsStore).toContain("runStartedAt");
+    expect(recommendationsStore).toMatch(
+      /createdAt < runStartedAt[\s\S]*\.delete\(\)/,
     );
   });
 
