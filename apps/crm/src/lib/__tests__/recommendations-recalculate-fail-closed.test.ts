@@ -119,7 +119,11 @@ function scopedClient(options?: {
             // The list chain is awaited after the last filter.
             then: (resolve: (v: unknown) => unknown, reject?: (e: unknown) => unknown) =>
               Promise.resolve({
-                data: existingRecIds.map((id) => ({ id })),
+                // created_at in the past so orphan cleanup still deletes prior rows.
+                data: existingRecIds.map((id) => ({
+                  id,
+                  created_at: "2020-01-01T00:00:00.000Z",
+                })),
                 error: null,
               }).then(resolve, reject),
           };
