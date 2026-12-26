@@ -74,6 +74,36 @@ function isEnterprisePriceId(priceId: string | null | undefined): boolean {
   );
 }
 
+type SubscriptionPriceItem = {
+  price?: { id?: string | null } | null;
+};
+
+/**
+ * Price that drives `profiles.account_tier` on legacy subscription webhooks.
+ *
+ * Seat Checkout may attach Owner Cockpit (or other add-ons) on the same
+ * subscription. Stripe does not guarantee `items.data` order — the same reason
+ * `seatItemOf` / `planItemOf` scan every item for agencies / v2 display.
+ * Using `items.data[0]` alone lets a cockpit/add-on price resolve to `unknown`
+ * and no-op `syncAccountTier`, leaving an elevated profile after a seat
+ * downgrade while `syncAgencyBillingLifecycle` correctly rewrites the agency.
+ */
+export function legacySubscriptionPlanPriceId(
+  items: ReadonlyArray<SubscriptionPriceItem> | null | undefined,
+  env: NodeJS.ProcessEnv = process.env,
+): string | undefined {
+  const list = items ?? [];
+  for (const item of list) {
+    const priceId = item?.price?.id;
+    if (!priceId) continue;
+    for (const tier of SEAT_TIERS) {
+      const configured = env[SEAT_TIER_STRIPE_ENV[tier]]?.trim();
+      if (configured && configured === priceId) return priceId;
+    }
+  }
+  return list[0]?.price?.id ?? undefined;
+}
+
 /**
  * Stripe statuses that may grant/keep paid `profiles.account_tier` from a price ID.
  * `past_due` matches agency lifecycle grace (collection still retrying).
@@ -752,7 +782,7 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
 
     if (event.type === "customer.subscription.created") {
       const subscription = object as Stripe.Subscription;
-      const priceId = subscription.items.data[0]?.price.id;
+      const priceId = legacySubscriptionPlanPriceId(subscription.items?.data);
       await syncAccountTier(object.customer as string, priceId, {
         resetLock: true,
         subscriptionStatus: subscription.status,
@@ -774,7 +804,7 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
 
     if (event.type === "customer.subscription.updated") {
       const subscription = object as Stripe.Subscription;
-      const newPriceId = subscription.items.data[0]?.price.id;
+      const newPriceId = legacySubscriptionPlanPriceId(subscription.items?.data);
       // Stripe fills `previous_attributes` only with the fields that changed, so
       // an absent `items` means the price did not move at all — a renewal, a
       // payment-method swap, a cancel_at_period_end flip. The old code compared
@@ -783,8 +813,12 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
       // event look like a downgrade out of Enterprise. Anyone not on
       // MARKET_VISION got tier_locked_at stamped on the next renewal and was
       // told to "restore the Enterprise plan" they had never bought.
-      const previousPriceId: string | undefined = (event.data.previous_attributes as any)?.items
-        ?.data?.[0]?.price?.id;
+      // Prefer a known seat price in previous_attributes too (cockpit/add-on may
+      // be data[0] while the seat line is what actually changed).
+      const previousItems = (event.data.previous_attributes as {
+        items?: { data?: SubscriptionPriceItem[] };
+      } | undefined)?.items?.data;
+      const previousPriceId = legacySubscriptionPlanPriceId(previousItems);
       const wasEnterprise = isEnterprisePriceId(previousPriceId);
       const isEnterprise = isEnterprisePriceId(newPriceId);
       const isDowngradeFromEnterprise = wasEnterprise && !isEnterprise;
