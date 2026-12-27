@@ -5,7 +5,8 @@ import {
   resolveBillingPlanFromManualPlan,
 } from "@/lib/billing/resolve-agency-manual-plan";
 import { fetchAgencyCreditsSummary } from "@/lib/billing/fetch-agency-credits-summary";
-import { getCurrentPlanKey } from "@/lib/billing-store";
+import { getCurrentBillingStatus, getCurrentPlanKey } from "@/lib/billing-store";
+import { getTrialGraceState } from "@/lib/saas-ops";
 import {
   isEnterpriseSalesIntelligenceEnabled,
   planKeyEnablesEnterpriseIntel,
@@ -55,10 +56,18 @@ export async function GET() {
     const planKey = await getCurrentPlanKey();
     const tier: "free" | "pro" = planKey === "free" ? "free" : "pro";
     const enterpriseSalesIntelligence = planKeyEnablesEnterpriseIntel(planKey);
+    // Bez plánu: stav skúšky z tej istej brány, ktorá po jej konci prepne účet na čítanie.
+    const access =
+      planKey === "free"
+        ? await getCurrentBillingStatus()
+            .then((billing) => getTrialGraceState({ billing, lookupFailed: billing.lookupFailed === true }))
+            .catch(() => null)
+        : null;
     return okResponse({
       tier,
       planKey,
       enterpriseSalesIntelligence,
+      ...(access ? { accessState: access.state, accessMessage: access.message } : {}),
       ...creditsFields,
     });
   } catch (error) {

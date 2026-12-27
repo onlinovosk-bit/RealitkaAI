@@ -34,6 +34,7 @@ import {
 } from "@/lib/credits/grant-engine";
 import { monthlyGrantIdempotencyKey } from "@/lib/credits/grant-idempotency";
 import { applyCreditPurchase, applyMonthlyGrantCredits } from "@/lib/credits/mutate-credits";
+import { stripeCheckoutCustomerBinding } from "@/lib/stripe-checkout-customer";
 
 type Env = Record<string, string | undefined>;
 
@@ -315,7 +316,9 @@ export async function createPricingV2CheckoutSession(
   // Stav kancelárie sa musí dať prečítať: pri chybe NErobíme checkout (fail-closed, nie „asi legacy nie je“).
   const { data: agency, error } = await supabase
     .from("agencies")
-    .select("id, pricing_model, subscription_status, stripe_subscription_id, manual_plan")
+    .select(
+      "id, pricing_model, subscription_status, stripe_subscription_id, stripe_customer_id, manual_plan",
+    )
     .eq("id", agencyId)
     .maybeSingle();
   if (error) throw new Error("Stav predplatného kancelárie sa nepodarilo overiť.");
@@ -333,6 +336,10 @@ export async function createPricingV2CheckoutSession(
     profileId: profile?.id ?? "",
   };
   const appUrl = getAppUrl();
+  const customerBinding = stripeCheckoutCustomerBinding({
+    stripeCustomerId: (agency as { stripe_customer_id?: string | null } | null)?.stripe_customer_id,
+    email: user.email,
+  });
 
   if (request.checkoutType === PRICING_V2_CHECKOUT_TYPE_PLAN) {
     const params = buildPricingV2PlanCheckoutParams({
@@ -347,7 +354,7 @@ export async function createPricingV2CheckoutSession(
       ...(params.discounts ? { discounts: params.discounts } : {}),
       success_url: `${appUrl}/billing?checkout=success&type=pricing_v2`,
       cancel_url: `${appUrl}/upgrade?checkout=cancel`,
-      customer_email: user.email,
+      ...customerBinding,
       client_reference_id: user.id,
       metadata: params.metadata,
       // Metadáta aj na predplatnom: pri riešení incidentov je agencyId vidieť aj bez session.
@@ -365,7 +372,7 @@ export async function createPricingV2CheckoutSession(
     line_items: params.lineItems,
     success_url: `${appUrl}/billing?checkout=success&type=credits`,
     cancel_url: `${appUrl}/upgrade?checkout=cancel`,
-    customer_email: user.email,
+    ...customerBinding,
     client_reference_id: user.id,
     metadata: params.metadata,
     ...(params.automaticTax ? { automatic_tax: { enabled: true } } : {}),
@@ -417,17 +424,23 @@ async function applyFirstPricingV2Grant(row: AgencyCreditRow): Promise<boolean> 
 }
 
 /** Stavy, v ktorých kancelária o platený plán prišla; takéto predplatné sa nesmie znova aktivovať. */
-const REVOKED_SUBSCRIPTION_STATUSES = new Set(["canceled", "unpaid", "incomplete_expired"]);
+const REVOKED_SUBSCRIPTION_STATUSES = new Set(["canceled", "unpaid", "incomplete_expired", "paused"]);
 
 /**
  * Skutočný stav predplatného zo Stripe. Udalosť `checkout.session.completed` môže prísť oneskorene,
  * opakovane alebo až po `customer.subscription.deleted`; pravdu nesie Stripe, nie udalosť
  * (rovnaký princíp ako `syncAgencyBillingLifecycle`). Bez overenia sa neaktivuje nič (fail-closed).
+ *
+ * `packCredits: null` = v odpovedi nie sú položky na prečítanie → záloha z metadát relácie.
+ * Keď položky sú, `0` znamená „bez balíka“ (nie „nevieme“) — inak by replay po zrušení balíka
+ * znova zapísal `pack_credits` z metadát checkoutu a mesačný grant by pripisoval neplatené kredity.
  */
 async function loadLiveSubscriptionStatus(
   subscriptionId: string,
   reader?: StripeSubscriptionReader | null,
-): Promise<{ ok: true; status: string; seatQuantity: number | null } | { ok: false }> {
+): Promise<
+  { ok: true; status: string; seatQuantity: number | null; packCredits: number | null } | { ok: false }
+> {
   const stripe = reader ?? getStripe();
   if (!stripe) {
     console.error("[pricing-v2] plan checkout: STRIPE_SECRET_KEY chýba, stav predplatného sa nedá overiť");
@@ -435,11 +448,15 @@ async function loadLiveSubscriptionStatus(
   }
   try {
     const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+    const like = subscription as unknown as SubscriptionLike;
+    const items = like.items?.data;
+    const parsed = readPricingV2SubscriptionItems(like);
     return {
       ok: true,
       status: subscription.status,
       // Pravdu o počte maklérov nesie Stripe (quantity položky licencie), nie metadáta relácie.
-      seatQuantity: readPricingV2SubscriptionItems(subscription as unknown as SubscriptionLike).seatQuantity,
+      seatQuantity: parsed.seatQuantity,
+      packCredits: Array.isArray(items) && items.length > 0 ? parsed.packCredits : null,
     };
   } catch (err) {
     console.error("[pricing-v2] plan checkout: stav predplatného sa nepodarilo načítať", {
@@ -502,13 +519,22 @@ export async function fulfillPricingV2PlanCheckout(
   }
 
   // licensed_users = seats = quantity položky licencie v predplatnom; pásmo vyplýva z nej.
-  // Metadáta sú len záloha, keď Stripe položku licencie nevrátil (napr. env cien nie je nastavené).
+  // pack_credits rovnako zo Stripe položiek (subscription.updated už tak robí). Metadáta sú len
+  // záloha, keď Stripe položky nevrátil (napr. env cien nie je nastavené / prázdna items odpoveď).
   const users = live.seatQuantity ?? meta.users;
+  const packCredits = live.packCredits ?? meta.packCredits;
   const bandId = resolvePricingV2Band(users);
   const accountTier = PRICING_V2_BAND_ACCOUNT_TIER[bandId];
   if (users !== meta.users) {
     console.warn("[pricing-v2] plan checkout: Stripe quantity differs from metadata; using Stripe", {
       sessionId: session.id,
+    });
+  }
+  if (live.packCredits !== null && live.packCredits !== meta.packCredits) {
+    console.warn("[pricing-v2] plan checkout: Stripe pack differs from metadata; using Stripe", {
+      sessionId: session.id,
+      livePack: live.packCredits,
+      metaPack: meta.packCredits,
     });
   }
 
@@ -519,7 +545,7 @@ export async function fulfillPricingV2PlanCheckout(
     pricing_model: PRICING_V2_AGENCY_MODEL,
     pricing_band: bandId,
     licensed_users: users,
-    pack_credits: meta.packCredits,
+    pack_credits: packCredits,
     subscription_status: live.status,
     billing_source: "stripe",
     billing_updated_at: new Date().toISOString(),
@@ -571,7 +597,7 @@ export async function fulfillPricingV2PlanCheckout(
     pricing_model: PRICING_V2_AGENCY_MODEL,
     pricing_band: bandId,
     licensed_users: users,
-    pack_credits: meta.packCredits,
+    pack_credits: packCredits,
     subscription_status: live.status,
   });
 }
@@ -679,14 +705,29 @@ async function loadLiveSubscriptionForEvent(
   }
 }
 
+/**
+ * Downgrade paid v2 entitlement to free. `subscription_status` must stay honest:
+ * mapping Stripe `unpaid` → DB `canceled` used to clear the LIVE lock in
+ * `hasLiveSubscription` while the Stripe sub was still open → a second Checkout
+ * could create a duplicate subscription beside the unpaid one.
+ * Keep `unpaid` as `unpaid` and `paused` as `paused` (still LIVE → `subscription_exists`). Terminal
+ * `canceled` / `incomplete_expired` normalize to `canceled`.
+ */
 async function revokePricingV2Agency(
   supabase: NonNullable<ReturnType<typeof createServiceRoleClient>>,
   agencyId: string,
   now: string,
+  stripeStatus: string = "canceled",
 ): Promise<boolean> {
+  const subscriptionStatus = stripeStatus === "unpaid" || stripeStatus === "paused" ? stripeStatus : "canceled";
   const { error } = await supabase
     .from("agencies")
-    .update({ subscription_status: "canceled", account_tier: "free", pack_credits: 0, billing_updated_at: now })
+    .update({
+      subscription_status: subscriptionStatus,
+      account_tier: "free",
+      pack_credits: 0,
+      billing_updated_at: now,
+    })
     .eq("id", agencyId);
   if (error) {
     console.warn("[pricing-v2] cancel update failed:", error.message);
@@ -742,7 +783,7 @@ export async function applyPricingV2SubscriptionEvent(
   if (event.type === "customer.subscription.deleted") {
     // Zrušenie: stav canceled (cron ani fulfillment už negrantuje) a návrat na free, ako legacy forceFree.
     // Typ udalosti je zdroj pravdy — retrieve môže ešte chvíľu vrátiť starší stav.
-    return revokePricingV2Agency(supabase, agency.id as string, now);
+    return revokePricingV2Agency(supabase, agency.id as string, now, "canceled");
   }
 
   if (event.type !== "customer.subscription.updated") return true;
@@ -756,20 +797,24 @@ export async function applyPricingV2SubscriptionEvent(
     return false;
   }
 
-  // Zrušené / unpaid / incomplete_expired: rovnaký downgrade ako pri `deleted`.
+  // unpaid / canceled / incomplete_expired: downgrade na free (granty stop).
+  // unpaid MUST remain unpaid in DB so hasLiveSubscription still blocks a second plan Checkout.
   // Stale `updated` so statusom `active` NESMIE znova aktivovať platený plán.
   if (REVOKED_SUBSCRIPTION_STATUSES.has(status)) {
-    return revokePricingV2Agency(supabase, agency.id as string, now);
+    return revokePricingV2Agency(supabase, agency.id as string, now, status);
   }
 
   // updated: stav predplatného sa prenáša vždy (past_due = žiadne ďalšie granty).
   const update: Record<string, unknown> = { subscription_status: status, billing_updated_at: now };
   const { band, seatQuantity, packCredits } = readPricingV2SubscriptionItems(subscription);
+  let syncedAccountTier: (typeof PRICING_V2_BAND_ACCOUNT_TIER)[keyof typeof PRICING_V2_BAND_ACCOUNT_TIER] | null =
+    null;
   if (band && seatQuantity !== null) {
     // Zmena quantity v Stripe (dokúpenie/zrušenie miesta) prepíše počet maklérov aj pásmo.
     const users = clampLicensedUsers(seatQuantity, (agency.licensed_users as number | null) ?? 1);
+    syncedAccountTier = PRICING_V2_BAND_ACCOUNT_TIER[band];
     update.pricing_band = band;
-    update.account_tier = PRICING_V2_BAND_ACCOUNT_TIER[band];
+    update.account_tier = syncedAccountTier;
     update.licensed_users = users;
     update.seats = users;
     update.pack_credits = packCredits;
@@ -782,6 +827,30 @@ export async function applyPricingV2SubscriptionEvent(
   if (error) {
     console.warn("[pricing-v2] subscription update failed:", error.message);
     return false;
+  }
+
+  // Agency band/tier is rewritten above; profiles must follow. Otherwise a Stripe
+  // portal quantity drop (office→start) leaves profiles.account_tier=enterprise and
+  // ui_role=owner_vision → checkCapabilityAccess / workdesk still treat the tenant as paid MV.
+  // Fulfill writes the payer at checkout; revoke clears all on cancel — quantity updates
+  // must do the same sync. Leaving enterprise clears owner_vision (do not mass-promote
+  // every agent to owner_vision on upgrade; account_tier alone unlocks rank-3 caps).
+  if (syncedAccountTier) {
+    const profilePayload: Record<string, unknown> = {
+      account_tier: syncedAccountTier,
+      protocol_active: false,
+    };
+    if (syncedAccountTier !== "enterprise") {
+      profilePayload.ui_role = "agent";
+    }
+    const { error: profileErr } = await supabase
+      .from("profiles")
+      .update(profilePayload)
+      .eq("agency_id", agency.id);
+    if (profileErr) {
+      console.warn("[pricing-v2] subscription.updated profile sync failed:", profileErr.message);
+      return false;
+    }
   }
   return true;
 }

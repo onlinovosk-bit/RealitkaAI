@@ -205,6 +205,40 @@ describe("vypnut sa ma iba tomu, kto neplati", () => {
     expect(accessLevelFrom(state.state)).toBe("read_only");
   });
 
+  it("paused s leftover plan nie je paysOutsideStripe (Stripe prestal fakturovať)", () => {
+    // Pause = invoices stop. pickRelevant ignores paused → hasSubscription false.
+    // Without ENDED including paused, leftover plan/tier opened full access.
+    expect(
+      agencyPaysOutsideStripe({
+        plan: "Pro",
+        account_tier: "pro",
+        subscription_status: "paused",
+        manual_plan: null,
+      }),
+    ).toBe(false);
+    expect(
+      agencyPaysOutsideStripe({
+        manual_plan: "market_vision",
+        subscription_status: "paused",
+        account_tier: "pro",
+      }),
+    ).toBe(true);
+
+    const state = trialGraceFrom(
+      trialInput({
+        paysOutsideStripe: agencyPaysOutsideStripe({
+          plan: "Pro",
+          account_tier: "pro",
+          subscription_status: "paused",
+        }),
+        hasSubscription: false,
+        nowMs: NOW + 400 * DAY,
+      }),
+    );
+    expect(state.state).toBe("limited");
+    expect(accessLevelFrom(state.state)).toBe("read_only");
+  });
+
   it("manual_plan vyhrá nad leftover canceled/incomplete aj ked hasSubscription=true", () => {
     // Po #938 canceled už pickRelevant nevráti; incomplete/past_due ešte áno.
     // trialGraceFrom musí aj tak rešpektovať paysOutsideStripe — inak leftover

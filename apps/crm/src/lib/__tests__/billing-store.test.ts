@@ -602,3 +602,11 @@ describe('billing-store', () => {
     });
   });
 });
+
+describe('texty v billing-store', () => {
+  it('nemajú rozbitú diakritiku (UTF-8 prečítané ako cp1250)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    expect(readFileSync(resolve(__dirname, '../billing-store.ts'), 'utf8')).not.toMatch(/[ĂĹđ]|â€/);
+  });
+});

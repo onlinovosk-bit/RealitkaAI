@@ -1,3 +1,16 @@
+## Session 2026-12-27 (V1 predajný stav, Fáza 2: platby)
+### Dokončené
+- Zlúčené opravy #967, #953, #965, #983, #994 do jednej vetvy `release/v1-predaj`; `/billing` ukazuje pravdivý stav.
+- `docs/runbooks/stripe-live-kontrola-v1.md`: kontrola pred prvou platbou.
+### Rozpracované / Pending
+- Scenáre v Stripe test mode NEOVERENÉ, chýba testovací kľúč.
+- Nezaradené billing PR pre starý cenník: #985, #990, #992, #993, #995, #996, #998, #984, #946.
+- Fázy 3 až 6.
+### Kľúčové súbory zmenené
+- `apps/crm/src/lib/{credits-billing-v2,credits-billing,billing-store,billing-lifecycle,saas-ops,stripe-checkout-customer}.ts`, `apps/crm/src/app/(dashboard)/billing/page.tsx`, `apps/crm/src/app/api/billing/plan/route.ts`.
+### Ďalší krok
+GO na merge #999 pred 31. 12. 2026, potom Fáza 3 (onboarding).
+
 ## Session 2026-12-27 (V1 predajný stav, Fáza 0 a web časť Fázy 1)
 ### Dokončené
 - Baseline na `dc65b19e`: build OK, lint 0, typecheck 50, zmluva API 0 nových; vitest 3853 prešlo, 7 zlyhaní + 1 zlyhaný súbor iba pre chýbajúcu lokálnu Supabase.
