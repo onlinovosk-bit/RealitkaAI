@@ -15,7 +15,8 @@ export default function PrivacyPolicyPage() {
         <section>
           <h2 className="text-lg font-semibold text-white">1. Kto spracúva údaje</h2>
           <p className="mt-2 text-slate-300">
-            Prevádzkovateľom platformy je Revolis.AI. Pri poskytovaní SaaS služieb môžeme vystupovať ako
+            Prevádzkovateľom platformy Revolis.AI je <strong>ONLINOVO, s. r. o.</strong>, Štúrova 130/25, 058 01
+            Poprad, IČO: 54166942. Pri poskytovaní SaaS služieb môžeme vystupovať ako
             prevádzkovateľ aj sprostredkovateľ podľa typu spracúvania.
           </p>
         </section>
@@ -41,12 +42,16 @@ export default function PrivacyPolicyPage() {
           <h2 className="text-lg font-semibold text-white">4. Prenosy mimo EÚ/EHP</h2>
           <p className="mt-2 text-slate-300">
             Pri cezhraničných prenosoch používame primerané záruky vrátane SCC a doplnkových opatrení (TIA), ak je to
-            potrebné.
+            potrebné. Úplný zoznam príjemcov:{" "}
+            <a href="/legal/sub-processors" className="text-cyan-400 hover:underline">
+              sub-procesori
+            </a>
+            .
           </p>
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-white">6. AI governance (L99)</h2>
+          <h2 className="text-lg font-semibold text-white">5. AI governance (L99)</h2>
           <p className="mt-2 text-slate-300">
             AI výstupy slúžia ako podpora rozhodovania. Kritické obchodné a právne kroky zostávajú pod ľudskou
             kontrolou, pričom podstatné zmeny AI logiky evidujeme v changelogu a prevádzkujeme s rollback režimom.
@@ -54,7 +59,7 @@ export default function PrivacyPolicyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-white">5. Práva dotknutých osôb</h2>
+          <h2 className="text-lg font-semibold text-white">6. Práva dotknutých osôb</h2>
           <p className="mt-2 text-slate-300">
             Máte právo na prístup, opravu, vymazanie, obmedzenie, prenosnosť a námietku. Žiadosti posielajte na
             privacy@revolis.ai.

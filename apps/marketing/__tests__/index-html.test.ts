@@ -1,56 +1,97 @@
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
+import { JSDOM } from 'jsdom'
 import { describe, expect, it } from 'vitest'
+import { PRICING_V3_PROMO_UNTIL, annualPromoNetCents, licenseNetCents } from '../../crm/src/lib/pricing-v2'
 
 const html = readFileSync(resolve(__dirname, '../public/index.html'), 'utf-8')
 
-/** Nezávislá implementácia cenníka v3 (centy -> eurá), bez DPH, mesačne pri ročnej platbe. */
-function expectedMonthly(n: number): number {
-  if (n <= 1) return 25
-  if (n === 2) return 50 // 2 × 25 €, bez skoku na hranici 1→2
-  if (n <= 5) return 65 // strop Team
-  if (n <= 10) return 65 + 9 * (n - 5)
-  if (n <= 20) return 110 + 6 * (n - 10)
-  return 170 + 5 * (n - 20)
+const PROMO_END = Date.parse(PRICING_V3_PROMO_UNTIL)
+
+/** Spustí skutočný skript stránky v danom čase (modul s odpočtom sa v jsdom nespúšťa). */
+function openPage(nowMs: number, search = '') {
+  const dom = new JSDOM(html, {
+    url: `https://www.revolis.ai/${search}`,
+    runScripts: 'dangerously',
+    beforeParse(w) {
+      w.Date.now = () => nowMs
+    },
+  })
+  const doc = dom.window.document
+  const text = (id: string) => (doc.getElementById(id)?.textContent ?? '').replace(/\u00a0/g, ' ')
+  const setUsers = (n: number) => {
+    const input = doc.getElementById('calcN') as HTMLInputElement
+    input.value = String(n)
+    input.dispatchEvent(new dom.window.Event('input'))
+  }
+  return { doc, text, setUsers, click: (id: string) => doc.getElementById(id)?.click() }
 }
 
-function loadCalc(): (n: number) => { plan: string; p: number } {
-  const m = html.match(/function annualMonthly\(n\)\{[\s\S]*?\n  \}/)
-  if (!m) throw new Error('annualMonthly nenájdená')
-  return new Function(`${m[0]}; return annualMonthly;`)() as (n: number) => { plan: string; p: number }
-}
+/** "1 234,50 €" -> 123450 centov */
+const cents = (s: string) => Math.round(Number(s.replace(/[^\d,]/g, '').replace(',', '.')) * 100)
 
 describe('public/index.html — kampaň cenník v3', () => {
-  it('kalkulačka sedí na cenník v3 pre 1..200 maklérov', () => {
-    const calc = loadCalc()
-    for (let n = 1; n <= 200; n++) expect(calc(n).p).toBe(expectedMonthly(n))
-    expect(calc(1).plan).toBe('Start')
-    expect(calc(2).p).toBe(50)
-    expect(calc(3).plan).toBe('Team')
-    // nikdy nie je 2 makléri drahší než 2 × Start a plán nikdy neklesne nižšie s pribúdajúcimi maklérmi
-    for (let n = 2; n <= 200; n++) expect(calc(n).p).toBeGreaterThanOrEqual(calc(n - 1).p)
-    expect(calc(2).p).toBeLessThanOrEqual(2 * calc(1).p)
-    expect(calc(7).plan).toBe('Kancelária')
-    expect(calc(11).plan).toBe('Sieť')
+  it('kalkulačka účtuje presne to, čo checkout v CRM, pre 1..50 maklérov', () => {
+    const page = openPage(PROMO_END)
+    for (let n = 1; n <= 50; n++) {
+      page.setUsers(n)
+      expect(cents(page.text('calcPrice')), `ročne, ${n}`).toBe(Math.round(licenseNetCents(n, 'year') / 12))
+      expect(cents(page.text('calcYear')), `akcia, ${n}`).toBe(annualPromoNetCents(n))
+    }
+    page.click('billMonth')
+    for (let n = 1; n <= 50; n++) {
+      page.setUsers(n)
+      expect(cents(page.text('calcPrice')), `mesačne, ${n}`).toBe(licenseNetCents(n, 'month'))
+    }
   })
 
-  it('kontrolné body a príklady v texte', () => {
-    for (const [n, p] of [[1, 25], [2, 50], [3, 65], [5, 65], [6, 74], [7, 83], [10, 110], [11, 116], [20, 170], [21, 175], [30, 220]]) {
-      expect(expectedMonthly(n)).toBe(p)
+  it('názov plánu podľa počtu maklérov', () => {
+    const page = openPage(PROMO_END)
+    for (const [n, plan] of [[1, 'Start'], [2, 'Team'], [5, 'Team'], [6, 'Kancelária'], [10, 'Kancelária'], [11, 'Sieť'], [21, 'Sieť']] as const) {
+      page.setUsers(n)
+      expect(page.text('calcPlan')).toBe(plan)
     }
+  })
+
+  it('príklady v texte sedia s cenníkom', () => {
     expect(html).toContain('7 maklérov = 83 €, 10 maklérov = 110 €')
-    expect(html).toContain('20 maklérov = 170 €, 30 maklérov = 220 €')
-    // prvý rok 9 z 12: 25→225/300, 50→450/600, 74→666/888, 116→1 044/1 392
+    expect(html).toContain('20 maklérov = 170 €, 30 maklérov = 214,44 €')
+    expect(Math.round(licenseNetCents(30, 'year') / 12)).toBe(21444)
     for (const s of ['225 € namiesto 300 €', '450 € namiesto 600 €', '666 € namiesto 888 €', '1 044 € namiesto 1 392 €']) {
       expect(html).toContain(s)
     }
   })
 
-  it('balíky kreditov a cena kreditu', () => {
-    for (const [c, p] of [[50, 26], [100, 51], [150, 74], [200, 94], [250, 114], [300, 131]]) {
-      expect(html).toContain(`<b>${c}</b><span>${p} €</span>`)
+  it('kredity sa na stránke nepredávajú, kým ich nepredáva checkout', () => {
+    expect(html).not.toContain('0,75 €')
+    expect(html).not.toMatch(/mesačné balíky|cr-grid|kreditov za/)
+  })
+
+  it('akcia 9 z 12 platí do termínu vrátane a potom zmizne v oboch režimoch platby', () => {
+    const promoText = /3 mesiace|9 z 12|namiesto (300|600|888|1 392)/
+    const visible = (doc: Document) => {
+      const copy = doc.getElementById('cennik')!.cloneNode(true) as HTMLElement
+      copy.querySelectorAll('[hidden]').forEach((el) => el.remove())
+      return `${copy.textContent} ${doc.getElementById('faq')!.textContent}`
     }
-    expect(html).toContain('0,75 €')
+    expect(visible(openPage(PROMO_END).doc)).toMatch(promoText)
+
+    const after = openPage(PROMO_END + 1000)
+    expect(visible(after.doc)).not.toMatch(promoText)
+    after.setUsers(3)
+    expect(after.text('calcYear')).toBe('780 €')
+    after.click('billMonth')
+    expect(visible(after.doc)).not.toMatch(promoText)
+    after.click('billYear')
+    expect(visible(after.doc)).not.toMatch(promoText)
+  })
+
+  it('pätička nesie prevádzkovateľa a právne odkazy', () => {
+    const footer = openPage(PROMO_END).doc.querySelector('footer')!
+    expect(footer.textContent).toContain('ONLINOVO, s. r. o.')
+    expect(footer.textContent).toContain('IČO: 54166942')
+    const hrefs = [...footer.querySelectorAll('a')].map((a) => a.getAttribute('href'))
+    for (const path of ['terms', 'privacy', 'cookies']) expect(hrefs).toContain(`https://app.revolis.ai/${path}`)
   })
 
   it('odpočet používa rolling Friday deadline bez hardcoded 23. 10.', () => {
@@ -83,8 +124,10 @@ describe('public/index.html — kampaň cenník v3', () => {
   it('SEO: canonical a og:url na www, CTA vedú na registráciu a nesú UTM', () => {
     expect(html).toContain('<link rel="canonical" href="https://www.revolis.ai/">')
     expect(html).toContain('<meta property="og:url" content="https://www.revolis.ai/">')
-    expect(html).toContain('href="https://app.revolis.ai"')
-    expect(html).toContain('/^utm_/i.test(k)')
+    const ctas = (search: string) =>
+      [...openPage(PROMO_END, search).doc.querySelectorAll<HTMLAnchorElement>('a.cta')].map((a) => a.href)
+    expect(ctas('')).toEqual(Array(5).fill('https://app.revolis.ai/register'))
+    expect(new Set(ctas('?utm_source=fb&x=1'))).toEqual(new Set(['https://app.revolis.ai/register?utm_source=fb']))
   })
 
   it('SEO title a description bez expirovanej akcie do 23. 10.', () => {
@@ -132,11 +175,9 @@ describe('public/index.html — kampaň cenník v3', () => {
       expect(html).toContain('2 makléri 50 €, 3–5 maklérov 65 € spolu za celý tím')
       expect(html).toContain('2 makléri 60 €, 3–5 maklérov 78 € spolu za celý tím')
     }
-    // príklady pre Kanceláriu a Sieť (mesačne): 7 = 99,60; 10 = 132; 20 = 204; 30 = 264
+    // príklady pre Kanceláriu a Sieť (mesačne): 7 = 99,60; 10 = 132; 20 = 204; 30 = 250 (od 21. variant A+)
     expect(html).toContain('7 maklérov = 99,60 €, 10 maklérov = 132 €')
-    expect(html).toContain('20 maklérov = 204 €, 30 maklérov = 264 €')
-    // kalkulačka mesačne počíta z ročnej ceny × 1,2
-    expect(html).toContain('r.p*1.2*100')
+    expect(html).toContain('20 maklérov = 204 €, 30 maklérov = 250 €')
   })
 
   it('výber plánu: 4 karty sú voliteľné (radio), n určuje vybraný plán a kalkulačku', () => {

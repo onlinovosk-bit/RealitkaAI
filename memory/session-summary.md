@@ -1,3 +1,17 @@
+## Session 2026-12-27 (V1 predajný stav, Fáza 0 a web časť Fázy 1)
+### Dokončené
+- Baseline na `dc65b19e`: build OK, lint 0, typecheck 50, zmluva API 0 nových; vitest 3853 prešlo, 7 zlyhaní + 1 zlyhaný súbor iba pre chýbajúcu lokálnu Supabase.
+- `apps/marketing/public/index.html`: CTA na registráciu, bez kreditov, koniec akcie, ceny z tierov, pätička.
+- `/privacy` a `/privacy-policy` zosúladené, test.
+### Rozpracované / Pending
+- VOP: 8 rozhodnutí foundera; bez nich sa banner „NÁVRH VOP“ neodstraňuje.
+- Prihlásené toky a Stripe naživo neotestované. RLS testy lokálne nebežali (nie je Docker), overí CI.
+- Testy `apps/marketing` nie sú v žiadnom CI jobe.
+### Kľúčové súbory zmenené
+- `apps/marketing/public/index.html`, `apps/marketing/__tests__/index-html.test.ts`, `apps/crm/src/app/(public)/privacy*/`, `docs/prompts/master-prompt-v1-predajny-stav.md`.
+### Ďalší krok
+Founder rozhodne VOP; potom Fáza 2 (platby), kde treba zjednotiť otvorené billing PR.
+
 ## Session 2026-12-06 (zlúčenie #944 a #952)
 ### Dokončené
 - #944 (`a836bbb8`) a #952 (`238c6803`) zlúčené do `main` po zosúladení s #948; jedno správanie: najprv vložiť, potom mazať iba staré riadky enginu v kancelárii relácie, po 100 ID.
