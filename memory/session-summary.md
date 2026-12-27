@@ -1,3 +1,14 @@
+## Session 2026-12-27 (IDOR / wipe hunt @ dc65b19e)
+### Dokončené
+- Report-only hunt: **NONE** — žiadny nový CRITICAL data-loss / IDOR / silent-truncation mimo skip listu.
+- Dôkaz: `docs/reports/2026-12-27-critical-bug-hunt-idor-wipe.md`.
+### Rozpracované / Pending
+- Otvorené tracked: #998–#983, #981, #969, #967, #966, #965, #960, #953, #946, #945, #942, #934, #933, #930, #924, #923, #911, #902, #859, #881, #843.
+### Kľúčové súbory zmenené
+- `docs/reports/2026-12-27-critical-bug-hunt-idor-wipe.md`: dismissed list pre 7 focus areas.
+### Ďalší krok
+Founder GO na merge existujúcich CRITICAL PR (nie nový hunt).
+
 ## Session 2026-12-06 (zlúčenie #944 a #952)
 ### Dokončené
 - #944 (`a836bbb8`) a #952 (`238c6803`) zlúčené do `main` po zosúladení s #948; jedno správanie: najprv vložiť, potom mazať iba staré riadky enginu v kancelárii relácie, po 100 ID.
