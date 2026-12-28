@@ -87,6 +87,88 @@ const PROFILE_ENTITLING_STATUSES = new Set(["active", "trialing", "past_due"]);
  */
 const PROFILE_CLEAR_STATUSES = new Set(["canceled", "unpaid", "incomplete_expired"]);
 
+/**
+ * True when force-freeing this ending subscription would wipe a still-paying
+ * profile. Mirrors `syncAgencyBillingLifecycle` `other_subscription`: a delayed
+ * `deleted` / clear-status `updated` for sub_A must not clear `profiles` when
+ * sub_B (same customer or agency-stamped) is still entitling.
+ */
+async function hasSiblingEntitlingSubscription(
+  stripe: Stripe,
+  supabase: NonNullable<ReturnType<typeof createServiceRoleClient>>,
+  args: {
+    customerId: string;
+    endingSubscriptionId: string;
+    agencyId?: string | null;
+  },
+): Promise<boolean> {
+  const endingId = args.endingSubscriptionId.trim();
+  if (!endingId) return false;
+
+  try {
+    const listed = await stripe.subscriptions.list({
+      customer: args.customerId,
+      status: "all",
+      limit: 20,
+    });
+    for (const sub of listed.data ?? []) {
+      if (!sub?.id || sub.id === endingId) continue;
+      if (PROFILE_ENTITLING_STATUSES.has(sub.status)) return true;
+    }
+  } catch {
+    // Fall through to agency stamp checks.
+  }
+
+  const agencyLooksEntitling = async (
+    row: {
+      stripe_subscription_id?: string | null;
+      subscription_status?: string | null;
+    } | null,
+  ): Promise<boolean> => {
+    const stamped =
+      typeof row?.stripe_subscription_id === "string"
+        ? row.stripe_subscription_id.trim()
+        : "";
+    if (!stamped || stamped === endingId) return false;
+    try {
+      const live = await stripe.subscriptions.retrieve(stamped);
+      return PROFILE_ENTITLING_STATUSES.has(live.status);
+    } catch {
+      const status = (row?.subscription_status ?? "").toLowerCase().trim();
+      return PROFILE_ENTITLING_STATUSES.has(status);
+    }
+  };
+
+  // Same Stripe customer as lifecycle: agency row may already point at sub_B.
+  {
+    const byCustomer = await supabase
+      .from("agencies")
+      .select("stripe_subscription_id, subscription_status")
+      .eq("stripe_customer_id", args.customerId)
+      .maybeSingle();
+    if (!byCustomer.error && (await agencyLooksEntitling(byCustomer.data))) {
+      return true;
+    }
+  }
+
+  // Dual-customer leftovers (#967): agency may use a different customer id while
+  // profile email still matches the ending event's customer.
+  const agencyId =
+    typeof args.agencyId === "string" ? args.agencyId.trim() : "";
+  if (agencyId) {
+    const byId = await supabase
+      .from("agencies")
+      .select("stripe_subscription_id, subscription_status")
+      .eq("id", agencyId)
+      .maybeSingle();
+    if (!byId.error && (await agencyLooksEntitling(byId.data))) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 async function syncAccountTier(
   stripeCustomerIdOrAuthUserId: string,
   priceId: string | null | undefined,
@@ -102,6 +184,11 @@ async function syncAccountTier(
      * elevate `profiles.account_tier` / `ui_role`. Clear statuses force free.
      */
     subscriptionStatus?: string | null;
+    /**
+     * Subscription id being ended/cleared. When force-freeing, skip the wipe if
+     * another entitling subscription still covers this customer/agency.
+     */
+    endingSubscriptionId?: string | null;
   }
 ): Promise<void> {
   const supabase = createServiceRoleClient();
@@ -163,12 +250,31 @@ async function syncAccountTier(
       const pattern = email.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
       const { data: matches, error: lookupError } = await supabase
         .from("profiles")
-        .select("auth_user_id")
+        .select("auth_user_id, agency_id")
         .ilike("email", pattern)
         .limit(2);
       if (lookupError || !matches || matches.length !== 1 || !matches[0]?.auth_user_id) {
         return;
       }
+
+      const endingSubscriptionId =
+        typeof opts?.endingSubscriptionId === "string"
+          ? opts.endingSubscriptionId.trim()
+          : "";
+      if (
+        forceFree &&
+        endingSubscriptionId &&
+        (await hasSiblingEntitlingSubscription(stripe, supabase, {
+          customerId: stripeCustomerIdOrAuthUserId,
+          endingSubscriptionId,
+          agencyId: matches[0].agency_id,
+        }))
+      ) {
+        // Paying sibling still live — leave profiles.account_tier alone
+        // (agency lifecycle already returned other_subscription).
+        return;
+      }
+
       await supabase
         .from("profiles")
         .update(update)
@@ -756,6 +862,7 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
       await syncAccountTier(object.customer as string, priceId, {
         resetLock: true,
         subscriptionStatus: subscription.status,
+        endingSubscriptionId: subscription.id,
       });
 
       await createActivity({
@@ -795,6 +902,7 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
         {
           ...(isDowngradeFromEnterprise ? { lockDowngrade: true } : { resetLock: isEnterprise }),
           subscriptionStatus: subscription.status,
+          endingSubscriptionId: subscription.id,
         },
       );
 
@@ -813,7 +921,11 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
     }
 
     if (event.type === "customer.subscription.deleted") {
-      await syncAccountTier(object.customer as string, null, { forceFree: true });
+      const subscription = object as Stripe.Subscription;
+      await syncAccountTier(object.customer as string, null, {
+        forceFree: true,
+        endingSubscriptionId: subscription.id,
+      });
 
       await createActivity({
         leadId: null,

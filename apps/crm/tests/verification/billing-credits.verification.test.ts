@@ -153,6 +153,21 @@ describe("billing credits panel verification", () => {
     expect(checkoutRoute).toMatch(/status:\s*409|409,/);
   });
 
+  it("legacy profile forceFree skips wipe when a sibling subscription is still entitling", () => {
+    const billingStore = fs.readFileSync(
+      path.join(CRM_ROOT, "src/lib/billing-store.ts"),
+      "utf8",
+    );
+    // Agency lifecycle already returns other_subscription; profile sync must
+    // mirror that so delayed deleted/clear-status cannot unpaid-wipe a payer.
+    expect(billingStore).toContain("hasSiblingEntitlingSubscription");
+    expect(billingStore).toContain("endingSubscriptionId");
+    expect(billingStore).toMatch(
+      /forceFree\s*&&\s*[\s\S]*endingSubscriptionId[\s\S]*hasSiblingEntitlingSubscription/,
+    );
+    expect(billingStore).toContain("subscriptions.list");
+  });
+
   it("credits expire surfaces DB errors and refuses wipe of current grant", () => {
     const grantEngine = fs.readFileSync(
       path.join(CRM_ROOT, "src/lib/credits/grant-engine.ts"),

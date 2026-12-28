@@ -10,7 +10,7 @@ const mockProfileSelect = vi.fn(() => ({
     mockProfileSelectIlike(...args);
     return {
       limit: async () => ({
-        data: [{ auth_user_id: 'user-from-email' }],
+        data: [{ auth_user_id: 'user-from-email', agency_id: 'agency-1' }],
         error: null,
       }),
     };
@@ -24,6 +24,8 @@ const mockProfileSelect = vi.fn(() => ({
 // gives them real implementations.
 const {
   mockCustomersRetrieve,
+  mockSubscriptionsList,
+  mockSubscriptionsRetrieve,
   mockListUsers,
   mockCheckoutSessionsCreate,
   mockAgencyBillingMaybeSingle,
@@ -31,6 +33,8 @@ const {
   mockGetCurrentProfile,
 } = vi.hoisted(() => ({
   mockCustomersRetrieve: vi.fn(),
+  mockSubscriptionsList: vi.fn(async () => ({ data: [] })),
+  mockSubscriptionsRetrieve: vi.fn(),
   mockListUsers: vi.fn(async () => ({ data: { users: [] } })),
   mockCheckoutSessionsCreate: vi.fn(),
   mockAgencyBillingMaybeSingle: vi.fn(),
@@ -48,6 +52,10 @@ vi.mock('stripe', () => ({
     this.customers = {
       list: vi.fn(async () => ({ data: [] })),
       retrieve: mockCustomersRetrieve,
+    };
+    this.subscriptions = {
+      list: (...args: unknown[]) => mockSubscriptionsList(...args),
+      retrieve: (...args: unknown[]) => mockSubscriptionsRetrieve(...args),
     };
     return this;
   }),
@@ -108,6 +116,8 @@ describe('billing-store', () => {
       data: { subscription_status: null, stripe_subscription_id: null },
       error: null,
     });
+    mockSubscriptionsList.mockResolvedValue({ data: [] });
+    mockSubscriptionsRetrieve.mockReset();
     mockGetCurrentUser.mockResolvedValue({ id: 'user-1', email: 'owner@example.com' });
     mockGetCurrentProfile.mockResolvedValue({ id: 'profile-1', agency_id: 'agency-1' });
     mockCheckoutSessionsCreate.mockResolvedValue({
@@ -475,6 +485,18 @@ describe('billing-store', () => {
 
     it('forces free on subscription.deleted', async () => {
       vi.resetModules();
+      vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_deleted_force_free');
+      mockCustomersRetrieve.mockResolvedValue({
+        id: 'cus_deleted',
+        email: 'broker@example.com',
+        deleted: false,
+      });
+      mockSubscriptionsList.mockResolvedValue({ data: [] });
+      mockAgencyBillingMaybeSingle.mockResolvedValue({
+        data: { stripe_subscription_id: 'sub_gone', subscription_status: 'canceled' },
+        error: null,
+      });
+
       const { handleStripeWebhookEvent } = await import('@/lib/billing-store');
 
       await handleStripeWebhookEvent({
@@ -488,11 +510,76 @@ describe('billing-store', () => {
         },
       } as never);
 
-      // forceFree path uses stripe customer lookup when not byAuthUserId —
-      // with stubbed Stripe customer retrieve returning nothing, update may not
-      // fire. Assert resolver stays unknown for null (delete uses forceFree).
-      const { resolvePlanKeyFromStripePriceId } = await import('@/lib/billing-store');
-      expect(resolvePlanKeyFromStripePriceId(null)).toBe('unknown');
+      expect(mockProfileUpdate).toHaveBeenCalled();
+      expect(mockProfileUpdate.mock.calls[0][0]).toMatchObject({
+        account_tier: 'free',
+        ui_role: 'agent',
+      });
+      expect(mockProfileUpdateEq).toHaveBeenCalledWith('auth_user_id', 'user-from-email');
+    });
+
+    it('does not force free when a sibling subscription on the same customer is still entitling', async () => {
+      vi.resetModules();
+      vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_sibling_list');
+      mockCustomersRetrieve.mockResolvedValue({
+        id: 'cus_sibling',
+        email: 'broker@example.com',
+        deleted: false,
+      });
+      mockSubscriptionsList.mockResolvedValue({
+        data: [
+          { id: 'sub_old', status: 'canceled' },
+          { id: 'sub_live', status: 'active' },
+        ],
+      });
+
+      const { handleStripeWebhookEvent } = await import('@/lib/billing-store');
+      await handleStripeWebhookEvent({
+        type: 'customer.subscription.deleted',
+        data: {
+          object: {
+            id: 'sub_old',
+            customer: 'cus_sibling',
+            status: 'canceled',
+          },
+        },
+      } as never);
+
+      expect(mockSubscriptionsList).toHaveBeenCalledWith(
+        expect.objectContaining({ customer: 'cus_sibling' }),
+      );
+      expect(mockProfileUpdate).not.toHaveBeenCalled();
+    });
+
+    it('does not force free when agency is stamped to a different live subscription', async () => {
+      vi.resetModules();
+      vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_sibling_agency');
+      mockCustomersRetrieve.mockResolvedValue({
+        id: 'cus_agency',
+        email: 'broker@example.com',
+        deleted: false,
+      });
+      mockSubscriptionsList.mockResolvedValue({ data: [{ id: 'sub_old', status: 'canceled' }] });
+      mockAgencyBillingMaybeSingle.mockResolvedValue({
+        data: { stripe_subscription_id: 'sub_live', subscription_status: 'active' },
+        error: null,
+      });
+      mockSubscriptionsRetrieve.mockResolvedValue({ id: 'sub_live', status: 'active' });
+
+      const { handleStripeWebhookEvent } = await import('@/lib/billing-store');
+      await handleStripeWebhookEvent({
+        type: 'customer.subscription.deleted',
+        data: {
+          object: {
+            id: 'sub_old',
+            customer: 'cus_agency',
+            status: 'canceled',
+          },
+        },
+      } as never);
+
+      expect(mockSubscriptionsRetrieve).toHaveBeenCalledWith('sub_live');
+      expect(mockProfileUpdate).not.toHaveBeenCalled();
     });
   });
   describe('customer.subscription.updated — downgrade lock', () => {
