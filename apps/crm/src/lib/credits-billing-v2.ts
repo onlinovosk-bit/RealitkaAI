@@ -423,11 +423,17 @@ const REVOKED_SUBSCRIPTION_STATUSES = new Set(["canceled", "unpaid", "incomplete
  * Skutočný stav predplatného zo Stripe. Udalosť `checkout.session.completed` môže prísť oneskorene,
  * opakovane alebo až po `customer.subscription.deleted`; pravdu nesie Stripe, nie udalosť
  * (rovnaký princíp ako `syncAgencyBillingLifecycle`). Bez overenia sa neaktivuje nič (fail-closed).
+ *
+ * `packCredits: null` = v odpovedi nie sú položky na prečítanie → záloha z metadát relácie.
+ * Keď položky sú, `0` znamená „bez balíka“ (nie „nevieme“) — inak by replay po zrušení balíka
+ * znova zapísal `pack_credits` z metadát checkoutu a mesačný grant by pripisoval neplatené kredity.
  */
 async function loadLiveSubscriptionStatus(
   subscriptionId: string,
   reader?: StripeSubscriptionReader | null,
-): Promise<{ ok: true; status: string; seatQuantity: number | null } | { ok: false }> {
+): Promise<
+  { ok: true; status: string; seatQuantity: number | null; packCredits: number | null } | { ok: false }
+> {
   const stripe = reader ?? getStripe();
   if (!stripe) {
     console.error("[pricing-v2] plan checkout: STRIPE_SECRET_KEY chýba, stav predplatného sa nedá overiť");
@@ -435,11 +441,15 @@ async function loadLiveSubscriptionStatus(
   }
   try {
     const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+    const like = subscription as unknown as SubscriptionLike;
+    const items = like.items?.data;
+    const parsed = readPricingV2SubscriptionItems(like);
     return {
       ok: true,
       status: subscription.status,
       // Pravdu o počte maklérov nesie Stripe (quantity položky licencie), nie metadáta relácie.
-      seatQuantity: readPricingV2SubscriptionItems(subscription as unknown as SubscriptionLike).seatQuantity,
+      seatQuantity: parsed.seatQuantity,
+      packCredits: Array.isArray(items) && items.length > 0 ? parsed.packCredits : null,
     };
   } catch (err) {
     console.error("[pricing-v2] plan checkout: stav predplatného sa nepodarilo načítať", {
@@ -502,13 +512,22 @@ export async function fulfillPricingV2PlanCheckout(
   }
 
   // licensed_users = seats = quantity položky licencie v predplatnom; pásmo vyplýva z nej.
-  // Metadáta sú len záloha, keď Stripe položku licencie nevrátil (napr. env cien nie je nastavené).
+  // pack_credits rovnako zo Stripe položiek (subscription.updated už tak robí). Metadáta sú len
+  // záloha, keď Stripe položky nevrátil (napr. env cien nie je nastavené / prázdna items odpoveď).
   const users = live.seatQuantity ?? meta.users;
+  const packCredits = live.packCredits ?? meta.packCredits;
   const bandId = resolvePricingV2Band(users);
   const accountTier = PRICING_V2_BAND_ACCOUNT_TIER[bandId];
   if (users !== meta.users) {
     console.warn("[pricing-v2] plan checkout: Stripe quantity differs from metadata; using Stripe", {
       sessionId: session.id,
+    });
+  }
+  if (live.packCredits !== null && live.packCredits !== meta.packCredits) {
+    console.warn("[pricing-v2] plan checkout: Stripe pack differs from metadata; using Stripe", {
+      sessionId: session.id,
+      livePack: live.packCredits,
+      metaPack: meta.packCredits,
     });
   }
 
@@ -519,7 +538,7 @@ export async function fulfillPricingV2PlanCheckout(
     pricing_model: PRICING_V2_AGENCY_MODEL,
     pricing_band: bandId,
     licensed_users: users,
-    pack_credits: meta.packCredits,
+    pack_credits: packCredits,
     subscription_status: live.status,
     billing_source: "stripe",
     billing_updated_at: new Date().toISOString(),
@@ -571,7 +590,7 @@ export async function fulfillPricingV2PlanCheckout(
     pricing_model: PRICING_V2_AGENCY_MODEL,
     pricing_band: bandId,
     licensed_users: users,
-    pack_credits: meta.packCredits,
+    pack_credits: packCredits,
     subscription_status: live.status,
   });
 }

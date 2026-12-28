@@ -608,6 +608,7 @@ describe("fulfillPricingV2PlanCheckout (kritériá 2, 3)", () => {
       pricing_band: "network",
       account_tier: "enterprise",
       pricing_model: "v2",
+      pack_credits: 100,
     });
     // network 175 + balík 100
     expect(rpc.grantCalls[0].amount).toBe(275);
@@ -623,7 +624,55 @@ describe("fulfillPricingV2PlanCheckout (kritériá 2, 3)", () => {
       items: { data: [{ quantity: 1, price: { id: PRICE.STRIPE_PRICE_V3_PACK_100 } }] },
     }));
     expect(await fulfillPricingV2PlanCheckout(planSession())).toBe(true);
-    expect(db.agencies[0]).toMatchObject({ licensed_users: 3, seats: 3, pricing_band: "team" });
+    expect(db.agencies[0]).toMatchObject({ licensed_users: 3, seats: 3, pricing_band: "team", pack_credits: 100 });
+  });
+
+  it("replay po zmene balíka: pack_credits berie zo Stripe položiek, nie z metadát pôvodného checkoutu", async () => {
+    stubAllPrices();
+    // Metadáta relácie stále hovoria balík 100; live predplatné už balík nemá (zrušený v portáli).
+    h.subRetrieve.mockImplementation(async (id: string) => ({
+      id,
+      status: "active",
+      customer: "cus_test",
+      items: {
+        data: [{ quantity: 3, price: { id: PRICE.STRIPE_PRICE_V3_SEAT_MONTHLY } }],
+      },
+    }));
+    db.agencies = [
+      {
+        id: AGENCY,
+        pricing_model: "v2",
+        pricing_band: "team",
+        pack_credits: 0,
+        licensed_users: 3,
+        subscription_status: "active",
+        stripe_subscription_id: "sub_1",
+        seats: 3,
+      },
+    ];
+    expect(await fulfillPricingV2PlanCheckout(planSession())).toBe(true);
+    expect(db.agencies[0]).toMatchObject({ pack_credits: 0, licensed_users: 3, pricing_band: "team" });
+    // team 60 + balík 0 — nesmie sa vrátiť 160 z metadát checkoutu
+    expect(rpc.grantCalls[0]).toMatchObject({ agencyId: AGENCY, amount: 60 });
+  });
+
+  it("replay po upgrade balíka: live pack 300 prepíše zastarané packCredits=100 z metadát", async () => {
+    stubAllPrices();
+    h.subRetrieve.mockImplementation(async (id: string) => ({
+      id,
+      status: "active",
+      customer: "cus_test",
+      items: {
+        data: [
+          { quantity: 3, price: { id: PRICE.STRIPE_PRICE_V3_SEAT_MONTHLY } },
+          { quantity: 1, price: { id: PRICE.STRIPE_PRICE_V3_PACK_300 } },
+        ],
+      },
+    }));
+    expect(await fulfillPricingV2PlanCheckout(planSession())).toBe(true);
+    expect(db.agencies[0]).toMatchObject({ pack_credits: 300, licensed_users: 3, pricing_band: "team" });
+    // team 60 + balík 300
+    expect(rpc.grantCalls[0]).toMatchObject({ amount: 360 });
   });
 
   it("duplicate webhook: entitlements idempotent, second call reports success without a second grant", async () => {
