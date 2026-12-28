@@ -153,6 +153,19 @@ describe("billing credits panel verification", () => {
     expect(checkoutRoute).toMatch(/status:\s*409|409,/);
   });
 
+  it("legacy subscription profile sync retrieves live Stripe status (not event payload)", () => {
+    // #962 gated on event.status only; delayed subscription.updated with
+    // status=active after cancel could re-grant unpaid profiles.account_tier.
+    const billingStore = fs.readFileSync(
+      path.join(CRM_ROOT, "src/lib/billing-store.ts"),
+      "utf8",
+    );
+    expect(billingStore).toContain("syncLegacySubscriptionProfile");
+    expect(billingStore).toContain("loadLiveSubscriptionForLegacyProfileSync");
+    expect(billingStore).toContain("subscriptions.retrieve");
+    expect(billingStore).toContain("cannot verify live Stripe status");
+  });
+
   it("credits expire surfaces DB errors and refuses wipe of current grant", () => {
     const grantEngine = fs.readFileSync(
       path.join(CRM_ROOT, "src/lib/credits/grant-engine.ts"),

@@ -87,6 +87,104 @@ const PROFILE_ENTITLING_STATUSES = new Set(["active", "trialing", "past_due"]);
  */
 const PROFILE_CLEAR_STATUSES = new Set(["canceled", "unpaid", "incomplete_expired"]);
 
+/**
+ * Live subscription for legacy profile sync. Same rule as
+ * `syncAgencyBillingLifecycle` / Pricing v2: webhook payloads can arrive out of
+ * order or replay with a stale `status`, so entitlements must follow Stripe
+ * retrieve — not `event.data.object`.
+ *
+ * `resource_missing` → canceled shell (subscription already gone).
+ * Other retrieve failures → null (caller must fail closed so Stripe retries).
+ */
+async function loadLiveSubscriptionForLegacyProfileSync(
+  subscriptionId: string,
+  event: Stripe.Event,
+): Promise<Stripe.Subscription | null> {
+  const stripe = getStripe();
+  if (!stripe) {
+    console.error("[billing] legacy subscription sync: STRIPE_SECRET_KEY missing", {
+      subscriptionId,
+      type: event.type,
+    });
+    return null;
+  }
+  try {
+    return await stripe.subscriptions.retrieve(subscriptionId);
+  } catch (err) {
+    const code = (err as { code?: unknown } | null)?.code;
+    if (code === "resource_missing") {
+      // Deleted/missing sub: treat as canceled so we clear paid profile tier.
+      return {
+        id: subscriptionId,
+        object: "subscription",
+        status: "canceled",
+        items: { object: "list", data: [], has_more: false, url: "" },
+      } as Stripe.Subscription;
+    }
+    console.error("[billing] legacy subscription sync: retrieve failed", {
+      subscriptionId,
+      type: event.type,
+      code: code ?? null,
+    });
+    return null;
+  }
+}
+
+/**
+ * Apply legacy (non-v2) subscription lifecycle to `profiles.account_tier`.
+ * Runs outside the activity-logging try/catch so retrieve/DB failures propagate
+ * to the webhook route (non-2xx → Stripe retries).
+ */
+async function syncLegacySubscriptionProfile(event: Stripe.Event): Promise<void> {
+  const object = event.data.object as Stripe.Subscription;
+  if (!object?.id || !object.customer) return;
+
+  if (event.type === "customer.subscription.deleted") {
+    // Type is source of truth for cancel (same as Pricing v2 revoke path).
+    await syncAccountTier(object.customer as string, null, { forceFree: true });
+    return;
+  }
+
+  if (
+    event.type !== "customer.subscription.created" &&
+    event.type !== "customer.subscription.updated"
+  ) {
+    return;
+  }
+
+  const live = await loadLiveSubscriptionForLegacyProfileSync(object.id, event);
+  if (!live) {
+    throw new Error(
+      `Legacy subscription event: cannot verify live Stripe status (${event.type} ${object.id})`,
+    );
+  }
+
+  const priceId = live.items?.data?.[0]?.price?.id ?? object.items?.data?.[0]?.price?.id;
+  const status = typeof live.status === "string" ? live.status : null;
+
+  if (event.type === "customer.subscription.created") {
+    await syncAccountTier(object.customer as string, priceId, {
+      resetLock: true,
+      subscriptionStatus: status,
+    });
+    return;
+  }
+
+  // updated — enterprise downgrade lock still uses event previous_attributes
+  // (only present on the webhook). Current price/status come from live retrieve.
+  const previousPriceId: string | undefined = (event.data.previous_attributes as {
+    items?: { data?: Array<{ price?: { id?: string } }> };
+  } | undefined)?.items?.data?.[0]?.price?.id;
+  const wasEnterprise = isEnterprisePriceId(previousPriceId);
+  const isEnterprise = isEnterprisePriceId(priceId);
+  const isDowngradeFromEnterprise = wasEnterprise && !isEnterprise;
+
+  await syncAccountTier(object.customer as string, priceId, {
+    ...(isDowngradeFromEnterprise ? { lockDowngrade: true } : { resetLock: isEnterprise }),
+    subscriptionStatus: status,
+  });
+}
+
 async function syncAccountTier(
   stripeCustomerIdOrAuthUserId: string,
   priceId: string | null | undefined,
@@ -703,6 +801,14 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
     return { ok: true };
   }
 
+  // Legacy (non-v2) subscription → profiles. Must use live Stripe status, not the
+  // event payload: a delayed subscription.updated with status=active after cancel
+  // would otherwise re-grant unpaid account_tier while agency lifecycle stays revoked.
+  // Outside the activity try/catch so retrieve failure returns non-2xx to Stripe.
+  if (SUBSCRIPTION_LIFECYCLE_EVENTS.has(event.type)) {
+    await syncLegacySubscriptionProfile(event);
+  }
+
   try {
     if (event.type === "checkout.session.completed") {
       // Pricing checkouts (seat/top-up/starter-pack) are applied by
@@ -751,13 +857,7 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
     }
 
     if (event.type === "customer.subscription.created") {
-      const subscription = object as Stripe.Subscription;
-      const priceId = subscription.items.data[0]?.price.id;
-      await syncAccountTier(object.customer as string, priceId, {
-        resetLock: true,
-        subscriptionStatus: subscription.status,
-      });
-
+      // Profile sync already applied via syncLegacySubscriptionProfile (live status).
       await createActivity({
         leadId: null,
         type: "Billing",
@@ -773,31 +873,7 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
     }
 
     if (event.type === "customer.subscription.updated") {
-      const subscription = object as Stripe.Subscription;
-      const newPriceId = subscription.items.data[0]?.price.id;
-      // Stripe fills `previous_attributes` only with the fields that changed, so
-      // an absent `items` means the price did not move at all — a renewal, a
-      // payment-method swap, a cancel_at_period_end flip. The old code compared
-      // that `undefined` straight against the env vars, and production has no
-      // STRIPE_PRICE_ENTERPRISE, so `undefined === undefined` made every such
-      // event look like a downgrade out of Enterprise. Anyone not on
-      // MARKET_VISION got tier_locked_at stamped on the next renewal and was
-      // told to "restore the Enterprise plan" they had never bought.
-      const previousPriceId: string | undefined = (event.data.previous_attributes as any)?.items
-        ?.data?.[0]?.price?.id;
-      const wasEnterprise = isEnterprisePriceId(previousPriceId);
-      const isEnterprise = isEnterprisePriceId(newPriceId);
-      const isDowngradeFromEnterprise = wasEnterprise && !isEnterprise;
-
-      await syncAccountTier(
-        object.customer as string,
-        newPriceId,
-        {
-          ...(isDowngradeFromEnterprise ? { lockDowngrade: true } : { resetLock: isEnterprise }),
-          subscriptionStatus: subscription.status,
-        },
-      );
-
+      // Profile sync already applied via syncLegacySubscriptionProfile (live status).
       await createActivity({
         leadId: null,
         type: "Billing",
@@ -813,8 +889,7 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
     }
 
     if (event.type === "customer.subscription.deleted") {
-      await syncAccountTier(object.customer as string, null, { forceFree: true });
-
+      // Profile sync already applied via syncLegacySubscriptionProfile (forceFree).
       await createActivity({
         leadId: null,
         type: "Billing",
