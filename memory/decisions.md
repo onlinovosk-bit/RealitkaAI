@@ -1,3 +1,10 @@
+## 2026-12-28 — BUILD: Nezávislosť a dáta (5 medzier + titulka, jeden PR na review)
+**GO:** Founder 28. 12. 2026: zatvoriť 5 medzier voči AIRAmax „Nezávislosť a dáta“ (okrem EÚ-only hostingu, ten sa netvrdí), jeden PR, bez merge a bez zásahu do PROD/Stripe/Vercel.
+**Čo:** (1–3) VOP a DPA v3.0 (7.4/11.2 bez výnimky, 7.5/9.1 vymazanie do 30 dní od skončenia, zálohy 90 dní), `/terms` bez návrhového pruhu, nová `/legal/dpa`, postup mazania `docs/ops/agency-data-deletion/`; (4) export `GET /api/settings/data-export` + karta v Nastaveniach; (5) migrácia `20261228090000_agency_isolation_close` (NEAPLIKOVANÁ) + RLS testy + balík `prod-packages/agency-isolation-close`; (6) sekcia na titulke.
+**Dôkaz:** RLS testy pred migráciou 5 zlyhaní, po nej zelené (tests/rls 81/81); export e2e v prehliadači (ZIP, 0 cudzích riadkov, 403 pre makléra); legal-texts 21 testov; marketing 102/102. Plný CRM vitest: 3 zlyhania, všetky aj na čistom `main` (auth-email-tests ×2, outreach-contract List-Unsubscribe).
+**Otvorené:** právnik (VOP/DPA), potvrdenie nezávislosti ONLINOVO, aplikácia migrácie do PROD ručne PRED zverejnením titulky, RLS balík D (compute_bri_score_v2, record_brief_*, cron RPC), automatizácia mazania, oznámenie zmeny VOP 30 dní vopred. Detail: `docs/reports/2026-12-28-nezavislost-a-data.md`.
+**Rollback:** revert commitov PR; migrácia má `rollback.sql`.
+
 ## 2026-12-27 — BUILD: pravdivý predajný vstup (V1, Fáza 1, draft PR)
 **GO:** Founder 27. 12. 2026 poslal na vykonanie `docs/prompts/master-prompt-v1-predajny-stav.md`. Merge, flagy a znenie VOP v GO nie sú.
 **Čo:** titulka vedie na `/register`, nepredáva kredity (checkout ich nepredáva), akcia 9 z 12 po 31. 12. 2026 zmizne sama, ceny nad 20 maklérov zodpovedajú variantu A+ (GO 2026-10-21), pätička nesie prevádzkovateľa a právne odkazy. `/privacy-policy` menuje prevádzkovateľa, `/privacy` všetkých sub-procesorov.
