@@ -134,9 +134,9 @@ Zastúpený: [___________]
 - (c) import a validáciu dát;
 - (d) verifikáciu úplnosti s Zákazníkom.
 
-7.3. **Exit migrácia.** Po ukončení zmluvy Zákazník má 30-dňovú prechodnú lehotu na export dát. Poskytovateľ poskytne rozumnú súčinnosť pri exit migrácii. Nadštandardná súčinnosť (napr. prispôsobený export formát) podlieha osobitnej dohode a prípadnej úhrade.
+7.3. **Exit migrácia.** Zákazník môže Údaje Zákazníka exportovať kedykoľvek počas trvania zmluvy a na žiadosť doručenú do 14 dní od skončenia zmluvy podľa VOP čl. 7.2 a 7.5. Poskytovateľ vymaže aktívne Údaje Zákazníka najneskôr do 30 dní od skončenia zmluvy (zálohy najneskôr do 90 dní). Poskytovateľ poskytne rozumnú súčinnosť pri exit migrácii. Nadštandardná súčinnosť (napr. prispôsobený export formát) podlieha osobitnej dohode a prípadnej úhrade.
 
-7.4. **Zákaz použitia na tréning.** Poskytovateľ nepoužíva Údaje Zákazníka na tréning AI modelov sprístupnených tretím stranám (viď VOP čl. 7.4).
+7.4. **Zákaz použitia na tréning.** Poskytovateľ nepoužíva Údaje Zákazníka na tréning, fine-tuning ani iné vylepšovanie AI modelov, a to ani vlastných, ani modelov tretích strán (viď VOP čl. 7.4).
 
 ---
 
@@ -149,7 +149,7 @@ Zastúpený: [___________]
 - (b) súhrn z posledného penetračného testu;
 - (c) prehľad certifikácií a auditov.
 
-8.3. **Umiestnenie dát:** EU (Frankfurt am Main, Nemecko). Zmena regiónu len po predchádzajúcom súhlase Zákazníka.
+8.3. **Umiestnenie dát:** podľa zoznamu subprocesorov v Prílohe A DPA (časť spracúvania prebieha v USA na základe SCC). Zmluvné spracúvanie výlučne v EÚ nie je súčasťou štandardnej ponuky; na žiadosť Zákazníka sa dá dohodnúť individuálne.
 
 8.4. **Šifrovanie:**
 - prenose: TLS 1.3

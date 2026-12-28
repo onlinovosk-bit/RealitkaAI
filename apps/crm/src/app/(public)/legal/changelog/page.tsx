@@ -7,6 +7,16 @@ export const metadata = {
 
 const releases = [
   {
+    version: "v3.0",
+    date: "1. februára 2027",
+    items: [
+      "VOP a DPA: žiadny tréning AI modelov na dátach zákazníka, bez výnimky.",
+      "VOP a DPA: vymazanie aktívnych dát najneskôr do 30 dní od ukončenia zmluvy.",
+      "VOP: export dát kedykoľvek, nepredaj dát tretím stranám, oddelenie dát agentúr.",
+      "Odstránené tvrdenie o spracúvaní výlučne v EÚ; DPA je verejne dostupné na /legal/dpa.",
+    ],
+  },
+  {
     version: "v2.5",
     date: "5. októbra 2026",
     items: [

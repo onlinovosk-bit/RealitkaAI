@@ -26,7 +26,9 @@
     "cleanup:smoke:dry": "npx tsx ../../scripts/cleanup-smoke-profiles.ts --dry-run",
     "demo-ops:import-prospects": "npx tsx scripts/demo-ops/import-prospects.ts",
     "judge": "node scripts/judge.mjs",
-    "typecheck": "node scripts/typecheck-baseline.mjs"
+    "typecheck": "node scripts/typecheck-baseline.mjs",
+    "legal:build": "node scripts/legal/build-legal-texts.mjs",
+    "legal:check": "node scripts/legal/build-legal-texts.mjs --check"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.91.1",

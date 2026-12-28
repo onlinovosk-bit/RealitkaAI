@@ -21,7 +21,12 @@ const publicItems = [
   {
     title: "VOP / Terms",
     href: "/terms",
-    description: "Zmluvné podmienky pre self-serve režim, fair use, technické limity a export dát.",
+    description: "Zmluvné podmienky: vlastníctvo dát, export kedykoľvek, vymazanie do 30 dní, fair use a technické limity.",
+  },
+  {
+    title: "DPA — zmluva o spracúvaní osobných údajov",
+    href: "/legal/dpa",
+    description: "GDPR čl. 28: subprocesori, bez tréningu AI na vašich dátach, vymazanie do 30 dní po skončení zmluvy.",
   },
   {
     title: "Security & Compliance",
