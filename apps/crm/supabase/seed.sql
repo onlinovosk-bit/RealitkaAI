@@ -58,3 +58,32 @@ SET
   name = EXCLUDED.name,
   slug = EXCLUDED.slug,
   is_active = EXCLUDED.is_active;
+
+
+-- RLS-PARITY: table granty pre rolu `authenticated`, aké má PROD (default privileges Supabase dashboardu).
+-- Čistý replay migrácií ich nevytvorí, takže pri `permission denied` RLS politika vôbec nebežala a testy prechádzali
+-- naprázdno. Granty sú presne v rozsahu existujúcich politík (RLS ostáva jedinou bránou). Tento súbor beží len pri
+-- `supabase db reset` (CI, lokálna DB), NIKDY v PROD.
+DO $parity$
+DECLARE
+  g record;
+BEGIN
+  FOR g IN
+    SELECT * FROM (VALUES
+      ('properties',               'select, insert, update, delete'),
+      ('activities',               'select, insert'),
+      ('buyer_events',             'select, insert, update, delete'),
+      ('buyer_intents',            'select, insert, update, delete'),
+      ('profiles',                 'select'),
+      ('competitor_monitoring',    'select, insert, update, delete'),
+      ('competitor_activity_logs', 'select, insert, update, delete'),
+      ('demand_signals',           'select'),
+      ('strategic_alerts',         'select')
+    ) AS t(tbl, privs)
+  LOOP
+    IF to_regclass('public.' || g.tbl) IS NOT NULL THEN
+      EXECUTE format('GRANT %s ON public.%I TO authenticated', g.privs, g.tbl);
+    END IF;
+  END LOOP;
+END
+$parity$;
