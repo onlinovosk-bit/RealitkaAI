@@ -138,6 +138,23 @@ describe("billing credits panel verification", () => {
     );
   });
 
+  it("legacy subscription profile sync prefers seat price over items.data[0]", () => {
+    // Owner Cockpit (or another add-on) may sit at data[0]; agencies already
+    // use seatItemOf. Profile sync must scan for SEAT_TIER prices too, or a
+    // portal office→solo downgrade leaves unpaid enterprise on profiles.
+    const billingStore = fs.readFileSync(
+      path.join(CRM_ROOT, "src/lib/billing-store.ts"),
+      "utf8",
+    );
+    expect(billingStore).toContain("legacySubscriptionPlanPriceId");
+    expect(billingStore).toMatch(
+      /legacySubscriptionPlanPriceId\(\s*subscription\.items\?\.data\s*\)/,
+    );
+    expect(billingStore).not.toMatch(
+      /const (?:priceId|newPriceId) = subscription\.items\.data\[0\]\?\.price\.id/,
+    );
+  });
+
   it("classic plan Checkout refuses a second live subscription", () => {
     const billingStore = fs.readFileSync(
       path.join(CRM_ROOT, "src/lib/billing-store.ts"),

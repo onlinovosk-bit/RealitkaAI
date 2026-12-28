@@ -307,6 +307,32 @@ describe('billing-store', () => {
     });
   });
 
+  describe('legacySubscriptionPlanPriceId', () => {
+    it('prefers a known seat price when Owner Cockpit is items.data[0]', async () => {
+      vi.resetModules();
+      vi.stubEnv('STRIPE_PRICE_SOLO_SEAT', 'price_solo_seat_live');
+      vi.stubEnv('STRIPE_PRICE_OWNER_COCKPIT', 'price_cockpit_live');
+
+      const { legacySubscriptionPlanPriceId } = await import('@/lib/billing-store');
+      expect(
+        legacySubscriptionPlanPriceId([
+          { price: { id: 'price_cockpit_live' } },
+          { price: { id: 'price_solo_seat_live' } },
+        ]),
+      ).toBe('price_solo_seat_live');
+    });
+
+    it('falls back to items.data[0] for classic single-item subscriptions', async () => {
+      vi.resetModules();
+      vi.stubEnv('STRIPE_PRICE_PRO', 'price_pro_classic');
+
+      const { legacySubscriptionPlanPriceId } = await import('@/lib/billing-store');
+      expect(
+        legacySubscriptionPlanPriceId([{ price: { id: 'price_pro_classic' } }]),
+      ).toBe('price_pro_classic');
+    });
+  });
+
   describe('isPricingCheckoutMetadata', () => {
     it('recognizes seat / top-up / starter-pack checkout types', async () => {
       const { isPricingCheckoutMetadata } = await import('@/lib/billing-store');
@@ -471,6 +497,54 @@ describe('billing-store', () => {
         ui_role: 'agent',
       });
       expect(mockProfileUpdateEq).toHaveBeenCalledWith('auth_user_id', 'user-from-email');
+    });
+
+    it('syncs seat tier when Owner Cockpit is items.data[0] after office→solo downgrade', async () => {
+      // Seat Checkout attaches cockpit as a second line item. Stripe does not
+      // guarantee item order; if cockpit is data[0], resolvePlanKey → unknown
+      // and the old data[0]-only path left profiles.account_tier=enterprise.
+      vi.resetModules();
+      vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test');
+      vi.stubEnv('STRIPE_PRICE_SOLO_SEAT', 'price_solo_seat');
+      vi.stubEnv('STRIPE_PRICE_OFFICE_SEAT', 'price_office_seat');
+      vi.stubEnv('STRIPE_PRICE_OWNER_COCKPIT', 'price_owner_cockpit');
+      mockCustomersRetrieve.mockResolvedValue({
+        id: 'cus_seat_cockpit',
+        email: 'broker@example.com',
+        deleted: false,
+      });
+
+      const { handleStripeWebhookEvent } = await import('@/lib/billing-store');
+      await handleStripeWebhookEvent({
+        type: 'customer.subscription.updated',
+        data: {
+          object: {
+            id: 'sub_seat_cockpit',
+            customer: 'cus_seat_cockpit',
+            status: 'active',
+            items: {
+              data: [
+                { price: { id: 'price_owner_cockpit' } },
+                { price: { id: 'price_solo_seat' } },
+              ],
+            },
+          },
+          previous_attributes: {
+            items: {
+              data: [
+                { price: { id: 'price_owner_cockpit' } },
+                { price: { id: 'price_office_seat' } },
+              ],
+            },
+          },
+        },
+      } as never);
+
+      expect(mockProfileUpdate).toHaveBeenCalled();
+      expect(mockProfileUpdate.mock.calls[0][0]).toMatchObject({
+        account_tier: 'starter',
+        ui_role: 'agent',
+      });
     });
 
     it('forces free on subscription.deleted', async () => {
