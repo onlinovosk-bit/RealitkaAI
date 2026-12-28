@@ -416,6 +416,11 @@ describe("credits-billing", () => {
           cockpit_tier: "owner",
           stripe_customer_id: "cus_1",
           stripe_subscription_id: "sub_1",
+          // Prior Pricing v2 leftovers must not survive into legacy seat grants.
+          pricing_model: null,
+          pricing_band: null,
+          licensed_users: null,
+          pack_credits: 0,
         }),
         "id",
         "agency-1",

@@ -108,6 +108,18 @@ describe("billing credits panel verification", () => {
     expect(checkoutRoute).toMatch(/409/);
   });
 
+  it("legacy seat fulfill clears Pricing v2 leftovers (no band over-grant)", () => {
+    const billing = fs.readFileSync(
+      path.join(CRM_ROOT, "src/lib/credits-billing.ts"),
+      "utf8",
+    );
+    expect(billing).toContain("applySeatCheckoutEntitlements");
+    expect(billing).toMatch(/pricing_model:\s*null/);
+    expect(billing).toMatch(/pricing_band:\s*null/);
+    expect(billing).toMatch(/licensed_users:\s*null/);
+    expect(billing).toMatch(/pack_credits:\s*0/);
+  });
+
   it("top-up purchase cannot leave a ledger row without the balance", () => {
     const billing = fs.readFileSync(
       path.join(CRM_ROOT, "src/lib/credits-billing.ts"),
