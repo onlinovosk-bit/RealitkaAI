@@ -2,10 +2,10 @@
 
 **Data Processing Agreement podľa čl. 28 Nariadenia (EÚ) 2016/679 (GDPR)**
 
-**Prevádzkovateľ (Controller):** Zákazník (ďalej len „Prevádzkovateľ")
-**Sprostredkovateľ (Processor):** Revolis.AI (ďalej len „Sprostredkovateľ")
-**Účinnosť od:** 15. apríla 2026
-**Verzia:** 2.0
+**Prevádzkovateľ (Controller):** Zákazník (ďalej len „Prevádzkovateľ“)
+**Sprostredkovateľ (Processor):** ONLINOVO, s. r. o. (prevádzkovateľ platformy Revolis.AI), Štúrova 130/25, 058 01 Poprad, IČO: 54166942 (ďalej len „Sprostredkovateľ“)
+**Účinnosť od:** 1. februára 2027
+**Verzia:** 3.0
 
 ---
 
@@ -65,7 +65,8 @@
    - (d) **zálohovanie:** denné automatické zálohy so šifrovaním, testovanie obnovy;
    - (e) **monitorovanie:** kontinuálne monitorovanie prístupu, detekcia anomálií;
    - (f) **penetračné testy:** minimálne ročne, s poskytnutím súhrnu výsledkov na vyžiadanie;
-   - (g) **školenia:** pravidelné školenia zamestnancov v oblasti ochrany osobných údajov.
+   - (g) **školenia:** pravidelné školenia zamestnancov v oblasti ochrany osobných údajov;
+   - (h) **oddelenie dát prevádzkovateľov:** logická izolácia osobných údajov jednotlivých prevádzkovateľov na úrovni databázy.
 
 3.4.1. Detailný prehľad bezpečnostných kontrol je vedený v dokumente `ANNEX-G-SECURITY-CONTROLS-SCHEDULE.md`, ktorý sa považuje za referenčný technický dodatok k tejto DPA.
 
@@ -88,22 +89,28 @@
 
 4.5. Sprostredkovateľ nesie voči Prevádzkovateľovi plnú zodpovednosť za plnenie povinností subprocesorov.
 
-### Príloha A — Zoznam subprocesorov (aktuálny k 15. aprílu 2026)
+### Príloha A — Zoznam subprocesorov
 
-| Subprocesor | Účel | Sídlo / Región dát | Záruky |
+Zoznam sa zhoduje s aktuálnym verejným zoznamom na stránke Sub-procesori (`/legal/sub-processors`).
+
+| Subprocesor | Účel | Krajina | Záruky |
 |---|---|---|---|
-| Supabase Inc. | Databáza, autentifikácia, real-time | EU (Frankfurt, DE / Dublin, IE) | SOC 2 Type II, GDPR DPA |
-| Vercel Inc. | Hosting, CDN, edge computing | EU (Frankfurt, DE) | SOC 2 Type II, GDPR DPA |
-| OpenAI / Anthropic | AI inference (generovanie odporúčaní) | EU endpoint / Data Processing Addendum | Zero data retention, no training |
-| Twilio Inc. | SMS/telefónna komunikácia (ak aktivované) | USA/EU routing | SCC + DPA |
-| Stripe Inc. | Spracovanie platieb | EU (Dublin, IE) | PCI DSS Level 1, GDPR DPA |
-| Resend Inc. | Transakčné e-maily | EU endpoint | GDPR DPA |
+| Supabase | Databáza, autentifikácia | USA/EÚ | SCC |
+| Vercel | Hosting, deployment | USA | SCC |
+| OpenAI | AI engine | USA | SCC |
+| Anthropic | AI spracovanie textu (triedenie dopytov, návrhy textov, zhrnutia, extrakcia dopytu) | USA | SCC |
+| Resend | Transakčné emaily | USA | SCC |
+| Stripe | Platby, billing | USA/EÚ | SCC |
+| Twilio | SMS notifikácie | USA | SCC |
+| Google Analytics | Analytika webu vrátane identifikátora relácie na priradenie dopytu | USA | SCC |
+
+**AI subprocesori (OpenAI, Anthropic).** Sprostredkovateľ ich využíva výlučne cez komerčné rozhrania (API), ktorých podmienky zakazujú použitie obsahu zákazníka na tréning modelov, a nezapína žiadne zdieľanie dát na tento účel (bod 11.3). AI subprocesori môžu vstupy a výstupy krátkodobo uchovávať na účely bezpečnosti a prevencie zneužitia podľa svojich zverejnených podmienok (OpenAI najviac 30 dní); takto uchované dáta sa nepoužívajú na tréning.
 
 ---
 
 ## ČLÁNOK 5 — CEZHRANIČNÉ PRENOSY DÁT
 
-5.1. Sprostredkovateľ spracúva osobné údaje primárne v dátových centrách na území EÚ.
+5.1. Sprostredkovateľ spracúva osobné údaje v dátových centrách subprocesorov uvedených v Prílohe A. Časť spracúvania prebieha v USA; Sprostredkovateľ nezaručuje spracúvanie výlučne na území Európskej únie.
 
 5.2. V prípade prenosu osobných údajov mimo EÚ/EHP Sprostredkovateľ zabezpečí primeranú úroveň ochrany prostredníctvom:
    - (a) rozhodnutia Európskej komisie o primeranosti (čl. 45 GDPR), alebo
@@ -180,13 +187,13 @@
 
 ## ČLÁNOK 9 — VRÁTENIE A VYMAZANIE ÚDAJOV
 
-9.1. Po ukončení hlavnej zmluvy (VOP/MSA) Sprostredkovateľ:
-   - (a) na žiadosť Prevádzkovateľa vráti osobné údaje vo štruktúrovanom, bežne používanom a strojovo čitateľnom formáte (CSV, JSON), alebo
-   - (b) vymaže osobné údaje zo všetkých produkčných systémov do 30 dní po uplynutí 30-dňovej prechodnej lehoty (spolu 60 dní od ukončenia zmluvy).
+9.1. Po ukončení hlavnej zmluvy (VOP/MSA) z akéhokoľvek dôvodu Sprostredkovateľ:
+   - (a) na žiadosť Prevádzkovateľa doručenú do 14 dní od ukončenia zmluvy vráti osobné údaje vo štruktúrovanom, bežne používanom a strojovo čitateľnom formáte (CSV), a
+   - (b) najneskôr do 30 dní od ukončenia hlavnej zmluvy vymaže osobné údaje zo všetkých produkčných systémov.
 
 9.2. Záložné kópie obsahujúce osobné údaje budú vymazané v rámci bežného retenčného cyklu záloh, najneskôr do 90 dní od ukončenia zmluvy.
 
-9.3. Sprostredkovateľ na žiadosť Prevádzkovateľa poskytne písomné potvrdenie o vykonanom vymazaní.
+9.3. Sprostredkovateľ na žiadosť Prevádzkovateľa poskytne písomné potvrdenie o vykonanom vymazaní. Sprostredkovateľ zabezpečí, aby subprocesori osobné údaje vymazali alebo vrátili v súlade s touto DPA; krátkodobé uchovanie u AI subprocesorov podľa Prílohy A tým nie je dotknuté.
 
 9.4. Sprostredkovateľ je oprávnený uchovať osobné údaje nad rámec lehôt uvedených v tomto článku len v rozsahu vyžadovanom právnymi predpismi (napr. daňové, účtovné povinnosti). O takomto uchovaní informuje Prevádzkovateľa.
 
@@ -211,9 +218,11 @@
 11.2. Sprostredkovateľ nesmie použiť osobné údaje na sekundárne alebo nezlučiteľné účely (purpose drift), najmä na:
 - (a) profilovanie alebo scoring mimo dohodnutého účelu služby;
 - (b) interné komerčné využitie nesúvisiace s poskytovaním služieb Prevádzkovateľovi;
-- (c) tréning modelov pre tretie strany.
+- (c) tréning, fine-tuning alebo iné vylepšovanie modelov umelej inteligencie alebo strojového učenia, a to ani vlastných, ani modelov tretích strán, a ani s osobnými údajmi v pseudonymizovanej, agregovanej alebo anonymizovanej podobe.
 
-11.3. Každé nové spracovateľské použitie osobných údajov, ktoré nie je výslovne pokryté touto DPA, vyžaduje predchádzajúci písomný súhlas Prevádzkovateľa a aktualizáciu tejto DPA.
+11.3. Sprostredkovateľ využíva AI subprocesorov výlučne cez komerčné rozhrania (API), ktorých podmienky zakazujú použitie obsahu na tréning modelov, a nezapína ani neodsúhlasí žiadne zdieľanie dát na tento účel. Sprostredkovateľ nepredáva ani neposkytuje osobné údaje tretím stranám za protihodnotu.
+
+11.4. Každé nové spracovateľské použitie osobných údajov, ktoré nie je výslovne pokryté touto DPA, vyžaduje predchádzajúci písomný súhlas Prevádzkovateľa a aktualizáciu tejto DPA.
 
 ---
 
@@ -260,6 +269,6 @@
 
 ---
 
-**Revolis.AI**
-Účinné od: 15. apríla 2026
-Verzia: 2.0
+**ONLINOVO, s. r. o. — Revolis.AI**
+Účinné od: 1. februára 2027
+Verzia: 3.0

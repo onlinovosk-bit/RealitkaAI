@@ -30,7 +30,6 @@ const CUSTOMER_FACING = [
   ...walk(path.join(SRC, "components/landing")),
   ...walk(path.join(SRC, "components/billing/v2")),
   ...walk(path.join(SRC, "app/(marketing)/landing")),
-  path.join(SRC, "app/(public)/terms/terms-v2.ts"),
   path.join(SRC, "app/(public)/terms/page.tsx"),
 ];
 

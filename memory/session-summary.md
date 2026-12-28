@@ -1,3 +1,16 @@
+## Session 2026-12-28 (Nezávislosť a dáta — 5 medzier + titulka)
+### Dokončené
+- Export údajov agentúry: `apps/crm/src/lib/data-export/*`, `api/settings/data-export`, `components/settings/DataExportCard.tsx`; unit + RLS testy.
+- Migrácia `20261228090000_agency_isolation_close.sql` (NEAPLIKOVANÁ) + `tests/rls/agency-isolation-close-rls.test.ts` + `docs/ops/prod-packages/agency-isolation-close/`.
+- VOP a DPA v3.0 (`apps/crm/docs/legal/`), `/terms`, `/legal/dpa`, generátor `scripts/legal/build-legal-texts.mjs`, postup mazania `docs/ops/agency-data-deletion/`.
+- Sekcia „Nezávislosť a dáta“ v `apps/marketing/public/index.html`.
+### Rozpracované / Pending
+- Právnik schváli VOP/DPA; founder potvrdí nezávislosť ONLINOVO; migrácia do PROD ručne pred zverejnením titulky; RLS balík D; automatizácia mazania.
+### Kľúčové súbory zmenené
+- `docs/reports/2026-12-28-nezavislost-a-data.md` (zdroj pravdy: checklist pred/po merge).
+### Ďalší krok
+Founder: review PR, právne schválenie, potom `verify.sql` + aplikácia migrácie v PROD a až potom merge titulky.
+
 ## Session 2026-12-27 (V1 predajný stav, Fáza 0 a web časť Fázy 1)
 ### Dokončené
 - Baseline na `dc65b19e`: build OK, lint 0, typecheck 50, zmluva API 0 nových; vitest 3853 prešlo, 7 zlyhaní + 1 zlyhaný súbor iba pre chýbajúcu lokálnu Supabase.

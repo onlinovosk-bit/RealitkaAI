@@ -1,30 +1,10 @@
 import LegalPageShell from "@/components/legal/legal-page-shell";
+import { SUB_PROCESSORS } from "@/lib/legal/sub-processors";
 
 export const metadata = {
   title: "Sub-procesori – Revolis.AI",
   description: "Zoznam cloudových sub-procesorov Revolis.AI a ich GDPR záruky",
 };
-
-const list = [
-  { name: "Supabase", country: "USA/EÚ", purpose: "Databáza, autentifikácia", guarantee: "SCC" },
-  { name: "Vercel", country: "USA", purpose: "Hosting, deployment", guarantee: "SCC" },
-  { name: "OpenAI", country: "USA", purpose: "AI engine", guarantee: "SCC" },
-  {
-    name: "Anthropic",
-    country: "USA",
-    purpose: "AI spracovanie textu (triedenie dopytov, návrhy textov, zhrnutia, extrakcia dopytu)",
-    guarantee: "SCC",
-  },
-  { name: "Resend", country: "USA", purpose: "Transakčné emaily", guarantee: "SCC" },
-  { name: "Stripe", country: "USA/EÚ", purpose: "Platby, billing", guarantee: "SCC" },
-  { name: "Twilio", country: "USA", purpose: "SMS notifikácie", guarantee: "SCC" },
-  {
-    name: "Google Analytics",
-    country: "USA",
-    purpose: "Analytika webu vrátane identifikátora relácie na priradenie dopytu",
-    guarantee: "SCC",
-  },
-];
 
 export default function SubProcessorsPage() {
   return (
@@ -48,7 +28,7 @@ export default function SubProcessorsPage() {
             </tr>
           </thead>
           <tbody>
-            {list.map((p, i) => (
+            {SUB_PROCESSORS.map((p, i) => (
               <tr
                 key={p.name}
                 className="border-t"

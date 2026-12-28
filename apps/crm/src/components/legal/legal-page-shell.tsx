@@ -10,7 +10,7 @@ const legalNavItems = [
   { href: "/legal", label: "Legal Hub" },
   { href: "/legal/zmluva-o-poskytovani-softverovych-sluzieb", label: "SaaS zmluva" },
   { href: "/terms", label: "VOP / Terms" },
-  { href: "/terms#programy", label: "Porovnanie programov" },
+  { href: "/legal/dpa", label: "DPA" },
   { href: "/privacy", label: "Ochrana údajov" },
   { href: "/privacy-policy", label: "Privacy Policy (detail)" },
   { href: "/cookies", label: "Cookies" },

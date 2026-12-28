@@ -9,7 +9,7 @@
 ## 1) Bezpečnosť (Security)
 
 **Q: Kde sú uložené dáta?**  
-A: Primárne v EÚ (Frankfurt / Írsko podľa služby). Data residency je popísaná vo VOP a DPA.
+A: U subprocesorov uvedených v DPA (Príloha A) a na stránke Sub-procesori; časť spracúvania (hosting, AI) prebieha v USA na základe SCC. Spracúvanie výlučne v EÚ nezaručujeme.
 
 **Q: Ako chránite dáta?**  
 A: TLS 1.3 in-transit, AES-256 at-rest, RBAC, MFA pre admin účty, logovanie prístupov, zálohy, incident response.
@@ -47,17 +47,17 @@ A: Áno, poskytujeme explainability light (hlavné faktory vstup/výstup).
 A: AI je rozhodovacia podpora; finálne rozhodnutie a použitie výstupov sú na zákazníkovi.
 
 **Q: Trénujete na našich dátach modely pre iných?**  
-A: Nie. Zákaznícke dáta sa nepoužívajú na tréning modelov pre tretie strany.
+A: Nie. Zákaznícke dáta nepoužívame na tréning ani vylepšovanie žiadnych AI modelov (vlastných ani tretích strán). Bez výnimky.
 
 ---
 
 ## 4) Dáta / Exit
 
 **Q: Vieme exportovať všetky dáta?**  
-A: Áno, export v štandardných formátoch (CSV/JSON/API) podľa plánu a VOP.
+A: Áno, kedykoľvek: leady, kontakty a nehnuteľnosti v CSV, kompletný export ako ZIP v Nastaveniach (majiteľ a manažér) alebo cez API.
 
 **Q: Čo sa stane po ukončení?**  
-A: 30 dní export window, následne bezpečné vymazanie podľa retenčnej politiky.
+A: Aktívne dáta vymažeme do 30 dní od skončenia zmluvy (export na žiadosť do 14 dní od skončenia), zálohy do 90 dní.
 
 ---
 

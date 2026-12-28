@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { PushNotificationsToggle } from '@/components/settings/PushNotificationsToggle';
 import { AuthEmailTestsCard } from '@/components/settings/AuthEmailTestsCard';
+import { DataExportCard } from '@/components/settings/DataExportCard';
 import { SLATE_HORIZON, WORKDESK_CARD } from '@/lib/slate-horizon-theme';
 
 const PLAN_NAMES: Record<string, string> = {
@@ -46,7 +47,7 @@ export default function SettingsPage() {
           Nastavenia
         </h1>
         <p className="mt-2 text-sm" style={{ color: SLATE_HORIZON.muted }}>
-          Správa plánu, notifikácií a preferencií.
+          Správa plánu, exportu údajov, notifikácií a preferencií.
         </p>
       </div>
 
@@ -85,6 +86,8 @@ export default function SettingsPage() {
             </div>
           </div>
         </section>
+
+        <DataExportCard />
 
         <AuthEmailTestsCard />
 

@@ -30,9 +30,9 @@
 ## 3) GDPR, privacy a transfery
 
 - Revolis.AI vystupuje ako **Processor**, zákazník ako **Controller** (DPA).
-- Primárne spracovanie dát v EÚ; mimo EÚ transfery kryté SCC + TIA.
+- Subprocesori a krajiny spracúvania sú zverejnení; časť spracúvania (hosting, AI) prebieha v USA na základe SCC + TIA. Spracúvanie výlučne v EÚ nezaručujeme.
 - DSAR súčinnosť a procesné lehoty nastavené na enterprise použitie.
-- No-training commitment: zákaznícke dáta sa nepoužívajú na tréning modelov.
+- No-training commitment bez výnimky: zákaznícke dáta sa nepoužívajú na tréning ani vylepšovanie AI modelov (vlastných ani tretích strán).
 
 ---
 

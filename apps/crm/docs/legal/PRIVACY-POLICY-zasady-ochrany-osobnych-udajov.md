@@ -73,23 +73,28 @@ V rámci L99 modelu spracúvame aj:
 
 Vaše údaje zdieľame výhradne v rozsahu nevyhnutnom na poskytovanie Služieb:
 
-| Príjemca | Účel | Región | Záruky |
+| Príjemca | Účel | Krajina | Záruky |
 |---|---|---|---|
-| Supabase Inc. | Databáza, autentifikácia | EU (Frankfurt) | SOC 2, DPA |
-| Vercel Inc. | Hosting, CDN | EU (Frankfurt) | SOC 2, DPA |
-| OpenAI / Anthropic | AI inference | EU endpoint | Zero retention, DPA |
-| Stripe Inc. | Platby | EU (Dublin) | PCI DSS L1, DPA |
-| Resend Inc. | E-maily | EU endpoint | DPA |
+| Supabase | Databáza, autentifikácia | USA/EÚ | SCC |
+| Vercel | Hosting, deployment | USA | SCC |
+| OpenAI | AI engine | USA | SCC |
+| Anthropic | AI spracovanie textu | USA | SCC |
+| Resend | E-maily | USA | SCC |
+| Stripe | Platby | USA/EÚ | SCC |
+| Twilio | SMS notifikácie | USA | SCC |
+| Google Analytics | Analytika webu | USA | SCC |
 
-Vaše údaje **NEPREDÁVAME** tretím stranám. Vaše údaje **NEPOUŽÍVAME** na tréning AI modelov sprístupnených tretím stranám.
+Aktuálny zoznam je na stránke Sub-procesori (`/legal/sub-processors`).
+
+Vaše údaje **NEPREDÁVAME** tretím stranám. Vaše údaje **NEPOUŽÍVAME** na tréning, fine-tuning ani iné vylepšovanie modelov umelej inteligencie (ani vlastných, ani tretích strán).
 
 ---
 
 ## 5. KDE SÚ VAŠE ÚDAJE ULOŽENÉ
 
-Všetky údaje sú primárne uložené a spracúvané v dátových centrách na území **Európskej únie** (Frankfurt am Main, Nemecko).
+Údaje spracúvajú subdodávatelia uvedení v zozname vyššie. Časť spracúvania (hosting, AI spracovanie a niektoré komunikačné služby) prebieha v USA; spracúvanie výlučne v Európskej únii nezaručujeme.
 
-V prípade nevyhnutného prenosu mimo EÚ (napr. AI inference) zabezpečujeme primeranú úroveň ochrany prostredníctvom:
+Pri prenose mimo EÚ zabezpečujeme primeranú úroveň ochrany prostredníctvom:
 - rozhodnutia Európskej komisie o primeranosti, alebo
 - štandardných zmluvných doložiek (SCC) podľa rozhodnutia Komisie (EÚ) 2021/914.
 

@@ -17,7 +17,7 @@ describe("/privacy-policy metadata", () => {
 describe("prevádzkovateľ a sub-procesori sú na oboch stránkach rovnakí", () => {
   const dir = dirname(fileURLToPath(import.meta.url));
   const privacy = readFileSync(join(dir, "../privacy/page.tsx"), "utf8");
-  const subProcessors = readFileSync(join(dir, "../legal/sub-processors/page.tsx"), "utf8");
+  const subProcessors = readFileSync(join(dir, "../../../lib/legal/sub-processors.ts"), "utf8");
 
   it.each([["/privacy-policy", src], ["/privacy", privacy]])("%s uvádza firmu, IČO a odkaz na zoznam", (_n, page) => {
     expect(page).toContain("ONLINOVO, s. r. o.");
