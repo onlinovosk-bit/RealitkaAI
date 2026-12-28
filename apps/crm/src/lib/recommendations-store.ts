@@ -184,11 +184,14 @@ const ROW_ID_FILTER_BATCH = 100;
  * scope. Never DELETE before a successful write: a failed or timed-out insert
  * after a clear would wipe ai_recommendations while the API returns 400.
  *
- * What may be deleted is the intersection of three limits:
+ * What may be deleted is the intersection of four limits:
  * - only rows of the session agency's leads (RLS allows every agency in
  *   profile_agencies_for_auth(); a blanket delete would wipe sibling tenants),
  * - only engine-owned types (scoring_* and manual rows share this table),
- * - only rows that are not the ones just inserted.
+ * - only rows that are not the ones just inserted,
+ * - only rows with created_at strictly before this persist started.
+ *   Without the time gate, two overlapping recalculates each treat the other's
+ *   inserts as orphans and delete them → empty engine set with HTTP 200.
  * The table has no unique key, so we insert, read the new ids back, then remove
  * the other ids. `.in()` goes into the request URL, hence the batches.
  */
@@ -199,6 +202,9 @@ async function persistRecalculatedRecommendations(
 ): Promise<{ inserted: number }> {
   const supabase = await resolveTenantSupabase(scoped);
   const leadIds = "leadId" in scope ? [scope.leadId] : scope.leadIds;
+  // Cutoff for orphan deletes: never remove rows created at/after this instant
+  // (covers concurrent recalculate inserts from another request).
+  const runStartedAt = new Date().toISOString();
 
   if (!supabase) {
     const store = getDemoRecommendationsStore();
@@ -207,7 +213,8 @@ async function persistRecalculatedRecommendations(
       if (
         row.leadId &&
         leadIds.includes(row.leadId) &&
-        isEngineRecommendationType(row.recommendationType)
+        isEngineRecommendationType(row.recommendationType) &&
+        row.createdAt < runStartedAt
       ) {
         store.splice(i, 1);
       }
@@ -270,7 +277,7 @@ async function persistRecalculatedRecommendations(
   for (const batch of listBatches) {
     const query = supabase
       .from("ai_recommendations")
-      .select("id")
+      .select("id, created_at")
       .in("recommendation_type", [...ENGINE_RECOMMENDATION_TYPES]);
     const { data: existing, error: listError } =
       "leadId" in scope
@@ -288,7 +295,16 @@ async function persistRecalculatedRecommendations(
 
     for (const row of existing ?? []) {
       const id = (row as { id?: string })?.id;
-      if (id && !keepIds.has(String(id))) orphanIds.add(String(id));
+      const createdAt = (row as { created_at?: string })?.created_at;
+      // Skip peers from overlapping persists: their created_at is ≥ our start.
+      if (
+        id &&
+        !keepIds.has(String(id)) &&
+        typeof createdAt === "string" &&
+        createdAt < runStartedAt
+      ) {
+        orphanIds.add(String(id));
+      }
     }
   }
 
