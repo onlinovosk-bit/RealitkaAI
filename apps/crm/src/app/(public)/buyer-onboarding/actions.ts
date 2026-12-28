@@ -32,6 +32,48 @@ function resolveBuyerOnboardingAgencyId(): string {
   return process.env.LEAD_FORM_AGENCY_ID_SMOLKO?.trim() || SMOLKO_AGENCY_ID;
 }
 
+function timelineLabel(horizon: TimeHorizon): string {
+  if (horizon === "0-3") return "Ihneď";
+  if (horizon === "3-6") return "Do 3 mesiacov";
+  return "Do 6 mesiacov";
+}
+
+/**
+ * Duplicate re-submit must not wipe broker-enriched CRM fields with form
+ * defaults. Same omit-empty class as `/api/import` and universal-import #987:
+ * unchecked `needsMortgageHelp` must not force `financing: "Hotovosť"`.
+ * Exported for unit tests.
+ */
+export function duplicateBuyerLeadUpdatePayload(input: {
+  name: string;
+  phone: string;
+  city: string;
+  segment: string;
+  readinessScore: number;
+  skPropertyType: string;
+  budgetMin: number;
+  budgetMax: number;
+  mortgage: boolean;
+  horizon: TimeHorizon;
+}): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    name: input.name,
+    client_segment: input.segment,
+    buyer_readiness_score: input.readinessScore,
+    property_type: input.skPropertyType,
+    timeline: timelineLabel(input.horizon),
+  };
+  if (input.phone) payload.phone = input.phone;
+  if (input.city) payload.location = input.city;
+  if (input.budgetMax > 0) {
+    payload.budget = `${input.budgetMin.toLocaleString("sk-SK")} – ${input.budgetMax.toLocaleString("sk-SK")} €`;
+  }
+  // Only upgrade to Hypotéka when the box is checked — never invent Hotovosť
+  // on re-submit (that wiped broker-confirmed mortgage financing).
+  if (input.mortgage) payload.financing = "Hypotéka";
+  return payload;
+}
+
 export async function submitBuyerOnboarding(formData: FormData) {
   const admin = createAdminClient();
   const agencyId = resolveBuyerOnboardingAgencyId();
@@ -88,20 +130,22 @@ export async function submitBuyerOnboarding(formData: FormData) {
     leadId = existing.id;
     const { error: updateError } = await admin
       .from("leads")
-      .update({
-        name,
-        phone: phone || undefined,
-        client_segment: segment,
-        buyer_readiness_score: readinessScore,
-        location: city || undefined,
-        property_type: skPropertyType,
-        budget: budgetMax > 0
-          ? `${budgetMin.toLocaleString("sk-SK")} – ${budgetMax.toLocaleString("sk-SK")} €`
-          : undefined,
-        financing: mortgage ? "Hypotéka" : "Hotovosť",
-        timeline: horizon === "0-3" ? "Ihneď" : horizon === "3-6" ? "Do 3 mesiacov" : "Do 6 mesiacov",
-      })
-      .eq("id", leadId);
+      .update(
+        duplicateBuyerLeadUpdatePayload({
+          name,
+          phone,
+          city,
+          segment,
+          readinessScore,
+          skPropertyType,
+          budgetMin,
+          budgetMax,
+          mortgage,
+          horizon,
+        }),
+      )
+      .eq("id", leadId)
+      .eq("agency_id", agencyId);
 
     if (updateError) {
       autoErrorCapture(updateError, "buyer-onboarding:lead_update");
@@ -131,7 +175,7 @@ export async function submitBuyerOnboarding(formData: FormData) {
         // Wizard does not ask rooms — never invent (AP-001). Empty is honest.
         rooms: "",
         financing: mortgage ? "Hypotéka" : "Hotovosť",
-        timeline: horizon === "0-3" ? "Ihneď" : horizon === "3-6" ? "Do 3 mesiacov" : "Do 6 mesiacov",
+        timeline: timelineLabel(horizon),
       })
       .select("id, agency_id")
       .single();

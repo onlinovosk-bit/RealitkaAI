@@ -136,4 +136,100 @@ describe("submitBuyerOnboarding auto-response + honest rooms", () => {
     expect(text).not.toContain('rooms: "2 izby"');
     expect(text).toContain("runInboundLeadAutoResponse");
   });
+
+  it("duplicate re-submit without mortgage does not force financing Hotovosť", async () => {
+    let updatePayload: Record<string, unknown> | undefined;
+    const updateFilters: string[] = [];
+
+    mockFrom.mockImplementation((table: string) => {
+      if (table === "leads") {
+        const updateChain: {
+          eq: (col: string, val: string) => typeof updateChain;
+          then: (onFulfilled: (v: { error: null }) => unknown) => unknown;
+        } = {
+          eq: (col: string, val: string) => {
+            updateFilters.push(`${col}=${val}`);
+            return updateChain;
+          },
+          then: (onFulfilled) => onFulfilled({ error: null }),
+        };
+
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({ data: { id: LEAD_ID }, error: null }),
+              }),
+            }),
+          }),
+          update: (row: Record<string, unknown>) => {
+            updatePayload = row;
+            return updateChain;
+          },
+        };
+      }
+      if (table === "buyer_intents") {
+        return {
+          upsert: () => ({
+            select: () => ({
+              single: async () => ({ data: { id: "intent-1" }, error: null }),
+            }),
+          }),
+        };
+      }
+      throw new Error(`unexpected table ${table}`);
+    });
+
+    const { submitBuyerOnboarding } = await import("../actions");
+    // No needsMortgageHelp checkbox → must not wipe financing to Hotovosť.
+    await expect(submitBuyerOnboarding(form({ phone: "" }))).rejects.toThrow(/NEXT_REDIRECT/);
+
+    expect(updatePayload).toBeDefined();
+    expect(updatePayload).not.toHaveProperty("financing");
+    expect(updatePayload).not.toHaveProperty("phone");
+    expect(updateFilters).toEqual([`id=${LEAD_ID}`, `agency_id=${AGENCY_ID}`]);
+  });
+});
+
+describe("duplicateBuyerLeadUpdatePayload", () => {
+  it("omits financing when mortgage unchecked (no Hotovosť wipe)", async () => {
+    const { duplicateBuyerLeadUpdatePayload } = await import("../actions");
+    const payload = duplicateBuyerLeadUpdatePayload({
+      name: "Ján",
+      phone: "",
+      city: "",
+      segment: "first_time_buyer",
+      readinessScore: 40,
+      skPropertyType: "Byt",
+      budgetMin: 0,
+      budgetMax: 0,
+      mortgage: false,
+      horizon: "6-12",
+    });
+    expect(payload.financing).toBeUndefined();
+    expect(payload.phone).toBeUndefined();
+    expect(payload.location).toBeUndefined();
+    expect(payload.budget).toBeUndefined();
+    expect(payload.timeline).toBe("Do 6 mesiacov");
+  });
+
+  it("sets Hypotéka only when mortgage checked", async () => {
+    const { duplicateBuyerLeadUpdatePayload } = await import("../actions");
+    const payload = duplicateBuyerLeadUpdatePayload({
+      name: "Ján",
+      phone: "0900111222",
+      city: "Prešov",
+      segment: "investor",
+      readinessScore: 70,
+      skPropertyType: "Byt",
+      budgetMin: 100000,
+      budgetMax: 200000,
+      mortgage: true,
+      horizon: "0-3",
+    });
+    expect(payload.financing).toBe("Hypotéka");
+    expect(payload.phone).toBe("0900111222");
+    expect(payload.location).toBe("Prešov");
+    expect(payload.timeline).toBe("Ihneď");
+  });
 });
