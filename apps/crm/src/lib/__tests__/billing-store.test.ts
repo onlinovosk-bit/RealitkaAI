@@ -24,16 +24,20 @@ const mockProfileSelect = vi.fn(() => ({
 // gives them real implementations.
 const {
   mockCustomersRetrieve,
+  mockSubscriptionsRetrieve,
   mockListUsers,
   mockCheckoutSessionsCreate,
   mockAgencyBillingMaybeSingle,
+  mockAgencyUpdate,
   mockGetCurrentUser,
   mockGetCurrentProfile,
 } = vi.hoisted(() => ({
   mockCustomersRetrieve: vi.fn(),
+  mockSubscriptionsRetrieve: vi.fn(),
   mockListUsers: vi.fn(async () => ({ data: { users: [] } })),
   mockCheckoutSessionsCreate: vi.fn(),
   mockAgencyBillingMaybeSingle: vi.fn(),
+  mockAgencyUpdate: vi.fn(),
   mockGetCurrentUser: vi.fn(),
   mockGetCurrentProfile: vi.fn(),
 }));
@@ -48,6 +52,9 @@ vi.mock('stripe', () => ({
     this.customers = {
       list: vi.fn(async () => ({ data: [] })),
       retrieve: mockCustomersRetrieve,
+    };
+    this.subscriptions = {
+      retrieve: (...args: unknown[]) => mockSubscriptionsRetrieve(...args),
     };
     return this;
   }),
@@ -74,6 +81,14 @@ vi.mock('@/lib/supabase/admin', () => ({
           select: () => ({
             eq: () => ({ maybeSingle: mockAgencyBillingMaybeSingle }),
           }),
+          update: (patch: Record<string, unknown>) => {
+            mockAgencyUpdate(patch);
+            return {
+              eq: () => ({
+                select: async () => ({ data: [{ id: 'agency-1' }], error: null }),
+              }),
+            };
+          },
         };
       }
       return {
@@ -108,6 +123,7 @@ describe('billing-store', () => {
       data: { subscription_status: null, stripe_subscription_id: null },
       error: null,
     });
+    mockSubscriptionsRetrieve.mockResolvedValue({ id: 'sub_classic', status: 'active' });
     mockGetCurrentUser.mockResolvedValue({ id: 'user-1', email: 'owner@example.com' });
     mockGetCurrentProfile.mockResolvedValue({ id: 'profile-1', agency_id: 'agency-1' });
     mockCheckoutSessionsCreate.mockResolvedValue({
@@ -365,6 +381,7 @@ describe('billing-store', () => {
 
     it('still syncs legacy planKey checkout to the paid tier', async () => {
       vi.resetModules();
+      vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_classic');
       vi.stubEnv('STRIPE_PRICE_PRO', 'price_legacy_pro');
       const { handleStripeWebhookEvent, BILLING_PLANS } = await import('@/lib/billing-store');
       expect(BILLING_PLANS.find((p) => p.key === 'pro')?.priceId).toBe('price_legacy_pro');
@@ -375,11 +392,13 @@ describe('billing-store', () => {
           object: {
             id: 'cs_legacy_pro',
             customer: 'cus_1',
+            subscription: 'sub_classic',
             customer_email: 'broker@example.com',
             payment_status: 'paid',
             metadata: {
               planKey: 'pro',
               authUserId: 'user-legacy',
+              agencyId: 'agency-1',
             },
           },
         },
@@ -389,6 +408,42 @@ describe('billing-store', () => {
       expect(mockProfileUpdate.mock.calls[0][0]).toMatchObject({
         account_tier: 'pro',
       });
+      expect(mockSubscriptionsRetrieve).toHaveBeenCalledWith('sub_classic');
+      expect(mockAgencyUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          stripe_subscription_id: 'sub_classic',
+          stripe_customer_id: 'cus_1',
+          subscription_status: 'active',
+          account_tier: 'pro',
+          billing_source: 'stripe',
+        }),
+      );
+    });
+
+    it('fails closed when classic planKey checkout cannot stamp the agency', async () => {
+      vi.resetModules();
+      vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_classic');
+      vi.stubEnv('STRIPE_PRICE_PRO', 'price_legacy_pro');
+      const { handleStripeWebhookEvent } = await import('@/lib/billing-store');
+
+      await expect(
+        handleStripeWebhookEvent({
+          type: 'checkout.session.completed',
+          data: {
+            object: {
+              id: 'cs_legacy_pro_no_agency',
+              customer: 'cus_1',
+              subscription: 'sub_classic',
+              payment_status: 'paid',
+              metadata: {
+                planKey: 'pro',
+                authUserId: 'user-legacy',
+              },
+            },
+          },
+        } as never),
+      ).rejects.toThrow(/metadata\.agencyId/);
+      expect(mockAgencyUpdate).not.toHaveBeenCalled();
     });
 
     it('does not grant paid tier on checkout.session.completed when payment is unpaid', async () => {
@@ -406,12 +461,14 @@ describe('billing-store', () => {
             metadata: {
               planKey: 'pro',
               authUserId: 'user-legacy',
+              agencyId: 'agency-1',
             },
           },
         },
       } as never);
 
       expect(mockProfileUpdate).not.toHaveBeenCalled();
+      expect(mockAgencyUpdate).not.toHaveBeenCalled();
     });
 
     it('does not grant paid tier on subscription.created when status is incomplete', async () => {

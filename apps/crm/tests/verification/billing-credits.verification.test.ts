@@ -132,7 +132,9 @@ describe("billing credits panel verification", () => {
     expect(billingStore).toContain('return "unknown"');
     expect(billingStore).toContain("isPricingCheckoutMetadata");
     expect(billingStore).toContain("SEAT_TIER_STRIPE_ENV");
-    expect(billingStore).toMatch(/if\s*\(\s*!isPricingCheckoutMetadata/);
+    // Classic fulfill runs outside the activity try/catch:
+    // `if (event.type === "checkout.session.completed" && !isPricingCheckoutMetadata(...))`
+    expect(billingStore).toMatch(/!isPricingCheckoutMetadata\s*\(/);
     expect(billingStore).not.toMatch(
       /Unknown Stripe price id — defaulting tier to free/,
     );
@@ -151,6 +153,19 @@ describe("billing credits panel verification", () => {
     expect(billingStore).toContain('kind: "subscription_exists"');
     expect(checkoutRoute).toContain('code: "subscription_exists"');
     expect(checkoutRoute).toMatch(/status:\s*409|409,/);
+  });
+
+  it("classic plan Checkout stamps agencies.stripe_subscription_id after payment", () => {
+    const billingStore = fs.readFileSync(
+      path.join(CRM_ROOT, "src/lib/billing-store.ts"),
+      "utf8",
+    );
+    expect(billingStore).toContain("applyClassicPlanCheckoutAgencyEntitlements");
+    expect(billingStore).toMatch(
+      /await applyClassicPlanCheckoutAgencyEntitlements\(\s*object\s*\)/,
+    );
+    expect(billingStore).toContain("stripe_subscription_id: subscriptionId");
+    expect(billingStore).toContain("stripe_customer_id");
   });
 
   it("credits expire surfaces DB errors and refuses wipe of current grant", () => {

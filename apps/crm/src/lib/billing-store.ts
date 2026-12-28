@@ -3,6 +3,7 @@ import { autoErrorCapture } from "./auto-error-capture";
 import { createActivity } from "@/lib/activities-store";
 import { PLAN_KEYS, PLAN_LIMITS, type PlanKey } from "@/lib/billing-types";
 import { createServiceRoleClient } from "@/lib/supabase/admin";
+import { describeError } from "@/lib/log-safe";
 import { logInfo } from "./logger";
 import { PROGRAM_BRAND_LABEL } from "@/lib/program-brand-names";
 import {
@@ -360,6 +361,121 @@ export type BillingCheckoutOutcome =
   | { kind: "subscription_exists" }
   | { kind: "unavailable" };
 
+function classicCheckoutCustomerId(
+  session: { customer?: string | { id?: string } | null },
+): string | null {
+  const customer = session.customer;
+  if (typeof customer === "string" && customer.trim()) return customer.trim();
+  if (customer && typeof customer === "object" && typeof customer.id === "string") {
+    const id = customer.id.trim();
+    return id || null;
+  }
+  return null;
+}
+
+function classicCheckoutSubscriptionId(
+  session: { subscription?: string | { id?: string } | null },
+): string | null {
+  const subscription = session.subscription;
+  if (typeof subscription === "string" && subscription.trim()) return subscription.trim();
+  if (subscription && typeof subscription === "object" && typeof subscription.id === "string") {
+    const id = subscription.id.trim();
+    return id || null;
+  }
+  return null;
+}
+
+/**
+ * Classic planKey Checkout only elevated `profiles` via `syncAccountTier`.
+ * Without writing `agencies.stripe_subscription_id` / `stripe_customer_id`,
+ * `agencyHasLiveBillingSubscription` stayed false after a paid session and
+ * `syncAgencyBillingLifecycle` returned `unknown_subscription` — so a second
+ * classic Checkout could mint another recurring Stripe subscription.
+ *
+ * Fail-closed: missing agency/subscription or a failed agency update must throw
+ * so the webhook route can non-2xx and Stripe retries.
+ */
+export async function applyClassicPlanCheckoutAgencyEntitlements(
+  session: {
+    id?: string;
+    customer?: string | { id?: string } | null;
+    subscription?: string | { id?: string } | null;
+    metadata?: Record<string, string> | null;
+  },
+  deps: {
+    stripe?: { subscriptions: { retrieve(id: string): Promise<{ status: string }> } } | null;
+  } = {},
+): Promise<void> {
+  const agencyId = typeof session.metadata?.agencyId === "string"
+    ? session.metadata.agencyId.trim()
+    : "";
+  if (!agencyId) {
+    throw new Error("Classic checkout missing metadata.agencyId — agency subscription not stamped.");
+  }
+
+  const subscriptionId = classicCheckoutSubscriptionId(session);
+  if (!subscriptionId) {
+    throw new Error("Classic checkout missing subscription id — agency subscription not stamped.");
+  }
+
+  const planKeyRaw = typeof session.metadata?.planKey === "string"
+    ? session.metadata.planKey.trim()
+    : "";
+  const plan = BILLING_PLANS.find((item) => item.key === planKeyRaw);
+  if (!plan) {
+    throw new Error("Classic checkout missing/invalid planKey — agency subscription not stamped.");
+  }
+
+  const stripe = deps.stripe ?? getStripe();
+  if (!stripe) {
+    throw new Error("STRIPE_SECRET_KEY missing — cannot verify classic subscription before agency stamp.");
+  }
+
+  let liveStatus: string;
+  try {
+    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+    liveStatus = subscription.status;
+  } catch (err) {
+    throw new Error(
+      `Classic checkout could not retrieve subscription ${subscriptionId}: ${describeError(err)}`,
+    );
+  }
+
+  const supabase = createServiceRoleClient();
+  if (!supabase) {
+    throw new Error("service role unavailable — classic agency subscription not stamped.");
+  }
+
+  const customerId = classicCheckoutCustomerId(session);
+  const update: Record<string, unknown> = {
+    stripe_subscription_id: subscriptionId,
+    subscription_status: liveStatus,
+    billing_source: "stripe",
+    billing_updated_at: new Date().toISOString(),
+  };
+  if (customerId) update.stripe_customer_id = customerId;
+
+  // Paid/entitling statuses mirror profile sync; revoked leftovers still stamp the
+  // subscription id so createBillingCheckoutSession can refuse a twin Checkout
+  // until status is canceled (same leftover rule as agencyHasLiveBillingSubscription).
+  if (PROFILE_ENTITLING_STATUSES.has(liveStatus)) {
+    update.account_tier = plan.key;
+  } else if (PROFILE_CLEAR_STATUSES.has(liveStatus)) {
+    update.account_tier = "free";
+  }
+
+  const { data: updated, error } = await supabase
+    .from("agencies")
+    .update(update)
+    .eq("id", agencyId)
+    .select("id");
+  if (error || !updated || updated.length === 0) {
+    throw new Error(
+      `Classic checkout agency stamp failed for ${agencyId}: ${error?.message ?? "no_row"}`,
+    );
+  }
+}
+
 /**
  * Classic planKey Checkout (`POST /api/billing/checkout`).
  * Must refuse a second subscription when the agency already has a live/leftover
@@ -703,39 +819,42 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
     return { ok: true };
   }
 
+  // Classic planKey Checkout must stamp agencies BEFORE the activity try/catch.
+  // Failures here must propagate to the webhook route (non-2xx → Stripe retry);
+  // the catch below historically swallowed every error as "activity logging".
+  if (event.type === "checkout.session.completed" && !isPricingCheckoutMetadata(object.metadata)) {
+    const paymentStatus = typeof object.payment_status === "string"
+      ? object.payment_status
+      : "";
+    const paymentConfirmed =
+      paymentStatus === "paid" || paymentStatus === "no_payment_required";
+    if (paymentConfirmed) {
+      const priceId = object.metadata?.planKey
+        ? BILLING_PLANS.find((p) => p.key === object.metadata.planKey)?.priceId
+        : undefined;
+      const authUserId = object.metadata?.authUserId as string | undefined;
+      if (authUserId) {
+        await syncAccountTier(authUserId, priceId, {
+          byAuthUserId: true,
+          resetLock: true,
+          subscriptionStatus: "active",
+        });
+      } else if (object.customer) {
+        await syncAccountTier(object.customer as string, priceId, {
+          resetLock: true,
+          subscriptionStatus: "active",
+        });
+      }
+      // Only stamp when this is a classic planKey session (pricing-cards path).
+      // Sessions without planKey are not classic Checkout and must not throw.
+      if (typeof object.metadata?.planKey === "string" && object.metadata.planKey.trim()) {
+        await applyClassicPlanCheckoutAgencyEntitlements(object);
+      }
+    }
+  }
+
   try {
     if (event.type === "checkout.session.completed") {
-      // Pricing checkouts (seat/top-up/starter-pack) are applied by
-      // handlePricingCheckoutWebhook in the same route. Skipping here prevents
-      // a free-tier overwrite when metadata has authUserId but no planKey.
-      if (!isPricingCheckoutMetadata(object.metadata)) {
-        const paymentStatus = typeof object.payment_status === "string"
-          ? object.payment_status
-          : "";
-        // Async methods fire session.completed while payment is still unpaid —
-        // do not mint paid profiles.account_tier until Stripe confirms payment.
-        const paymentConfirmed =
-          paymentStatus === "paid" || paymentStatus === "no_payment_required";
-        if (paymentConfirmed) {
-          const priceId = object.metadata?.planKey
-            ? BILLING_PLANS.find((p) => p.key === object.metadata.planKey)?.priceId
-            : undefined;
-          const authUserId = object.metadata?.authUserId as string | undefined;
-          if (authUserId) {
-            await syncAccountTier(authUserId, priceId, {
-              byAuthUserId: true,
-              resetLock: true,
-              subscriptionStatus: "active",
-            });
-          } else if (object.customer) {
-            await syncAccountTier(object.customer as string, priceId, {
-              resetLock: true,
-              subscriptionStatus: "active",
-            });
-          }
-        }
-      }
-
       await createActivity({
         leadId: null,
         type: "Billing",
