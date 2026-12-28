@@ -197,6 +197,14 @@ describe("webhook životný cyklus → agencies", () => {
     expect(agencies[0]).toMatchObject({ subscription_status: "unpaid", account_tier: "free" });
   });
 
+  it("paused (Stripe prestal fakturovať) plán odoberie, stav paused ostáva", async () => {
+    mockRetrieve.mockResolvedValue(subscription({ status: "paused" }));
+
+    await deliver(event("customer.subscription.updated", { id: "sub_1", customer: "cus_1" }));
+
+    expect(agencies[0]).toMatchObject({ subscription_status: "paused", account_tier: "free" });
+  });
+
   it("neznáme predplatné nič nemení a odpovie 200", async () => {
     mockRetrieve.mockResolvedValue(subscription({ id: "sub_cudzie", customer: "cus_cudzi", status: "canceled" }));
     const before = JSON.stringify(agencies);

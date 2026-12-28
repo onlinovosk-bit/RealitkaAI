@@ -22,6 +22,7 @@ import {
 } from "@/lib/pricing-v2-contract";
 import { resolvePricingV2BandResult } from "@/lib/pricing-v2";
 import { planItemOf } from "@/lib/pricing-v2-plan";
+import { stripeCheckoutCustomerBinding } from "@/lib/stripe-checkout-customer";
 
 /**
  * Seat / credit top-up / starter-pack checkouts are fulfilled by
@@ -48,7 +49,7 @@ const SUBSCRIPTION_LIFECYCLE_EVENTS = new Set([
   "customer.subscription.deleted",
 ]);
 
-// Mapovanie tier â†’ ui_role
+// Mapovanie tier → ui_role
 const TIER_TO_UI_ROLE: Record<string, string> = {
   free:                "agent",
   starter:             "agent",
@@ -59,8 +60,8 @@ const TIER_TO_UI_ROLE: Record<string, string> = {
   protocol_authority:  "owner_protocol",
 };
 
-// PomocnĂˇ funkcia â€“ zapĂ­Ĺˇe account_tier + ui_role do profiles
-// Preferuje authUserId z metadĂˇt, fallback na stripe_customer_id
+// Pomocná funkcia – zapíše account_tier + ui_role do profiles
+// Preferuje authUserId z metadát, fallback na stripe_customer_id
 /**
  * True only when we actually know the price AND it is one of the Enterprise
  * prices. The `!priceId` guard is the whole fix: without it an undefined price
@@ -85,7 +86,7 @@ const PROFILE_ENTITLING_STATUSES = new Set(["active", "trialing", "past_due"]);
  * `incomplete` is intentionally excluded: pre-pay create must not grant, but must
  * also not wipe a profile that still has another live paid subscription.
  */
-const PROFILE_CLEAR_STATUSES = new Set(["canceled", "unpaid", "incomplete_expired"]);
+const PROFILE_CLEAR_STATUSES = new Set(["canceled", "unpaid", "incomplete_expired", "paused"]);
 
 async function syncAccountTier(
   stripeCustomerIdOrAuthUserId: string,
@@ -211,92 +212,92 @@ function loadAuthHelpers() {
 }
 
 export const BILLING_PLANS = [
-  // â”€â”€ SMART START â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── SMART START ──────────────────────────────────────────────────────────
   {
     key: PLAN_KEYS.STARTER,
     landingName: "Smart Start",
     name: "Smart Start",
     priceId: process.env.STRIPE_PRICE_STARTER || "",
-    priceLabel: "49 â‚¬ / mesiac",
+    priceLabel: "49 € / mesiac",
     description:
-      "IdeĂˇlny Ĺˇtart pre samostatnĂ˝ch maklĂ©rov. AI Asistent odpovedĂˇ poÄŤas pracovnĂ˝ch hodĂ­n, Buyer Readiness Index prioritizuje tvoje prĂ­leĹľitosti a dennĂ˝ briefing ti povie ÄŤo robiĹĄ kaĹľdĂ© rĂˇno. VĂ¤ÄŤĹˇina maklĂ©rov vidĂ­ prvĂ© vĂ˝sledky do 7 dnĂ­.",
-    billingNote: "FakturovanĂ© mesaÄŤne Â· ZruĹˇenie kedykoÄľvek Â· Do 3 maklĂ©rov Â· Podpora 48h",
+      "Ideálny štart pre samostatných maklérov. AI Asistent odpovedá počas pracovných hodín, Buyer Readiness Index prioritizuje tvoje príležitosti a denný briefing ti povie čo robiť každé ráno. Väčšina maklérov vidí prvé výsledky do 7 dní.",
+    billingNote: "Fakturované mesačne · Zrušenie kedykoľvek · Do 3 maklérov · Podpora 48h",
     recommended: false,
     features: [
-      "Do 3 maklĂ©rov v tĂ­me",
-      "Do 100 prĂ­leĹľitostĂ­ mesaÄŤne",
-      "đź¤– AI Asistent â€“ odpovede do 2 minĂşt (pracovnĂ© hodiny)",
-      "đź“Š Buyer Readiness Index â€“ AI skĂłre kaĹľdej prĂ­leĹľitosti",
-      "đź“± WhatsApp + SMS automatickĂ© odpovede",
-      "đźŹ  Auto-pĂˇrovanie prĂ­leĹľitostĂ­ s nehnuteÄľnosĹĄami (do 10/mes)",
-      "đź“§ AI email skripty â€“ personalizovanĂ© podÄľa sprĂˇvania klienta",
-      "âšˇ One-click follow-up â€“ AI Asistent navrhne sprĂˇvu, ty schvĂˇliĹˇ",
-      "đź“‹ DennĂ˝ AI briefing â€“ 5 priorĂ­t kaĹľdĂ© rĂˇno o 8:00",
-      "đź”” Hot Alert â€“ notifikĂˇcia keÄŹ prĂ­leĹľitosĹĄ dosiahne skĂłre 75+",
-      "đź“ ZĂˇkladnĂˇ analytika konverziĂ­ (tĂ˝ĹľdennĂ˝ report)",
-      "đź›ˇ 100% garancia vrĂˇtenia do 30 dnĂ­",
+      "Do 3 maklérov v tíme",
+      "Do 100 príležitostí mesačne",
+      "🤖 AI Asistent – odpovede do 2 minút (pracovné hodiny)",
+      "📊 Buyer Readiness Index – AI skóre každej príležitosti",
+      "📱 WhatsApp + SMS automatické odpovede",
+      "🏠 Auto-párovanie príležitostí s nehnuteľnosťami (do 10/mes)",
+      "📧 AI email skripty – personalizované podľa správania klienta",
+      "⚡ One-click follow-up – AI Asistent navrhne správu, ty schváliš",
+      "📋 Denný AI briefing – 5 priorít každé ráno o 8:00",
+      "🔔 Hot Alert – notifikácia keď príležitosť dosiahne skóre 75+",
+      "📈 Základná analytika konverzií (týždenný report)",
+      "🛡 100% garancia vrátenia do 30 dní",
     ],
     limits: PLAN_LIMITS.starter,
     founderPrice: true,
-    founderNote: "ZakladateÄľskĂˇ cena â€“ prvĂ˝ch 20 kancelĂˇriĂ­",
+    founderNote: "Zakladateľská cena – prvých 20 kancelárií",
   },
-  // â”€â”€ ACTIVE FORCE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── ACTIVE FORCE ─────────────────────────────────────────────────────────
   {
     key: PLAN_KEYS.PRO,
     landingName: "Active Force",
     name: "Active Force",
     priceId: process.env.STRIPE_PRICE_PRO || "",
-    priceLabel: "99 â‚¬ / mesiac",
-    originalPriceLabel: "198 â‚¬ / mesiac",
+    priceLabel: "99 € / mesiac",
+    originalPriceLabel: "198 € / mesiac",
     description:
-      "PlnĂ˝ AI arzenĂˇl pre aktĂ­vneho maklĂ©ra. Sofia AI 24/7, prediktĂ­vny scoring, hovorovĂˇ analĂ˝za a automatickĂ© follow-upy.",
-    billingNote: "1 maklĂ©r Â· PlnĂ˝ AI prĂ­stup Â· ZruĹˇenie kedykoÄľvek",
+      "Plný AI arzenál pre aktívneho makléra. Sofia AI 24/7, prediktívny scoring, hovorová analýza a automatické follow-upy.",
+    billingNote: "1 maklér · Plný AI prístup · Zrušenie kedykoľvek",
     recommended: true,
     features: [
-      "1 maklĂ©rska licencia",
-      "đź¤– AI Asistent 24/7 â€“ odpovede aj v noci",
-      "đź§  PrediktĂ­vne skĂłrovanie obchodov",
-      "đź“ž AI analĂ˝za hovorov",
-      "đźŽŻ Detekcia zĂˇujmu klienta",
-      "âšˇ AutomatickĂ© follow-upy (7-dĹovĂ© sekvencie)",
-      "đź—ş TeritoriĂˇlna inteligencia",
-      "đź“Š PredpoveÄŹ obratu",
-      "đź”— PortĂˇlovĂ© integrĂˇcie",
-      "đź›ˇ 30-dĹovĂˇ garancia vrĂˇtenia",
+      "1 maklérska licencia",
+      "🤖 AI Asistent 24/7 – odpovede aj v noci",
+      "🧠 Prediktívne skórovanie obchodov",
+      "📞 AI analýza hovorov",
+      "🎯 Detekcia záujmu klienta",
+      "⚡ Automatické follow-upy (7-dňové sekvencie)",
+      "🗺 Teritoriálna inteligencia",
+      "📊 Predpoveď obratu",
+      "🔗 Portálové integrácie",
+      "🛡 30-dňová garancia vrátenia",
     ],
     limits: PLAN_LIMITS.pro,
     founderPrice: true,
-    founderNote: "ZakladateÄľskĂˇ cena â€“ prvĂ˝ch 20 kancelĂˇriĂ­",
+    founderNote: "Zakladateľská cena – prvých 20 kancelárií",
   },
-  // â”€â”€ MARKET VISION â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── MARKET VISION ─────────────────────────────────────────────────────────
   {
     key: PLAN_KEYS.ENTERPRISE,
     landingName: "Market Vision",
     name: "Market Vision",
     priceId: process.env.STRIPE_PRICE_MARKET_VISION || "",
-    priceLabel: "199 â‚¬ / mesiac",
-    originalPriceLabel: "398 â‚¬ / mesiac",
+    priceLabel: "199 € / mesiac",
+    originalPriceLabel: "398 € / mesiac",
     description:
-      "TĂ­movĂˇ licencia pre majiteÄľa kancelĂˇrie. Owner dostane Market Vision menu s prehÄľadom tĂ­mu, 1 maklĂ©r dostane Active Force prĂ­stup.",
-    billingNote: "1 owner + 1 Active Force maklĂ©r Â· TĂ­movĂˇ licencia",
+      "Tímová licencia pre majiteľa kancelárie. Owner dostane Market Vision menu s prehľadom tímu, 1 maklér dostane Active Force prístup.",
+    billingNote: "1 owner + 1 Active Force maklér · Tímová licencia",
     recommended: false,
     features: [
-      "đź‘‘ Owner: Market Vision menu",
-      "âś… Kto je pripravenĂ˝ kĂşpiĹĄ",
-      "âś… Dnes uzavriem",
-      "1Ă— Active Force licencia pre maklĂ©ra",
-      "đź“Š PrehÄľad vĂ˝konnosti tĂ­mu",
-      "đź”Ť PrebĂşdza starĂ˝ch klientov, ktorĂ­ ĹĄa zabudli kontaktovaĹĄ",
-      "đź“‹ ManaĹľĂ©rske reporty",
-      "đź§  TĂ­movĂ˝ AI mozog",
-      "đźŽŻ Hodnotenie vĂ˝konnosti maklĂ©rov",
-      "đź“ PredpoveÄŹ obratu pre tĂ­m",
-      "âšˇ PrioritnĂˇ podpora",
-      "đź›ˇ 30-dĹovĂˇ garancia vrĂˇtenia",
+      "👑 Owner: Market Vision menu",
+      "✅ Kto je pripravený kúpiť",
+      "✅ Dnes uzavriem",
+      "1× Active Force licencia pre makléra",
+      "📊 Prehľad výkonnosti tímu",
+      "🔍 Prebúdza starých klientov, ktorí ťa zabudli kontaktovať",
+      "📋 Manažérske reporty",
+      "🧠 Tímový AI mozog",
+      "🎯 Hodnotenie výkonnosti maklérov",
+      "📈 Predpoveď obratu pre tím",
+      "⚡ Prioritná podpora",
+      "🛡 30-dňová garancia vrátenia",
     ],
     limits: PLAN_LIMITS.enterprise,
     founderPrice: true,
-    founderNote: "ZakladateÄľskĂˇ cena â€“ prvĂ˝ch 20 kancelĂˇriĂ­",
+    founderNote: "Zakladateľská cena – prvých 20 kancelárií",
   },
   // PROTOCOL AUTHORITY — Reality Monopol (PROGRAM_BRAND_LABEL.protocol)
   {
@@ -304,30 +305,30 @@ export const BILLING_PLANS = [
     landingName: PROGRAM_BRAND_LABEL.protocol,
     name: PROGRAM_BRAND_LABEL.protocol,
     priceId: process.env.STRIPE_PRICE_PROTOCOL_AUTH || "",
-    priceLabel: "449 â‚¬ / mesiac",
-    originalPriceLabel: "898 â‚¬ / mesiac",
+    priceLabel: "449 € / mesiac",
+    originalPriceLabel: "898 € / mesiac",
     description:
-      "NajvyĹˇĹˇia ĂşroveĹ. Owner mĂˇ Protocol Authority menu s Competition Heatmap a Neural Intelligence. 4 maklĂ©ri dostanĂş Active Force prĂ­stup.",
-    billingNote: "1 Protocol Authority owner + 4 Active Force maklĂ©ri",
+      "Najvyššia úroveň. Owner má Protocol Authority menu s Competition Heatmap a Neural Intelligence. 4 makléri dostanú Active Force prístup.",
+    billingNote: "1 Protocol Authority owner + 4 Active Force makléri",
     recommended: false,
     features: [
-      "đź‘‘ Owner: Protocol Authority menu",
-      "âś… Kto je pripravenĂ˝ kĂşpiĹĄ",
-      "âś… Dnes uzavriem",
-      "4Ă— Active Force licencie pre maklĂ©rov",
-      "đź—ş TepelnĂˇ mapa konkurencie â€“ ĹľivĂ˝ radar",
-      "đź‘» PrebĂşdza starĂ˝ch klientov, ktorĂ­ ĹĄa zabudli kontaktovaĹĄ â€“ pokroÄŤilĂ˝ reĹľim",
-      "đź›ˇ Ĺ tĂ­t anonymnĂ©ho reĹľimu",
-      "đź§  NeurĂłnovĂˇ spravodajskĂˇ sieĹĄ",
-      "đź“Š MedzitrĂ­movĂˇ analytika",
-      "đźŹ˘ SprĂˇva viacerĂ˝ch poboÄŤiek",
-      "âŽ DedikovanĂ˝ Protocol manaĹľĂ©r",
-      "âšˇ SLA 99.99% uptime",
-      "đź›ˇ 30-dĹovĂˇ garancia vrĂˇtenia",
+      "👑 Owner: Protocol Authority menu",
+      "✅ Kto je pripravený kúpiť",
+      "✅ Dnes uzavriem",
+      "4× Active Force licencie pre maklérov",
+      "🗺 Tepelná mapa konkurencie – živý radar",
+      "👻 Prebúdza starých klientov, ktorí ťa zabudli kontaktovať – pokročilý režim",
+      "🛡 Štít anonymného režimu",
+      "🧠 Neurónová spravodajská sieť",
+      "📊 Medzitrímová analytika",
+      "🏢 Správa viacerých pobočiek",
+      "☎ Dedikovaný Protocol manažér",
+      "⚡ SLA 99.99% uptime",
+      "🛡 30-dňová garancia vrátenia",
     ],
     limits: PLAN_LIMITS.command,
     founderPrice: true,
-    founderNote: "ZakladateÄľskĂˇ cena â€“ prvĂ˝ch 20 kancelĂˇriĂ­",
+    founderNote: "Zakladateľská cena – prvých 20 kancelárií",
   },
 ] as const;
 
@@ -402,7 +403,7 @@ export async function createBillingCheckoutSession(
   // Fail-closed: unread agency state must not open a second paid subscription.
   const { data: agency, error: agencyErr } = await supabase
     .from("agencies")
-    .select("subscription_status, stripe_subscription_id")
+    .select("subscription_status, stripe_subscription_id, stripe_customer_id")
     .eq("id", agencyIdRaw)
     .maybeSingle();
   if (agencyErr) {
@@ -435,7 +436,7 @@ export async function createBillingCheckoutSession(
     ],
     success_url: `${appUrl}/billing?checkout=success`,
     cancel_url: `${appUrl}/billing?checkout=cancel`,
-    customer_email: user.email,
+    ...stripeCheckoutCustomerBinding({ stripeCustomerId: agency?.stripe_customer_id, email: user.email }),
     client_reference_id: user.id,
     // Ak prišiel promo kód z URL, aplikuj coupon — inak zobraz pole pre kód
     ...(promoCode
@@ -477,6 +478,46 @@ export async function findStripeCustomerByCurrentUserEmail() {
   return customers.data[0];
 }
 
+async function loadCurrentAgencyStripeCustomerId(): Promise<string | null> {
+  const { getCurrentProfile } = await loadAuthHelpers();
+  const profile = (await getCurrentProfile().catch(() => null)) as {
+    agency_id?: string | null;
+    agencyId?: string | null;
+  } | null;
+  const agencyId = (profile?.agency_id ?? profile?.agencyId ?? "").trim();
+  const supabase = agencyId ? createServiceRoleClient() : null;
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from("agencies")
+    .select("stripe_customer_id")
+    .eq("id", agencyId)
+    .maybeSingle();
+  if (error) return null;
+  return typeof data?.stripe_customer_id === "string" ? data.stripe_customer_id.trim() || null : null;
+}
+
+/**
+ * Zákazník uložený na kancelárii má prednosť pred hľadaním podľa e-mailu: ten istý e-mail môže mať
+ * v Stripe viac zákazníkov a najnovší nemusí byť ten, na ktorom beží predplatné.
+ */
+export async function resolveStripeCustomerForCurrentAgency(
+  stripe: Stripe,
+): Promise<Stripe.Customer | null> {
+  const storedId = await loadCurrentAgencyStripeCustomerId();
+  if (storedId) {
+    try {
+      const customer = await stripe.customers.retrieve(storedId);
+      if (!customer.deleted) return customer;
+    } catch (err) {
+      const code = (err as { code?: unknown } | null)?.code;
+      if (code !== "resource_missing") {
+        console.warn("[billing] stored stripe_customer_id retrieve failed:", code ?? null);
+      }
+    }
+  }
+  return findStripeCustomerByCurrentUserEmail();
+}
+
 export async function createCustomerPortalSession() {
   const stripe = getStripe();
   if (!stripe) {
@@ -487,10 +528,10 @@ export async function createCustomerPortalSession() {
     };
   }
 
-  const customer = await findStripeCustomerByCurrentUserEmail();
+  const customer = await resolveStripeCustomerForCurrentAgency(stripe);
 
   if (!customer) {
-    // user nemĂˇ Stripe customer â€“ NIE je to 500 error, ale stav
+    // user nemá Stripe customer – NIE je to 500 error, ale stav
     return {
       hasStripeConfigured: true,
       hasCustomer: false,
@@ -621,7 +662,7 @@ export function pickRelevantStripeSubscription<
 }
 
 async function fetchCurrentBillingStatusUncached(stripe: Stripe) {
-  const customer = await findStripeCustomerByCurrentUserEmail();
+  const customer = await resolveStripeCustomerForCurrentAgency(stripe);
 
   if (!customer) {
     return emptyBillingStatus();
@@ -739,8 +780,8 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
       await createActivity({
         leadId: null,
         type: "Billing",
-        title: "Checkout session dokonÄŤenĂˇ",
-        text: `Stripe checkout bol ĂşspeĹˇne dokonÄŤenĂ˝ pre ${object.customer_email || "zĂˇkaznĂ­ka"}.`,
+        title: "Checkout session dokončená",
+        text: `Stripe checkout bol úspešne dokončený pre ${object.customer_email || "zákazníka"}.`,
         entityType: "billing",
         entityId: object.id,
         actorName: "Stripe",
@@ -761,8 +802,8 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
       await createActivity({
         leadId: null,
         type: "Billing",
-        title: "PredplatnĂ© bolo vytvorenĂ©",
-        text: `Vzniklo novĂ© Stripe predplatnĂ© ${object.id}.`,
+        title: "Predplatné bolo vytvorené",
+        text: `Vzniklo nové Stripe predplatné ${object.id}.`,
         entityType: "billing",
         entityId: object.id,
         actorName: "Stripe",
@@ -801,8 +842,8 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
       await createActivity({
         leadId: null,
         type: "Billing",
-        title: "PredplatnĂ© bolo upravenĂ©",
-        text: `Stripe predplatnĂ© ${object.id} bolo aktualizovanĂ© na stav ${object.status}.`,
+        title: "Predplatné bolo upravené",
+        text: `Stripe predplatné ${object.id} bolo aktualizované na stav ${object.status}.`,
         entityType: "billing",
         entityId: object.id,
         actorName: "Stripe",
@@ -818,8 +859,8 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
       await createActivity({
         leadId: null,
         type: "Billing",
-        title: "PredplatnĂ© bolo zruĹˇenĂ©",
-        text: `Stripe predplatnĂ© ${object.id} bolo zruĹˇenĂ©.`,
+        title: "Predplatné bolo zrušené",
+        text: `Stripe predplatné ${object.id} bolo zrušené.`,
         entityType: "billing",
         entityId: object.id,
         actorName: "Stripe",
@@ -833,8 +874,8 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
       await createActivity({
         leadId: null,
         type: "Billing",
-        title: "FaktĂşra bola uhradenĂˇ",
-        text: `Stripe faktĂşra ${object.id} bola ĂşspeĹˇne uhradenĂˇ.`,
+        title: "Faktúra bola uhradená",
+        text: `Stripe faktúra ${object.id} bola úspešne uhradená.`,
         entityType: "billing",
         entityId: object.id,
         actorName: "Stripe",
@@ -853,8 +894,8 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
       await createActivity({
         leadId: null,
         type: "Billing",
-        title: "Platba za faktĂşru zlyhala",
-        text: `Platba za Stripe faktĂşru ${object.id} zlyhala.`,
+        title: "Platba za faktúru zlyhala",
+        text: `Platba za Stripe faktúru ${object.id} zlyhala.`,
         entityType: "billing",
         entityId: object.id,
         actorName: "Stripe",
@@ -960,10 +1001,10 @@ export function verifyStripeWebhook(payload: string | Buffer, signature: string)
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
 
   if (!secret) {
-    throw new Error("ChĂ˝ba STRIPE_WEBHOOK_SECRET.");
+    throw new Error("Chýba STRIPE_WEBHOOK_SECRET.");
   }
   if (!stripe) {
-    throw new Error("Stripe client nie je inicializovanĂ˝.");
+    throw new Error("Stripe client nie je inicializovaný.");
   }
   return stripe.webhooks.constructEvent(payload, signature, secret);
 }

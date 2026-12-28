@@ -85,7 +85,7 @@ Cieľ: V1 predajný stav
 - [x] Fáza 0: čistý základ a baseline
 - [x] Fáza 1a: web a stránky o ochrane údajov (kód a testy, nezlúčené)
 - [ ] Fáza 1b: schválené VOP
-- [ ] Fáza 2: platby
+- [ ] Fáza 2: platby (kód a testy hotové, chýba Stripe test mode)
 - [ ] Fáza 3: onboarding
 - [ ] Fáza 4: bezpečnosť a stabilita
 - [ ] Fáza 5: hlavný tok produktu

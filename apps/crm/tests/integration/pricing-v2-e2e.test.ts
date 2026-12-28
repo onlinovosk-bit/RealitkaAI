@@ -523,9 +523,10 @@ describe("(d) zlyhaná platba / stav != active -> žiadny grant", () => {
     await handlePricingCheckoutWebhook(sessionEvent(params.metadata));
     for (const status of ["past_due", "unpaid", "canceled", "incomplete_expired", "paused"]) {
       await handleStripeWebhookEvent(subEvent("customer.subscription.updated", { status }));
-      if (["unpaid", "canceled", "incomplete_expired"].includes(status)) {
-        // Zrušené / unpaid / incomplete_expired: rovnaký downgrade ako pri `deleted` (stav "canceled", tier free).
-        expect(agency()).toMatchObject({ subscription_status: "canceled", account_tier: "free", pack_credits: 0 });
+      if (status !== "past_due") {
+        // Tier free vždy; unpaid a paused si nechajú stav, lebo predplatné v Stripe stále existuje a blokuje druhý checkout.
+        const expected = ["unpaid", "paused"].includes(status) ? status : "canceled";
+        expect(agency()).toMatchObject({ subscription_status: expected, account_tier: "free", pack_credits: 0 });
       } else {
         expect(agency().subscription_status).toBe(status);
       }

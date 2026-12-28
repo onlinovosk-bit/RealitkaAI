@@ -153,6 +153,18 @@ describe("billing credits panel verification", () => {
     expect(checkoutRoute).toMatch(/status:\s*409|409,/);
   });
 
+  it("pricing v2 plan fulfill takes pack_credits from live Stripe items (not checkout metadata alone)", () => {
+    const v2 = fs.readFileSync(
+      path.join(CRM_ROOT, "src/lib/credits-billing-v2.ts"),
+      "utf8",
+    );
+    // Replay po zmene balíka nesmie znova zapísať meta.packCredits — mesačný grant
+    // by inak pripisoval neplatený pack alebo zmazal zaplatený.
+    expect(v2).toContain("const packCredits = live.packCredits ?? meta.packCredits");
+    expect(v2).toContain("pack_credits: packCredits");
+    expect(v2).not.toMatch(/pack_credits:\s*meta\.packCredits/);
+  });
+
   it("credits expire surfaces DB errors and refuses wipe of current grant", () => {
     const grantEngine = fs.readFileSync(
       path.join(CRM_ROOT, "src/lib/credits/grant-engine.ts"),

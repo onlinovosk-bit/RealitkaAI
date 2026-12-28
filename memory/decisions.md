@@ -1,3 +1,9 @@
+## 2026-12-27 — BUILD: životný cyklus predplatného (V1, Fáza 2, draft PR)
+**GO:** Founder 27. 12. 2026 poslal na vykonanie `docs/prompts/master-prompt-v1-predajny-stav.md`. Merge v GO nie je.
+**Čo:** prevzaté a zosúladené opravy z #967, #953, #965, #983 a #994: checkout používa uloženého Stripe zákazníka, `unpaid` a `paused` blokujú druhý checkout, zmena počtu maklérov sa premietne do profilov, opakovaný webhook berie balík zo Stripe. `/billing`: individuálna dohoda bez katalógovej ceny, stav skúšky, viditeľná chyba portálu. Opravená diakritika v `billing-store.ts`.
+**Dôkaz:** billing a credits testy 387/387, typecheck 50, lint 0, build OK. Stripe test mode NEOVERENÝ (chýba testovací kľúč).
+**Rollback:** revert squash commitu na `main`.
+
 ## 2026-12-27 — BUILD: pravdivý predajný vstup (V1, Fáza 1, draft PR)
 **GO:** Founder 27. 12. 2026 poslal na vykonanie `docs/prompts/master-prompt-v1-predajny-stav.md`. Merge, flagy a znenie VOP v GO nie sú.
 **Čo:** titulka vedie na `/register`, nepredáva kredity (checkout ich nepredáva), akcia 9 z 12 po 31. 12. 2026 zmizne sama, ceny nad 20 maklérov zodpovedajú variantu A+ (GO 2026-10-21), pätička nesie prevádzkovateľa a právne odkazy. `/privacy-policy` menuje prevádzkovateľa, `/privacy` všetkých sub-procesorov.

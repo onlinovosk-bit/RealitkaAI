@@ -29,6 +29,9 @@ export default function BillingPage() {
   const [planKey, setPlanKey]         = useState<string | null>(null);
   const [loading, setLoading]         = useState(true);
   const [portalLoading, setPortalLoading] = useState(false);
+  const [portalError, setPortalError] = useState<string | null>(null);
+  const [isManual, setIsManual]       = useState(false);
+  const [accessMessage, setAccessMessage] = useState<string | null>(null);
   // Cenník v2: zákazník s v2 predplatným nesmie vidieť legacy cenu (79/71/63 €) podľa planKey.
   const pricingV2Catalog = usePricingV2Catalog();
   const agencyV2 = useAgencyPricingV2();
@@ -38,25 +41,35 @@ export default function BillingPage() {
   useEffect(() => {
     fetch('/api/billing/plan')
       .then(r => r.json())
-      .then(d => setPlanKey(d.planKey ?? 'free'))
+      .then(d => {
+        setPlanKey(d.planKey ?? 'free');
+        setIsManual(d.billingSource === 'manual_invoice');
+        setAccessMessage(typeof d.accessMessage === 'string' ? d.accessMessage : null);
+      })
       .catch(() => setPlanKey('free'))
       .finally(() => setLoading(false));
   }, []);
 
   async function handleStripePortal() {
     setPortalLoading(true);
+    setPortalError(null);
     try {
       const res  = await fetch('/api/billing/portal', { method: 'POST' });
       const data = await res.json();
       if (data.ok && data.result?.url) {
         window.location.href = data.result.url;
+      } else {
+        setPortalError(data.error ?? 'Správu predplatného sa nepodarilo otvoriť. Skúste to znova.');
       }
+    } catch {
+      setPortalError('Správu predplatného sa nepodarilo otvoriť. Skúste to znova.');
     } finally {
       setPortalLoading(false);
     }
   }
 
-  const planName  = loading ? '…' : isV2Customer ? (v2Band ? v2Band.label : 'Plán') : (PLAN_NAMES[planKey!]  ?? planKey!.toUpperCase());
+  const hasNoPlan = !loading && !isV2Customer && !isManual && planKey === 'free';
+  const planName  = loading ? '…' : isManual ? 'Individuálna dohoda' : hasNoPlan ? 'Bez plateného plánu' : isV2Customer ? (v2Band ? v2Band.label : 'Plán') : (PLAN_NAMES[planKey!]  ?? planKey!.toUpperCase());
   const planPrice = loading
     ? '…'
     : isV2Customer
@@ -91,7 +104,7 @@ export default function BillingPage() {
                     </span>
                   )}
                 </div>
-                {!loading && (
+                {!loading && !isManual && !hasNoPlan && (
                   <span className="text-2xl font-bold" style={{ color: SLATE_HORIZON.ink }}>
                     {planPrice}<span className="text-sm font-normal" style={{ color: SLATE_HORIZON.muted }}>{isV2Customer && v2Band ? '/mes bez DPH' : '/mes'}</span>
                     {isV2Customer && v2Band && pricingV2Catalog && (
@@ -102,6 +115,25 @@ export default function BillingPage() {
                   </span>
                 )}
               </div>
+              {isManual ? (
+                <p className="text-sm" style={{ color: SLATE_HORIZON.muted }}>
+                  Fakturujeme podľa vašej zmluvy. Zmenu plánu alebo faktúru vyriešite cez{' '}
+                  <a href="/support" className="underline">podporu</a>.
+                </p>
+              ) : hasNoPlan ? (
+                <>
+                  <p className="mb-4 text-sm" style={{ color: SLATE_HORIZON.muted }}>
+                    {accessMessage ?? 'Nemáte aktívne predplatné.'}
+                  </p>
+                  <a
+                    href="/upgrade"
+                    className="block w-full rounded-md py-2 text-center font-semibold text-white"
+                    style={{ background: SLATE_HORIZON.topbarGradient }}
+                  >
+                    Vybrať plán
+                  </a>
+                </>
+              ) : (
               <button
                 onClick={handleStripePortal}
                 disabled={portalLoading || loading}
@@ -114,6 +146,10 @@ export default function BillingPage() {
               >
                 {portalLoading ? 'Otvára sa…' : 'Spravovať v Stripe'}
               </button>
+              )}
+              {portalError && (
+                <p role="alert" className="mt-3 text-sm text-red-700">{portalError}</p>
+              )}
             </div>
 
             <div

@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import BillingPage from "../page";
 import { expectMatchesGolden, htmlText, LEGACY_PRICE_TOKEN } from "@/components/marketing/__tests__/golden";
 import { PricingV2Provider } from "@/components/marketing/pricing-v2-context";
@@ -20,7 +20,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const PLAN_KEYS = ["free", "starter", "active_force", "enterprise", "market_vision", "protocol_authority", "custom_x"];
+// `free` nie je legacy plán: od V1 ukazuje stav skúšky a cestu na /upgrade (vlastné testy nižšie).
+const PLAN_KEYS = ["starter", "active_force", "enterprise", "market_vision", "protocol_authority", "custom_x"];
 
 const norm = (s: string) => s.replace(/&nbsp;/g, " ");
 
@@ -61,6 +62,38 @@ async function allPlans(ctx?: Ctx): Promise<string> {
 describe("Billing stránka: vypnutý prepínač / legacy", () => {
   it("výstup pre každý planKey je zhodný bajt po bajte s pôvodným (golden z commitu 4e57283)", async () => {
     expectMatchesGolden(__dirname, "billing-page-legacy", await allPlans());
+  });
+});
+
+describe("Billing stránka: bez plánu, individuálna dohoda, chyba portálu", () => {
+  const stubPlan = (plan: Record<string, unknown>, portal?: Record<string, unknown>) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => ({ json: async () => (url.endsWith("/portal") ? portal : { ok: true, ...plan }) })),
+    );
+
+  it("individuálna dohoda: žiadna katalógová cena ani tlačidlo do Stripe", async () => {
+    stubPlan({ planKey: "enterprise", billingSource: "manual_invoice" });
+    const { container } = render(<BillingPage />);
+    await screen.findByText("Individuálna dohoda");
+    expect(container.textContent).not.toMatch(/63 €|\/mes|SEAT\b/);
+    expect(screen.queryByText("Spravovať v Stripe")).toBeNull();
+  });
+
+  it("bez plánu: stav skúšky a cesta na /upgrade", async () => {
+    stubPlan({ planKey: "free", accessState: "trial", accessMessage: "Beží trial obdobie. Zostáva 9 dní." });
+    render(<BillingPage />);
+    await screen.findByText("Beží trial obdobie. Zostáva 9 dní.");
+    expect(screen.getByText("Vybrať plán").getAttribute("href")).toBe("/upgrade");
+    expect(screen.queryByText("Spravovať v Stripe")).toBeNull();
+  });
+
+  it("chyba portálu sa ukáže zákazníkovi", async () => {
+    stubPlan({ planKey: "starter" }, { ok: false, error: "Portál je nedostupný." });
+    render(<BillingPage />);
+    await screen.findByText("79 €", { exact: false });
+    fireEvent.click(screen.getByText("Spravovať v Stripe"));
+    expect((await screen.findByRole("alert")).textContent).toBe("Portál je nedostupný.");
   });
 });
 
