@@ -64,7 +64,9 @@ export type UsageMetricName =
   | "demo_public_capture"
   // AI Control Tower: platform admin uložil manuálny snapshot kvóty.
   // Systémová agentúra, nie zákazník — inak by sa interný zápis tváril ako spotreba klienta.
-  | "ai_control_tower_snapshot";
+  | "ai_control_tower_snapshot"
+  // DATA-EXPORT-01: majiteľ/manažér stiahol export údajov agentúry (CSV alebo ZIP).
+  | "agency_data_export";
 
 /**
  * Inkrementuje denný počítadlo cez RPC (service role).
