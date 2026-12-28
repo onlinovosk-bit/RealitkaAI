@@ -191,3 +191,66 @@ describe('public/index.html — kampaň cenník v3', () => {
     expect(html).toContain('addEventListener("click",function(){ selectPlan(card); })')
   })
 })
+
+describe('public/index.html — Nezávislosť a dáta', () => {
+  const dom = new JSDOM(html, { url: 'https://www.revolis.ai/' })
+  const section = dom.window.document.getElementById('nezavislost-a-data')!
+  const text = (section.textContent ?? '').replace(/\s+/g, ' ')
+
+  it('sekcia je na titulke (/ -> index.html), v hlavičke má odkaz a je pred cenníkom', () => {
+    expect(section).not.toBeNull()
+    expect(section.querySelector('h2')?.textContent).toContain('Nezávislosť a dáta')
+    expect(html).toContain('<a class="hlink" href="#nezavislost-a-data">Nezávislosť a dáta</a>')
+    expect(html.indexOf('id="nezavislost-a-data"')).toBeLessThan(html.indexOf('id="cennik"'))
+  })
+
+  it('nesie všetkých sedem tvrdení, ktoré platia po merge a aplikácii migrácie', () => {
+    for (const claim of [
+      'Nezávislí od realitiek a sietí',
+      'Nekonkurujeme vám',
+      'Dáta patria vašej agentúre',
+      'Kontakty nepredávame ani neodovzdávame',
+      'AI sa na vašich dátach neučí',
+      'Export kedykoľvek',
+      'Po skončení zmluvy dáta vymažeme do 30 dní',
+    ]) {
+      expect(text, claim).toContain(claim)
+    }
+    expect(text).toContain('bez výnimky')
+    expect(text).toContain('najneskôr do 30 dní od skončenia zmluvy')
+  })
+
+  it('netvrdí dáta v EÚ a priznáva spracúvanie aj v USA', () => {
+    expect(text).not.toMatch(/EÚ|Európsk|EU-only|EU only|GDPR/i)
+    expect(text).toContain('aj v USA')
+    expect(html).not.toMatch(/dáta v EÚ|dáta sú v EÚ|uložené v EÚ|Frankfurt/i)
+  })
+
+  it('bez cien, bez slova pilot a overovacie obdobie, bez inej garancie než 100 % do 30 dní', () => {
+    expect(text).not.toMatch(/€|\d\s?(eur|euro)/i)
+    expect(text).not.toMatch(/pilot|overovac/i)
+    expect(text).not.toMatch(/garanc|záruk/i)
+    expect(html).not.toMatch(/overovac/i)
+  })
+
+  it('odkazuje na VOP, DPA a zoznam dodávateľov; do FAQ sa premietli rovnaké záväzky', () => {
+    const hrefs = [...section.querySelectorAll('a')].map((a) => a.getAttribute('href'))
+    expect(hrefs).toEqual(expect.arrayContaining([
+      'https://app.revolis.ai/terms',
+      'https://app.revolis.ai/legal/dpa',
+      'https://app.revolis.ai/legal/sub-processors',
+    ]))
+    const faq = dom.window.document.getElementById('faq')!.textContent ?? ''
+    expect(faq).toContain('nepoužívame ich na tréning AI')
+    expect(faq).toContain('do 30 dní')
+    const footer = dom.window.document.querySelector('footer')!
+    expect([...footer.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toContain('https://app.revolis.ai/legal/dpa')
+  })
+
+  it('používa len ikony, ktoré sú v stránke definované', () => {
+    const defined = new Set([...dom.window.document.querySelectorAll('symbol')].map((s) => s.id))
+    for (const use of section.querySelectorAll('use')) {
+      expect(defined.has((use.getAttribute('href') ?? '').slice(1)), use.getAttribute('href') ?? '').toBe(true)
+    }
+  })
+})
