@@ -78,12 +78,20 @@ function subscription(over: {
   priceId?: string;
   quantity?: number;
   customer?: string;
+  extraItems?: Array<{ priceId: string; quantity?: number }>;
 }) {
+  const items = [
+    { price: { id: over.priceId ?? "price_team" }, quantity: over.quantity ?? 4 },
+    ...(over.extraItems ?? []).map((item) => ({
+      price: { id: item.priceId },
+      quantity: item.quantity ?? 1,
+    })),
+  ];
   return {
     id: over.id ?? "sub_1",
     status: over.status,
     customer: over.customer ?? "cus_1",
-    items: { data: [{ price: { id: over.priceId ?? "price_team" }, quantity: over.quantity ?? 4 }] },
+    items: { data: items },
   };
 }
 
@@ -123,6 +131,8 @@ beforeEach(() => {
   vi.stubEnv("STRIPE_PRICE_SOLO_SEAT", "price_solo");
   vi.stubEnv("STRIPE_PRICE_TEAM_SEAT", "price_team");
   vi.stubEnv("STRIPE_PRICE_OFFICE_SEAT", "price_office");
+  vi.stubEnv("STRIPE_PRICE_OWNER_COCKPIT", "price_cockpit");
+  vi.stubEnv("STRIPE_PRICE_OWNER_COCKPIT_FOUNDER", "price_cockpit_founder");
   agencies = [paying()];
   updateError = null;
   lookupCalls = 0;
@@ -155,8 +165,63 @@ describe("webhook životný cyklus → agencies", () => {
     expect(agencies[0]).toMatchObject({
       seats: 8,
       account_tier: "pro",
+      owner_cockpit_active: false,
       cockpit_tier: "lite",
       subscription_status: "active",
+    });
+  });
+
+  it("odstránenie Owner Cockpit line item vypne sticky flag (žiadne neplatené granty)", async () => {
+    agencies[0].owner_cockpit_active = true;
+    agencies[0].cockpit_tier = "owner";
+    // Live sub still has seats, but cockpit add-on price is gone.
+    mockRetrieve.mockResolvedValue(subscription({ status: "active", quantity: 4 }));
+
+    await deliver(event("customer.subscription.updated", { id: "sub_1", customer: "cus_1" }));
+
+    expect(agencies[0]).toMatchObject({
+      seats: 4,
+      account_tier: "pro",
+      owner_cockpit_active: false,
+      cockpit_tier: "lite",
+      subscription_status: "active",
+    });
+  });
+
+  it("prítomný Owner Cockpit price na live items zapne flag aj keď DB ešte nie", async () => {
+    agencies[0].owner_cockpit_active = false;
+    agencies[0].cockpit_tier = "lite";
+    mockRetrieve.mockResolvedValue(
+      subscription({
+        status: "active",
+        quantity: 4,
+        extraItems: [{ priceId: "price_cockpit" }],
+      }),
+    );
+
+    await deliver(event("customer.subscription.updated", { id: "sub_1", customer: "cus_1" }));
+
+    expect(agencies[0]).toMatchObject({
+      owner_cockpit_active: true,
+      cockpit_tier: "owner",
+    });
+  });
+
+  it("founder Owner Cockpit price sa rozpozná rovnako ako štandardný", async () => {
+    agencies[0].owner_cockpit_active = false;
+    mockRetrieve.mockResolvedValue(
+      subscription({
+        status: "active",
+        quantity: 4,
+        extraItems: [{ priceId: "price_cockpit_founder" }],
+      }),
+    );
+
+    await deliver(event("customer.subscription.updated", { id: "sub_1", customer: "cus_1" }));
+
+    expect(agencies[0]).toMatchObject({
+      owner_cockpit_active: true,
+      cockpit_tier: "owner",
     });
   });
 
@@ -166,6 +231,21 @@ describe("webhook životný cyklus → agencies", () => {
     await deliver(event("customer.subscription.updated", { id: "sub_1", customer: "cus_1" }));
 
     expect(agencies[0]).toMatchObject({ seats: 1, account_tier: "starter", cockpit_tier: null });
+  });
+
+  it("Team→Solo so sticky Owner Cockpit flagom v DB, ale bez live cockpit item, flag vypne", async () => {
+    agencies[0].owner_cockpit_active = true;
+    agencies[0].cockpit_tier = "owner";
+    mockRetrieve.mockResolvedValue(subscription({ status: "active", priceId: "price_solo", quantity: 1 }));
+
+    await deliver(event("customer.subscription.updated", { id: "sub_1", customer: "cus_1" }));
+
+    expect(agencies[0]).toMatchObject({
+      seats: 1,
+      account_tier: "starter",
+      owner_cockpit_active: false,
+      cockpit_tier: null,
+    });
   });
 
   it("zlyhaná platba uloží past_due, ale plán neodoberie (Stripe ešte opakuje)", async () => {
