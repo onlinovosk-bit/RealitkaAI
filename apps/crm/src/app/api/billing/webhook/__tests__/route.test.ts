@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mockVerify = vi.fn();
 const mockPricing = vi.fn();
 const mockLegacy = vi.fn();
+const mockLifecycle = vi.fn();
+const mockCatchUp = vi.fn();
 
 vi.mock("@/lib/billing-store", () => ({
   verifyStripeWebhook: (...args: unknown[]) => mockVerify(...args),
@@ -11,6 +13,14 @@ vi.mock("@/lib/billing-store", () => ({
 
 vi.mock("@/lib/credits-billing-webhook", () => ({
   handlePricingCheckoutWebhook: (...args: unknown[]) => mockPricing(...args),
+}));
+
+vi.mock("@/lib/billing-lifecycle", () => ({
+  syncAgencyBillingLifecycle: (...args: unknown[]) => mockLifecycle(...args),
+}));
+
+vi.mock("@/lib/credits-billing-v2", () => ({
+  ensurePricingV2CurrentPeriodGrant: (...args: unknown[]) => mockCatchUp(...args),
 }));
 
 vi.mock("@/lib/auto-error-capture", () => ({
@@ -38,6 +48,8 @@ describe("POST /api/billing/webhook", () => {
     });
     mockPricing.mockResolvedValue(true);
     mockLegacy.mockResolvedValue(undefined);
+    mockLifecycle.mockResolvedValue({ applied: false, reason: "not_lifecycle_event" });
+    mockCatchUp.mockResolvedValue(true);
   });
 
   it("returns 500 when pricing top-up fulfillment fails (no Stripe ACK)", async () => {
@@ -163,6 +175,43 @@ describe("POST /api/billing/webhook", () => {
       mockLegacy.mockRejectedValueOnce(new Error("v2 sync failed"));
       const { POST } = await import("@/app/api/billing/webhook/route");
       expect((await POST(request())).status).toBe(400);
+    });
+
+    it("invoice.paid → active runs v2 monthly grant catch-up; failure → 500", async () => {
+      mockVerify.mockReturnValueOnce({
+        id: "evt_paid",
+        type: "invoice.paid",
+        data: { object: { id: "in_1", subscription: "sub_1" } },
+      });
+      mockLifecycle.mockResolvedValueOnce({
+        applied: true,
+        agencyId: "agency-v2",
+        status: "active",
+        revoked: false,
+      });
+      mockCatchUp.mockResolvedValueOnce(false);
+      const { POST } = await import("@/app/api/billing/webhook/route");
+      expect((await POST(request())).status).toBe(500);
+      expect(mockCatchUp).toHaveBeenCalledWith("agency-v2");
+      expect(mockLegacy).not.toHaveBeenCalled();
+    });
+
+    it("invoice.paid → active catch-up success → 200", async () => {
+      mockVerify.mockReturnValueOnce({
+        id: "evt_paid_ok",
+        type: "invoice.paid",
+        data: { object: { id: "in_2", subscription: "sub_1" } },
+      });
+      mockLifecycle.mockResolvedValueOnce({
+        applied: true,
+        agencyId: "agency-v2",
+        status: "active",
+        revoked: false,
+      });
+      const { POST } = await import("@/app/api/billing/webhook/route");
+      expect((await POST(request())).status).toBe(200);
+      expect(mockCatchUp).toHaveBeenCalledWith("agency-v2");
+      expect(mockLegacy).toHaveBeenCalled();
     });
   });
 });
