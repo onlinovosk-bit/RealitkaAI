@@ -1,3 +1,10 @@
+## 2026-12-27 — BUILD: pravdivý predajný vstup (V1, Fáza 1, draft PR)
+**GO:** Founder 27. 12. 2026 poslal na vykonanie `docs/prompts/master-prompt-v1-predajny-stav.md`. Merge, flagy a znenie VOP v GO nie sú.
+**Čo:** titulka vedie na `/register`, nepredáva kredity (checkout ich nepredáva), akcia 9 z 12 po 31. 12. 2026 zmizne sama, ceny nad 20 maklérov zodpovedajú variantu A+ (GO 2026-10-21), pätička nesie prevádzkovateľa a právne odkazy. `/privacy-policy` menuje prevádzkovateľa, `/privacy` všetkých sub-procesorov.
+**Dôkaz:** marketing vitest 96/96 a build; CRM build a lint OK, typecheck 50, zmluva API 0 nových; screenshoty 390 a 1366 px pred termínom aj po ňom.
+**Otvorené:** VOP (8 rozhodnutí foundera), opakovaný piatkový odpočet.
+**Rollback:** revert squash commitu na `main`.
+
 ## 2026-12-06 — PROD ZMENA: zlúčenie #944 a #952 (mazanie odporúčaní pri prepočte)
 **GO:** Founder 6. 12. 2026 „GO konflikty“ (schválený návrh: zosúladiť #944 a #952 s novým main, zlúčiť po zelenom CI, pri migrácii alebo zmene správania zastaviť a spýtať sa).
 **Čo:** #944 a #952 sa s #948 bili o tú istú funkciu v `recommendations-store.ts`; naivné zlúčenie #952 by vrátilo späť to, čo urobilo #948. Výsledné správanie je jedno: prepočet najprv vloží nové odporúčania, potom maže iba staré riadky (a) leadov kancelárie v relácii, (b) typov, ktoré generuje engine (`ENGINE_RECOMMENDATION_TYPES`), (c) mimo práve vložených; zoznamy ID idú po 100. Chyba vloženia nič nezmaže. Bez migrácie, bez zmeny schémy.

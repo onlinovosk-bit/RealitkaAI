@@ -136,19 +136,15 @@ footer{padding:30px 0;color:var(--mut);font-size:13px;text-align:center;border-t
 .billtoggle button[aria-checked="true"]{background:var(--p);color:#1a1405}
 .billtoggle button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 .promo{max-width:760px;margin:0 auto 28px;text-align:center;background:var(--rev-gold-dim);border:1px solid var(--rev-line-strong);border-radius:12px;padding:12px 18px;font-size:15px}
-.calc,.credits{max-width:760px;margin:28px auto 0}
+.calc{max-width:760px;margin:28px auto 0}
 .calc-l{display:block;margin:10px 0 6px;color:var(--mut)}
 .calc input[type=range]{width:100%;accent-color:var(--p)}
 .calc-t{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0;color:var(--mut);font-size:15px}
 .calc-t input{accent-color:var(--p)}
 .calc-r{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-.calc-r div,.cr-grid div{background:var(--rev-surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:center}
+.calc-r div{background:var(--rev-surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:center}
 .calc-r small{display:block;color:var(--mut);font-size:12px}
 .calc-r b{font-size:24px}
-.cr-grid{display:grid;gap:10px;grid-template-columns:repeat(3,1fr);margin-top:12px}
-@media(min-width:700px){.cr-grid{grid-template-columns:repeat(6,1fr)}}
-.cr-grid b{display:block;font-size:20px}.cr-grid b::after{content:" kr.";font-size:12px;color:var(--mut);font-weight:500}
-.cr-grid span{color:var(--mut);font-size:14px}
 .save{margin:6px 0 4px;padding:4px 8px;border-radius:8px;background:var(--rev-good-dim);color:var(--ok);font-weight:700;font-size:.85em;display:inline-block}
 .save-box{background:var(--rev-good-dim)!important;border-color:var(--rev-good-line)!important}
 .save-box small,.save-box b{color:var(--ok)}
@@ -198,7 +194,7 @@ footer{padding:30px 0;color:var(--mut);font-size:13px;text-align:center;border-t
       </div>
       <div class="when" id="offerWhen" data-after="Prechod svojpomocne je stále 0 € a 14 dní zadarmo bez karty platí stále.">Prechod svojpomocne je stále 0 € a 14 dní zadarmo bez karty platí stále.</div>
     </div>
-    <div><a class="btn cta" id="heroCta" href="https://app.revolis.ai">Vyskúšať 14 dní zadarmo</a></div>
+    <div><a class="btn cta" id="heroCta" href="https://app.revolis.ai/register">Vyskúšať 14 dní zadarmo</a></div>
     <p class="micro">Registrácia trvá menej ako 2 minúty · bez platobnej karty · nič sa automaticky neúčtuje</p>
     <ul class="checks">
       <li>Automatický príjem dopytov z e-mailov portálov</li>
@@ -239,7 +235,7 @@ footer{padding:30px 0;color:var(--mut);font-size:13px;text-align:center;border-t
       <div class="card"><div class="ico"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-users"/></svg></div><div class="pain-line">Klienti ostávajú v kancelárii</div><h3>Viac používateľov v jednom účte</h3><p>Od plánu Team pracujú všetci maklári v jednom CRM. Dopyty a kontakty patria kancelárii, nie súkromným tabuľkám.</p></div>
       <div class="card"><div class="ico"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-repeat"/></svg></div><div class="pain-line">Prechod bez starostí</div><h3>Prechod svojpomocne za 0 €</h3><p data-after="Sprievodca vás prevedie importom dát z CSV/XLSX alebo z RealSoftu. Ak chcete pomoc, asistovaný prechod a zaškolenie stojí 49 € jednorazovo, bez DPH.">Sprievodca vás prevedie importom dát z CSV/XLSX alebo z RealSoftu. Ak chcete pomoc, asistovaný prechod a zaškolenie máte pri registrácii <span class="js-friday-label">do piatka</span> zadarmo (bežne 49 € jednorazovo, bez DPH).</p></div>
     </div>
-    <div class="center" style="margin-top:32px"><a class="btn cta" href="https://app.revolis.ai">Vyskúšať 14 dní zadarmo</a><p class="micro">Registrácia trvá menej ako 2 minúty · bez karty</p></div>
+    <div class="center" style="margin-top:32px"><a class="btn cta" href="https://app.revolis.ai/register">Vyskúšať 14 dní zadarmo</a><p class="micro">Registrácia trvá menej ako 2 minúty · bez karty</p></div>
   </div>
 </section>
 
@@ -306,45 +302,35 @@ footer{padding:30px 0;color:var(--mut);font-size:13px;text-align:center;border-t
     </div>
     <p class="onb" style="margin:-14px auto 26px" data-m="Ceny sú mesačne pri mesačnej platbe bez záväzku (o 20 % viac ako pri ročnej). Cena sa riadi počtom maklérov v tíme – majiteľ, asistentka a back office sa do počtu nerátajú.">Ceny sú mesačne pri ročnej platbe. Cena sa riadi počtom maklérov v tíme – majiteľ, asistentka a back office sa do počtu nerátajú.</p>
     <div class="billtoggle" role="radiogroup" aria-label="Spôsob platby" id="billToggle">
-      <button type="button" role="radio" aria-checked="true" id="billYear">Ročne<small>3 mesiace zadarmo v 1. roku</small></button>
+      <button type="button" role="radio" aria-checked="true" id="billYear">Ročne<small data-promo-after="účtované raz ročne">3 mesiace zadarmo v 1. roku</small></button>
       <button type="button" role="radio" aria-checked="false" id="billMonth">Mesačne<small>bez záväzku, +20 %</small></button>
     </div>
-    <div class="promo" id="promoBox" data-m="Mesačná platba je bez ročného záväzku a stojí o 20 % viac ako pri ročnej platbe. Akcia – 3 mesiace zadarmo – platí len pri ročnej platbe."><svg class="i" aria-hidden="true" focusable="false"><use href="#i-gift"/></svg> <strong>Akcia do 31. 12. 2026:</strong> pri ročnej platbe máte 3 mesiace zadarmo – prvý rok platíte len 9 z 12 mesiacov. Od 2. roka platí bežná ročná cena.</div>
+    <div class="promo" id="promoBox" data-promo-after="Ročná platba sa účtuje raz vopred. Mesačná platba je bez ročného záväzku a stojí viac." data-promo-after-m="Mesačná platba je bez ročného záväzku a stojí viac ako ročná." data-m="Mesačná platba je bez ročného záväzku a stojí o 20 % viac ako pri ročnej platbe. Akcia – 3 mesiace zadarmo – platí len pri ročnej platbe."><svg class="i" aria-hidden="true" focusable="false"><use href="#i-gift"/></svg> <strong>Akcia do 31. 12. 2026:</strong> pri ročnej platbe máte 3 mesiace zadarmo – prvý rok platíte len 9 z 12 mesiacov. Od 2. roka platí bežná ročná cena.</div>
     <div class="grid g4" role="radiogroup" aria-label="Vyberte plán" id="planGrid">
       <div class="card plan" data-plan="start" data-n="1" role="radio" tabindex="0" aria-checked="false"><h3>Start</h3><div class="amt" data-m="30 € <small>/ mesiac</small>">25 € <small>/ mesiac</small></div><div class="vat" data-m="bez DPH · mesačne, bez záväzku">bez DPH · pri ročnej platbe</div><div class="save" data-m=""><svg class="i" aria-hidden="true" focusable="false"><use href="#i-gift"/></svg> 1. rok 225 € namiesto 300 € – zľava 75 €</div><p>Pre samostatného makléra</p><ul><li>1 maklér</li><li>Majiteľ, asistentka a back office zadarmo</li><li class="fhead">Všetky funkcie:</li><li>AI texty inzerátov z parametrov nehnuteľnosti</li><li>AI triáž a priorita dopytov</li><li>Evidencia leadov a kontaktov</li><li>Evidencia nehnuteľností</li><li>Príjem dopytov z e-mailov realitných portálov</li></ul><div class="pick">✓ Vybraný plán</div></div>
       <div class="card plan hot" data-plan="team" data-n="3" role="radio" tabindex="0" aria-checked="false"><span class="tag">Najčastejšia voľba</span><h3>Team</h3><div class="amt" data-m="<small>od</small> 60 € <small>/ mesiac</small>"><small>od</small> 50 € <small>/ mesiac</small></div><div class="vat" data-m="bez DPH · mesačne, bez záväzku">bez DPH · pri ročnej platbe</div><div class="save" data-m=""><svg class="i" aria-hidden="true" focusable="false"><use href="#i-gift"/></svg> 1. rok od 450 € namiesto 600 € – zľava od 150 €</div><p>Pre menší tím</p><p class="formula" data-m="2 makléri 60 €, 3–5 maklérov 78 € spolu za celý tím">2 makléri 50 €, 3–5 maklérov 65 € spolu za celý tím</p><ul><li>2–5 maklérov</li><li>Viac maklérov v jednom účte</li><li>Majiteľ, asistentka a back office zadarmo</li><li class="fhead">Všetky funkcie:</li><li>AI texty inzerátov z parametrov nehnuteľnosti</li><li>AI triáž a priorita dopytov</li><li>Evidencia leadov a kontaktov</li><li>Evidencia nehnuteľností</li><li>Príjem dopytov z e-mailov realitných portálov</li></ul><div class="pick">✓ Vybraný plán</div></div>
       <div class="card plan" data-plan="office" data-n="6" role="radio" tabindex="0" aria-checked="false"><h3>Kancelária</h3><div class="amt" data-m="<small>od</small> 88,80 € <small>/ mesiac</small>"><small>od</small> 74 € <small>/ mesiac</small></div><div class="vat" data-m="bez DPH · mesačne, bez záväzku">bez DPH · pri ročnej platbe</div><div class="save" data-m=""><svg class="i" aria-hidden="true" focusable="false"><use href="#i-gift"/></svg> 1. rok od 666 € namiesto 888 € – zľava od 222 €</div><p>Pre realitnú kanceláriu</p><p class="formula" data-m="78 € + 10,80 € za každého makléra nad 5">65 € + 9 € za každého makléra nad 5</p><p class="ex" data-m="Príklad: 7 maklérov = 99,60 €, 10 maklérov = 132 €">Príklad: 7 maklérov = 83 €, 10 maklérov = 110 €</p><ul><li>6–10 maklérov</li><li>Viac maklérov v jednom účte</li><li>Majiteľ, asistentka a back office zadarmo</li><li class="fhead">Všetky funkcie:</li><li>AI texty inzerátov z parametrov nehnuteľnosti</li><li>AI triáž a priorita dopytov</li><li>Evidencia leadov a kontaktov</li><li>Evidencia nehnuteľností</li><li>Príjem dopytov z e-mailov realitných portálov</li></ul><div class="pick">✓ Vybraný plán</div></div>
-      <div class="card plan" data-plan="network" data-n="11" role="radio" tabindex="0" aria-checked="false"><h3>Sieť</h3><div class="amt" data-m="<small>od</small> 139,20 € <small>/ mesiac</small>"><small>od</small> 116 € <small>/ mesiac</small></div><div class="vat" data-m="bez DPH · mesačne, bez záväzku">bez DPH · pri ročnej platbe</div><div class="save" data-m=""><svg class="i" aria-hidden="true" focusable="false"><use href="#i-gift"/></svg> 1. rok od 1 044 € namiesto 1 392 € – zľava od 348 €</div><p>Pre siete a franšízy</p><p class="formula" data-m="132 € + 7,20 € za makléra (11.–20.), potom + 6 € za každého ďalšieho">110 € + 6 € za makléra (11.–20.), potom + 5 € za každého ďalšieho</p><p class="ex" data-m="Príklad: 20 maklérov = 204 €, 30 maklérov = 264 €">Príklad: 20 maklérov = 170 €, 30 maklérov = 220 €</p><ul><li>11 a viac maklérov</li><li>Viac maklérov v jednom účte</li><li>Majiteľ, asistentka a back office zadarmo</li><li class="fhead">Všetky funkcie:</li><li>AI texty inzerátov z parametrov nehnuteľnosti</li><li>AI triáž a priorita dopytov</li><li>Evidencia leadov a kontaktov</li><li>Evidencia nehnuteľností</li><li>Príjem dopytov z e-mailov realitných portálov</li></ul><div class="pick">✓ Vybraný plán</div></div>
+      <div class="card plan" data-plan="network" data-n="11" role="radio" tabindex="0" aria-checked="false"><h3>Sieť</h3><div class="amt" data-m="<small>od</small> 139,20 € <small>/ mesiac</small>"><small>od</small> 116 € <small>/ mesiac</small></div><div class="vat" data-m="bez DPH · mesačne, bez záväzku">bez DPH · pri ročnej platbe</div><div class="save" data-m=""><svg class="i" aria-hidden="true" focusable="false"><use href="#i-gift"/></svg> 1. rok od 1 044 € namiesto 1 392 € – zľava od 348 €</div><p>Pre siete a franšízy</p><p class="formula" data-m="132 € + 7,20 € za makléra (11.–20.), od 21. nižšia sadzba podľa kalkulačky">110 € + 6 € za makléra (11.–20.), od 21. nižšia sadzba podľa kalkulačky</p><p class="ex" data-m="Príklad: 20 maklérov = 204 €, 30 maklérov = 250 €">Príklad: 20 maklérov = 170 €, 30 maklérov = 214,44 €</p><ul><li>11 a viac maklérov</li><li>Viac maklérov v jednom účte</li><li>Majiteľ, asistentka a back office zadarmo</li><li class="fhead">Všetky funkcie:</li><li>AI texty inzerátov z parametrov nehnuteľnosti</li><li>AI triáž a priorita dopytov</li><li>Evidencia leadov a kontaktov</li><li>Evidencia nehnuteľností</li><li>Príjem dopytov z e-mailov realitných portálov</li></ul><div class="pick">✓ Vybraný plán</div></div>
     </div>
 
     <div class="calc card" id="calc">
       <h3>Koľko zaplatíte?</h3>
       <label for="calcN" class="calc-l">Počet maklérov: <strong id="calcNOut">3</strong></label>
       <input type="range" id="calcN" min="1" max="50" value="3" aria-describedby="calcRes">
-      <div class="calc-t"><span class="billbadge" id="calcBadge" data-m="Mesačná platba – bez záväzku (+20 %)">Ročná platba – zľava 3 mesiace zdarma</span></div>
+      <div class="calc-t"><span class="billbadge" id="calcBadge" data-promo-after="Ročná platba" data-m="Mesačná platba – bez záväzku (+20 %)">Ročná platba – zľava 3 mesiace zdarma</span></div>
       <div class="calc-r" id="calcRes" aria-live="polite">
         <div><small>Plán</small><b id="calcPlan">Team</b></div>
         <div><small data-m="Mesačne bez DPH, pri mesačnej platbe">Mesačne bez DPH, pri ročnej platbe</small><b id="calcPrice">65 €</b></div>
-        <div id="calcYearBox"><small data-m="Za 12 mesiacov">Prvý rok platíte 9 z 12 mesiacov</small><b id="calcYear">585 €</b></div>
+        <div id="calcYearBox"><small data-promo-after="Za 12 mesiacov" data-m="Za 12 mesiacov">Prvý rok platíte 9 z 12 mesiacov</small><b id="calcYear">585 €</b></div>
         <div id="calcSaveBox" class="save-box"><small><svg class="i" aria-hidden="true" focusable="false"><use href="#i-gift"/></svg> Ušetríte v 1. roku</small><b id="calcSave">195 €</b></div>
       </div>
-    </div>
-
-    <div class="credits card">
-      <h3>AI kredity – mesačné balíky</h3>
-      <p>Kredity sa míňajú len na AI funkcie. Balík si zvolíte podľa toho, koľko AI používate.</p>
-      <div class="cr-grid">
-        <div><b>50</b><span>26 €</span></div><div><b>100</b><span>51 €</span></div><div><b>150</b><span>74 €</span></div>
-        <div><b>200</b><span>94 €</span></div><div><b>250</b><span>114 €</span></div><div><b>300</b><span>131 €</span></div>
-      </div>
-      <p class="vat" style="margin-top:10px">Jednotlivý kredit 0,75 €. Ceny sú bez DPH.</p>
     </div>
 
     <div class="note"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-lightbulb"/></svg> Keď sa AI kredity minú, CRM funguje ďalej – kontakty, nehnuteľnosti aj dopyty máte stále k dispozícii.</div>
     <div class="note"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-shield-check"/></svg> <strong>Garancia:</strong> ak nebudete spokojní, do 30 dní od platby vám vrátime 100 % peňazí.</div>
     <p class="onb">Prechod svojpomocne (sprievodca, import CSV/XLSX, RealSoft): <strong>0 €</strong>, vždy.</p>
     <p class="onb" id="onbNote" data-after="Asistovaný prechod a zaškolenie: 49 € jednorazovo, bez DPH.">Asistovaný prechod a zaškolenie pri registrácii <span class="js-friday-label">do piatka</span>: <strong style="color:var(--ok)">0 €</strong> (bežne 49 € jednorazovo, bez DPH).</p>
-    <div class="center" style="margin-top:26px"><a class="btn cta" href="https://app.revolis.ai">Vyskúšať 14 dní zadarmo</a><p class="micro">Plán si vyberáte až po skúšobnom období</p></div>
+    <div class="center" style="margin-top:26px"><a class="btn cta" href="https://app.revolis.ai/register">Vyskúšať 14 dní zadarmo</a><p class="micro">Plán si vyberáte až po skúšobnom období</p></div>
   </div>
 </section>
 
@@ -357,9 +343,9 @@ footer{padding:30px 0;color:var(--mut);font-size:13px;text-align:center;border-t
     <details><summary data-after="Kedy prebehne zaškolenie?">Musím stihnúť do piatka aj samotné zaškolenie?</summary><p data-after="Po registrácii, ktorá trvá menej ako 2 minúty, si termín asistovaného prechodu a zaškolenia (49 € jednorazovo, bez DPH) dohodnete kedykoľvek v pracovných dňoch, kedy vám to najviac vyhovuje.">Nie. Na asistovaný prechod a zaškolenie zadarmo sa stačí zaregistrovať <span class="js-friday-label">do piatka</span> – registrácia trvá menej ako 2 minúty. Termín zaškolenia si potom dohodnete kedykoľvek v pracovných dňoch, kedy vám to najviac vyhovuje.</p></details>
     <details><summary>Ako prejdem z môjho súčasného CRM?</summary><p data-after="Máte dve možnosti. Prechod svojpomocne je vždy 0 €: sprievodca vás prevedie importom z CSV/XLSX alebo z RealSoftu. Asistovaný prechod a zaškolenie stojí 49 € jednorazovo, bez DPH – s prenosom dát vám pomôžeme a všetko vám ukážeme.">Máte dve možnosti. Prechod svojpomocne je vždy 0 €: sprievodca vás prevedie importom z CSV/XLSX alebo z RealSoftu. Asistovaný prechod a zaškolenie (bežne 49 € jednorazovo, bez DPH) máte pri registrácii <span class="js-friday-label">do piatka</span> zadarmo – s prenosom dát vám pomôžeme a všetko vám ukážeme.</p></details>
     <details><summary>Pošle AI niečo klientovi bez môjho vedomia?</summary><p>Nie. Revolis.ai klientom automaticky nič neposiela. AI triedi dopyty podľa priority a pripravuje texty inzerátov – o tom, čo a komu pošlete, rozhodujete vy.</p></details>
-    <details><summary>Koľko zaplatím a za koho?</summary><p>Cena sa riadi počtom maklérov v tíme – majiteľ, asistentka a back office sa do počtu nerátajú. Start (1 maklér) stojí 25 €, Team (2–5 maklérov) 25 € za každého makléra, najviac 65 € spolu (2 makléri 50 €, 3–5 maklérov 65 €), Kancelária 65 € + 9 € za každého makléra nad 5 a Sieť 110 € + 6 € za makléra (11.–20.), potom + 5 € za každého ďalšieho. Ceny sú mesačne pri ročnej platbe a bez DPH. Pri ročnej platbe máte do 31. 12. 2026 3 mesiace zadarmo – prvý rok platíte len 9 z 12 mesiacov.</p></details>
+    <details><summary>Koľko zaplatím a za koho?</summary><p>Cena sa riadi počtom maklérov v tíme – majiteľ, asistentka a back office sa do počtu nerátajú. Start (1 maklér) stojí 25 €, Team (2–5 maklérov) 25 € za každého makléra, najviac 65 € spolu (2 makléri 50 €, 3–5 maklérov 65 €), Kancelária 65 € + 9 € za každého makléra nad 5 a Sieť 110 € + 6 € za makléra (11.–20.), od 21. makléra nižšia sadzba podľa kalkulačky. Ceny sú mesačne pri ročnej platbe a bez DPH.<span data-promo-after=""> Pri ročnej platbe máte do 31. 12. 2026 3 mesiace zadarmo – prvý rok platíte len 9 z 12 mesiacov.</span></p></details>
     <details><summary>Čo ak nebudem spokojný?</summary><p>Najprv máte 14 dní zadarmo, bez karty. Ak sa potom rozhodnete platiť a nebudete spokojní, do 30 dní vám vrátime 100 % peňazí.</p></details>
-    <details><summary>Čo sa stane, keď minem AI kredity?</summary><p>CRM funguje ďalej. Kredity sa týkajú len AI funkcií, ako sú triáž leadov či texty inzerátov. Balíky začínajú na 50 kreditov za 26 € mesačne, jednotlivý kredit stojí 0,75 € (bez DPH). Kontakty, nehnuteľnosti aj dopyty máte k dispozícii stále.</p></details>
+    <details><summary>Čo sa stane, keď minem AI kredity?</summary><p>CRM funguje ďalej. Kredity sa týkajú len AI funkcií, ako sú triáž leadov či texty inzerátov. Kontakty, nehnuteľnosti aj dopyty máte k dispozícii stále.</p></details>
     <details><summary>Sú dáta mojich klientov v bezpečí?</summary><p>Revolis.ai klientom automaticky nič neposiela. Podrobnosti o spracovaní údajov vám radi vysvetlíme – stačí sa ozvať po registrácii.</p></details>
   </div>
 </section>
@@ -378,17 +364,19 @@ footer{padding:30px 0;color:var(--mut);font-size:13px;text-align:center;border-t
         <div><b class="cd-s">00</b><small>sekúnd</small></div>
       </div>
     </div>
-    <a class="btn cta" href="https://app.revolis.ai">Vyskúšať 14 dní zadarmo</a>
+    <a class="btn cta" href="https://app.revolis.ai/register">Vyskúšať 14 dní zadarmo</a>
     <p class="micro">Nič sa automaticky neúčtuje · prechod svojpomocne 0 € · termín zaškolenia si vyberiete vy</p>
   </div>
 </section>
 </main>
 
-<footer><div class="wrap">© 2026 Revolis.ai · <a class="hlink" href="/blog">Blog pre maklérov</a> · Andrej Ondruš · AI CRM pre realitných maklérov · Všetky ceny sú bez DPH.</div></footer>
+<footer><div class="wrap">© 2026 Revolis.ai · <a class="hlink" href="/blog">Blog pre maklérov</a> · AI CRM pre realitných maklérov · Všetky ceny sú bez DPH.<br>
+Prevádzkovateľ: ONLINOVO, s. r. o., Štúrova 130/25, 058 01 Poprad · IČO: 54166942 · <a class="hlink" href="tel:+421948444014">+421 948 444 014</a> · <a class="hlink" href="mailto:info@revolis.ai">info@revolis.ai</a><br>
+<a class="hlink" href="https://app.revolis.ai/terms">Obchodné podmienky</a> · <a class="hlink" href="https://app.revolis.ai/privacy">Ochrana osobných údajov</a> · <a class="hlink" href="https://app.revolis.ai/cookies">Cookies</a></div></footer>
 
 <div class="sticky" id="sticky">
   <span class="txt" id="stickyTxt" data-after="14 dní zadarmo · bez karty · prechod svojpomocne 0 €"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-gift"/></svg> Asistovaný prechod a zaškolenie 0 € <span class="js-friday-label">do piatka</span> · bez karty</span>
-  <a class="btn cta" href="https://app.revolis.ai">Vyskúšať 14 dní zadarmo</a>
+  <a class="btn cta" href="https://app.revolis.ai/register">Vyskúšať 14 dní zadarmo</a>
 </div>
 
 <script type="module">
@@ -421,7 +409,7 @@ import { fridayDeadline } from '/friday-deadline.js';
 (function(){
   "use strict";
   // 1) UTM pass-through to all CTA links
-  var BASE="https://app.revolis.ai";
+  var BASE="https://app.revolis.ai/register";
   try{
     var src=new URLSearchParams(window.location.search), out=new URLSearchParams();
     src.forEach(function(v,k){ if(/^utm_/i.test(k)) out.append(k,v); });
@@ -440,17 +428,33 @@ import { fridayDeadline } from '/friday-deadline.js';
     }).observe(heroCta);
   }else{ sticky.classList.add("show"); }
 
-  // 4) Price calculator (cenník v3, bez DPH, len ročná platba – mesačná cena pri ročnej platbe)
-  function annualMonthly(n){
-    if(n<=1) return {plan:"Start",p:25};
-    if(n<=2) return {plan:"Team",p:50};
-    if(n<=5) return {plan:"Team",p:65};
-    if(n<=10) return {plan:"Kancelária",p:65+9*(n-5)};
-    if(n<=20) return {plan:"Sieť",p:110+6*(n-10)};
-    return {plan:"Sieť",p:170+5*(n-20)};
+  // 4) Price calculator (cenník v3, bez DPH). Tiery v centoch = PRICING_V3_SEAT_TIERS v apps/crm/src/lib/pricing-v2.ts; zhodu stráži test.
+  // [horná hranica, paušál tieru, cena za makléra v tieri]
+  var TIERS={
+    year:[[1,30000,0],[2,30000,0],[5,18000,0],[10,0,10800],[20,0,7200],[30,3,5333],[50,0,4800],[Infinity,0,3600]],
+    month:[[1,3000,0],[2,3000,0],[5,1800,0],[10,0,1080],[20,0,720],[30,0,460],[50,0,480],[Infinity,0,360]]
+  };
+  function priceCents(n,interval){
+    var sum=0, from=0;
+    TIERS[interval].forEach(function(t){
+      if(n>from) sum+=t[1]+(Math.min(n,t[0])-from)*t[2];
+      from=t[0];
+    });
+    return sum;
+  }
+  // Akcia 9 z 12 končí v rovnakom okamihu ako PRICING_V3_PROMO_UNTIL v CRM a ako Stripe kupón.
+  var PROMO_UNTIL=Date.parse("2026-12-31T22:59:59Z");
+  var promo=Date.now()<=PROMO_UNTIL;
+  if(!promo){
+    all("[data-promo-after]").forEach(function(el){
+      el.innerHTML=el.getAttribute("data-promo-after");
+      if(el.hasAttribute("data-promo-after-m")) el.setAttribute("data-m",el.getAttribute("data-promo-after-m"));
+    });
+    all(".save").forEach(function(el){ el.hidden=true; });
   }
   var eur=function(v){ var r=Math.round(v*100)/100; return (r%1===0?String(r):r.toFixed(2).replace(".",",")).replace(/\B(?=(\d{3})+(?!\d))/g,"\u00a0")+" €"; };
   var billing="year";
+  var PLAN_NAMES={start:"Start",team:"Team",office:"Kancelária",network:"Sieť"};
   function planKey(n){ return n<=1?"start":n<=5?"team":n<=10?"office":"network"; }
   function markPlan(key){
     all(".plan[data-plan]").forEach(function(c){
@@ -462,20 +466,20 @@ import { fridayDeadline } from '/friday-deadline.js';
   var calcN=$("calcN");
   function calc(){
     if(!calcN) return;
-    var n=parseInt(calcN.value,10), r=annualMonthly(n);
+    var n=parseInt(calcN.value,10), key=planKey(n), year=priceCents(n,"year"), month=priceCents(n,"month");
     $("calcNOut").textContent=n;
-    $("calcPlan").textContent=r.plan;
-    markPlan(planKey(n));
-    $("calcPrice").textContent=eur(r.p);
+    $("calcPlan").textContent=PLAN_NAMES[key];
+    markPlan(key);
     if(billing==="month"){
-      var pm=Math.round(r.p*1.2*100)/100;   // mesačná platba bez záväzku = ročná cena + 20 %
-      $("calcPrice").textContent=eur(pm);
-      $("calcYear").textContent=eur(pm*12);
-      $("calcSaveBox").hidden=true;
+      $("calcPrice").textContent=eur(month/100);
+      $("calcYear").textContent=eur(month*12/100);
     }else{
-      $("calcYear").textContent=eur(r.p*9);$("calcSave").textContent=eur(r.p*3);
-      $("calcSaveBox").hidden=false;
+      var save=promo?Math.round(year*25/100):0;
+      $("calcPrice").textContent=eur(year/1200);
+      $("calcYear").textContent=eur((year-save)/100);
+      $("calcSave").textContent=eur(save/100);
     }
+    $("calcSaveBox").hidden=billing==="month"||!promo;
   }
   if(calcN){
     calcN.addEventListener("input",calc);
@@ -502,7 +506,7 @@ import { fridayDeadline } from '/friday-deadline.js';
     all("[data-m]").forEach(function(el){
       if(!el.hasAttribute("data-y")) el.setAttribute("data-y",el.innerHTML);
       var m=el.getAttribute("data-m");
-      if(el.classList.contains("save")){ el.hidden=(mode==="month"); return; }
+      if(el.classList.contains("save")){ el.hidden=mode==="month"||!promo; return; }
       el.innerHTML=(mode==="month")?m:el.getAttribute("data-y");
     });
     var by=$("billYear"), bm=$("billMonth");
