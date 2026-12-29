@@ -1,7 +1,7 @@
-// GET /api/morning-brief/track/click?brief=[briefId]&lead=[leadId]
-// Records click, redirects to lead detail
+// GET /api/morning-brief/track/click?brief=[briefId]&lead=[leadId]&t=[podpis]
+// Records click (iba pri platnom podpise a leade z agentúry briefu), vždy redirectuje na detail leadu
 import { NextRequest, NextResponse } from 'next/server'
-import { createAdminClient }          from '@/lib/supabase/server'
+import { recordBriefClick }           from '@/lib/morning-brief/track'
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.revolis.ai'
 
@@ -12,11 +12,15 @@ export async function GET(request: NextRequest) {
   const leadId  = request.nextUrl.searchParams.get('lead') ?? ''
 
   if (UUID_RE.test(briefId) && UUID_RE.test(leadId)) {
-    const supabase = createAdminClient()
-    await supabase.rpc('record_brief_click', {
-      p_brief_id: briefId,
-      p_lead_id:  leadId,
-    })
+    try {
+      await recordBriefClick({
+        briefId,
+        leadId,
+        token: request.nextUrl.searchParams.get('t'),
+      })
+    } catch (err) {
+      console.error('[brief-track] click failed:', err)
+    }
   }
 
   const destination = UUID_RE.test(leadId)
