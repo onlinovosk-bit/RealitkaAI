@@ -3,6 +3,7 @@
 - Overené: volajúci sú na service role od #846; PROD balík D bol ručný (2026-10-14), v repe chýbal → replay nechával 7 funkcií otvorených pre anon/authenticated/PUBLIC.
 - `apps/crm/supabase/migrations/20261229060000_rls_balik_d_close.sql` + `docs/ops/prod-packages/agency-isolation-close-d/` (README, verify.sql 40 kontrol, rollback.sql); kontrola vlastníctva v `compute_bri_score(_v2)`.
 - Podpísané odkazy rannej správy (`lib/morning-brief/track*.ts`), testy: RLS 22, verification 8, unit 33. Report `docs/reports/2026-12-29-rls-balik-d-callers.md`.
+- Vercel Production má len `SUPABASE_SECRET_KEY` (nie `SUPABASE_SERVICE_ROLE_KEY`) a nemá `UNSUBSCRIBE_TOKEN_SECRET`: `createAdminClient` teraz používa `lib/supabase/service-key.ts` (SERVICE_ROLE → SECRET), RPC-volajúci majú `requireServiceRole: true`, podpis odkazov briefu sa odvodí z kľúča service role.
 ### Rozpracované / Pending
 - Migrácia NEAPLIKOVANÁ; PROD stav UNVERIFIED. Poradie voči #1001: jeho migrácia vracia `authenticated` EXECUTE na `compute_bri_score` a `add_price_point`, táto ide po nej.
 - `arbitrage-scan` číta `arbitrage_config` bez session (expire sa nespustí); `createAdminClient` má tichý fallback na verejný kľúč.

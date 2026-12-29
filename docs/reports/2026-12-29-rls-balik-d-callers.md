@@ -27,11 +27,12 @@ Vzťah k PR #1001: nezávislý PR (vlastná migrácia, vlastný prod balík), po
 
 ## Čo tento PR NEZATVÁRA (poctivo)
 1. **PROD stav je UNVERIFIED.** `verify.sql` pred aplikáciou ukáže, čo PROD naozaj má.
-2. **`createAdminClient()` pri chýbajúcom `SUPABASE_SERVICE_ROLE_KEY` potichu použije verejný kľúč.** Po REVOKE to znamená `permission denied` (viditeľné v logoch), nie otvorenú dieru. Sledovanie používa striktný `createServiceRoleClient()`. Zjednotenie ostatných volajúcich je samostatná zmena (dotýka sa desiatok súborov).
-3. **`arbitrage-scan` číta `arbitrage_config` cez `createClient()` bez session** (podľa `secdef-callers-close/mapa-ciest.md` vráti pri RLS 0 riadkov) a vtedy skončí **pred** `expire_arbitrage_matches`. Nemenené (zmena by spustila skenovanie a externé volania); `expire_arbitrage_matches` je pripravená na service role.
-4. Telá `record_brief_*` a `add_price_point` ownership neoverujú v DB; kontrola je v route/knižnici. Po REVOKE ich spustí len server.
-5. Staré e-maily bez tokenu: zápis sa prijíma len pre brief vytvorený pred `2026-12-31` a s kontrolou agentúry; konštantu odstrániť najneskôr 2027-02-01.
-6. Tri jednotkové testy zlyhávajú aj na čistom `main` (stash overený): `outreach-contract` (List-Unsubscribe), `auth-email-tests` (2). RLS fixture `guardian_findings` nie je idempotentná pri druhom behu na tej istej DB (CI resetuje DB, takže tam neprekáža).
+2. **Vo Vercel Production je len `SUPABASE_SECRET_KEY` (nie `SUPABASE_SERVICE_ROLE_KEY`)** — zistil founder z názvov premenných. `createAdminClient()` ho nepoznal a potichu použil verejný kľúč; po REVOKE by BRI, pixel, klik a cron-y skončili `permission denied`. Opravené: spoločný `resolveServiceRoleKey()` (`SERVICE_ROLE_KEY` → `SECRET_KEY`), RPC-volajúci s `requireServiceRole: true` hneď padnú s jasnou chybou, bežné `createAdminClient()` ostáva s verejným kľúčom (desiatky volajúcich, aj verejné stránky bez try/catch — výnimka by ich zhodila) a vo Production to hlási do logu. Nezmenené: ostatné volajúce cez `createAdminClient()` bez REVOKE, ktoré dnes v Production bežia na verejnom kľúči, začnú po deployi bežať na service role (zámer, ale zmena správania: RLS sa pri nich prestane uplatňovať — treba vedieť pri review).
+3. **`UNSUBSCRIBE_TOKEN_SECRET` vo Vercel Production chýba.** Outreach e-maily sa neodosielajú (fail-closed), ranný brief ide s odkazom „Odhlásiť“ na `/settings/notifications`. Podpis odkazov sledovania preto používa kľúč odvodený z kľúča service role; staré odkazy bez tokenu ostávajú bezpečne obmedzené (len brief pred `2026-12-31`, vždy kontrola agentúry).
+4. **`arbitrage-scan` číta `arbitrage_config` cez `createClient()` bez session** (podľa `secdef-callers-close/mapa-ciest.md` vráti pri RLS 0 riadkov) a vtedy skončí **pred** `expire_arbitrage_matches`. Nemenené (zmena by spustila skenovanie a externé volania); `expire_arbitrage_matches` je pripravená na service role.
+5. Telá `record_brief_*` a `add_price_point` ownership neoverujú v DB; kontrola je v route/knižnici. Po REVOKE ich spustí len server.
+6. Staré e-maily bez tokenu: zápis sa prijíma len pre brief vytvorený pred `2026-12-31` a s kontrolou agentúry; konštantu odstrániť najneskôr 2027-02-01.
+7. Tri jednotkové testy zlyhávajú aj na čistom `main` (stash overený): `outreach-contract` (List-Unsubscribe), `auth-email-tests` (2). RLS fixture `guardian_findings` nie je idempotentná pri druhom behu na tej istej DB (CI resetuje DB, takže tam neprekáža).
 
 ## Checklist foundera
 **PRED merge**
@@ -39,7 +40,7 @@ Vzťah k PR #1001: nezávislý PR (vlastná migrácia, vlastný prod balík), po
 - [ ] CI `Lint, test, build` zelené na aktuálnom heade, rebase na `main`, Vercel Preview `Ready`, `npm run test:smoke`.
 
 **PO merge (poradie)**
-1. [ ] Vercel Production `Ready`; potvrdené `SUPABASE_SERVICE_ROLE_KEY` a `UNSUBSCRIBE_TOKEN_SECRET`.
+1. [ ] Vercel Production `Ready`; v logu nie je „createAdminClient: vo Production chýba …“. Nastavovať netreba nič (kód použije `SUPABASE_SECRET_KEY`); `UNSUBSCRIBE_TOKEN_SECRET` odporúčam nastaviť (outreach inak neodosiela).
 2. [ ] `verify.sql` proti PROD → „pred“.
 3. [ ] (ak sa aplikuje aj #1001) najprv jeho migrácia, potom táto.
 4. [ ] Aplikovať migráciu; `verify.sql` → 40/40; zápis do `memory/decisions.md`.

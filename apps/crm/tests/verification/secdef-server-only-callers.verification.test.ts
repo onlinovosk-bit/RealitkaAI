@@ -20,7 +20,7 @@ const SERVER_ONLY_RPC = [
   "rotate_bri_snapshots",
 ] as const;
 
-const SERVICE_CLIENT = /create(Admin|ServiceRole)Client\(\)/;
+const SERVICE_CLIENT = /create(Admin|ServiceRole)Client\(/;
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -39,7 +39,7 @@ const FILES = walk(SRC).map((p) => ({ path: relative(CRM, p), text: readFileSync
 
 /** Identifikátor alebo volanie, na ktorom visí `.rpc('<fn>'`. */
 function receivers(text: string, fn: string): string[] {
-  const re = new RegExp(`([A-Za-z_$][\\w$]*(?:\\(\\))?)\\s*\\.rpc\\(\\s*['"]${fn}['"]`, "g");
+  const re = new RegExp(`([A-Za-z_$][\\w$]*(?:\\([^()]*\\))?)\\s*\\.rpc\\(\\s*['"]${fn}['"]`, "g");
   return [...text.matchAll(re)].map((m) => m[1]);
 }
 
@@ -51,13 +51,24 @@ describe("[verification] serverové RPC volá výlučne service role", () => {
 
       for (const f of callers) {
         for (const recv of receivers(f.text, fn)) {
-          if (SERVICE_CLIENT.test(recv)) continue;
-          const assigned = new RegExp(`\\b${recv}\\b\\s*=\\s*(?:await\\s+)?create(?:Admin|ServiceRole)Client\\(\\)`).test(f.text);
+          if (SERVICE_CLIENT.test(recv)) {
+            if (recv.startsWith("createAdminClient")) {
+              expect(recv, `${f.path}: .rpc('${fn}') — createAdminClient bez requireServiceRole`).toContain("requireServiceRole: true");
+            }
+            continue;
+          }
+          const assignment = new RegExp(`\\b${recv}\\b\\s*=\\s*(?:await\\s+)?(create(?:Admin|ServiceRole)Client\\([^()]*\\))`).exec(f.text);
           const injectedAdmin = recv === "admin" && /createServiceRoleClient/.test(f.text);
           expect(
-            assigned || injectedAdmin,
+            Boolean(assignment) || injectedAdmin,
             `${f.path}: .rpc('${fn}') volané cez "${recv}", ktorý nie je service-role klient`,
           ).toBe(true);
+          if (assignment?.[1].startsWith("createAdminClient")) {
+            expect(
+              assignment[1],
+              `${f.path}: .rpc('${fn}') — createAdminClient bez requireServiceRole (po REVOKE by tichý pád na verejný kľúč skončil permission denied)`,
+            ).toContain("requireServiceRole: true");
+          }
         }
       }
     });

@@ -27,6 +27,8 @@ function brief(): MorningBriefData {
 
 beforeEach(() => {
   vi.stubEnv('UNSUBSCRIBE_TOKEN_SECRET', 'test-unsubscribe-secret-0123456789abcdef')
+  vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '')
+  vi.stubEnv('SUPABASE_SECRET_KEY', '')
 })
 afterEach(() => vi.unstubAllEnvs())
 
@@ -43,7 +45,16 @@ describe('renderBriefEmail tracking links', () => {
     for (const c of clicks) expect(verifyBriefClickToken(c[1], c[2], c[3])).toBe(true)
   })
 
-  it('without the secret the links carry no token (tracking is skipped, links still work)', () => {
+  it('without UNSUBSCRIBE_TOKEN_SECRET the links are signed with the key derived from SUPABASE_SECRET_KEY', () => {
+    vi.stubEnv('UNSUBSCRIBE_TOKEN_SECRET', '')
+    vi.stubEnv('SUPABASE_SECRET_KEY', 'sb_secret_0123456789abcdef0123456789abcdef')
+    const html = renderBriefEmail(brief())
+    const pixel = html.match(/track\/open\?id=([0-9a-f-]+)&t=([A-Za-z0-9_-]+)/)
+    expect(pixel).not.toBeNull()
+    expect(verifyBriefOpenToken(pixel![1], pixel![2])).toBe(true)
+  })
+
+  it('without any key the links carry no token (tracking is skipped, links still work)', () => {
     vi.stubEnv('UNSUBSCRIBE_TOKEN_SECRET', '')
     const html = renderBriefEmail(brief())
     expect(html).toMatch(/track\/open\?id=[0-9a-f-]+"/)

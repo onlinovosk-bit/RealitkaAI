@@ -51,7 +51,7 @@ async function loadBrief(admin: SupabaseClient, briefId: string): Promise<BriefR
  */
 function serviceClient(): SupabaseClient | null {
   const client = createServiceRoleClient()
-  if (!client) console.error('[brief-track] SUPABASE_SERVICE_ROLE_KEY nie je nastavený — zápis sa nevykoná')
+  if (!client) console.error('[brief-track] chýba SUPABASE_SERVICE_ROLE_KEY aj SUPABASE_SECRET_KEY — zápis sa nevykoná')
   return client
 }
 

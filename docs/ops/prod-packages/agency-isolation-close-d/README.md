@@ -24,14 +24,25 @@ táto migrácia beží po nej a stav z balíka D obnoví (overené replayom: po 
 ## Zmena kódu (rovnaký PR)
 - `/api/morning-brief/track/open` a `/click` zapisujú len pri platnom HMAC podpise (`t=…`, `lib/morning-brief/track-token.ts`, tajomstvo `UNSUBSCRIBE_TOKEN_SECRET` s vlastným prefixom správy); klik navyše len keď lead patrí do agentúry profilu, ktorému brief patrí. Pixel vždy vráti GIF a klik vždy presmeruje.
 - Odkazy v rannom briefe (`email-html.ts`) sa podpisujú pri odoslaní. E-maily odoslané pred nasadením nenesú token: zápis z nich sa prijíma len pre brief vytvorený pred `LEGACY_UNSIGNED_BRIEFS_BEFORE` (`lib/morning-brief/track.ts`) a stále s kontrolou agentúry.
-- Sledovanie používa striktný `createServiceRoleClient()` (bez kľúča nevráti klienta s verejným kľúčom); ostatní volajúci už používajú `createAdminClient()`.
+- Sledovanie používa striktný `createServiceRoleClient()` (bez kľúča nevráti klienta s verejným kľúčom).
+- **Kľúč service role:** `createAdminClient()` teraz hľadá `SUPABASE_SERVICE_ROLE_KEY`, inak `SUPABASE_SECRET_KEY` (spoločná funkcia `lib/supabase/service-key.ts`, rovnako ako `createServiceRoleClient()`). Predtým používal len prvý z nich a vo Vercel Production (kde je iba `SUPABASE_SECRET_KEY`) potichu spadol na verejný kľúč — po REVOKE by BRI, pixel, klik a cron-y skončili `permission denied`.
+- Volajúci RPC s EXECUTE len pre service_role (`computeBRI`, `recomputeBRI`, `addPricePoint`, cron `bri-snapshot`, `expire_arbitrage_matches`) volajú `createAdminClient({ requireServiceRole: true })`: bez kľúča hneď vyhodia výnimku s jasnou správou. Bežné `createAdminClient()` (desiatky ďalších volajúcich, aj verejné stránky bez try/catch) ostáva s verejným kľúčom ako náhrada, ale vo Vercel Production to ohlási chybou v logu (raz za proces).
+- **Podpis odkazov briefu bez `UNSUBSCRIBE_TOKEN_SECRET`:** vo Vercel Production ten nie je. Kľúč podpisu sa vtedy odvodí z kľúča service role (HMAC s pevným štítkom, kľúč sa nikde nezverejní). Podpisuje sa primárnym kľúčom, overuje sa oboma, takže neskoršie nastavenie `UNSUBSCRIBE_TOKEN_SECRET` neznehodnotí odkazy z už odoslaných e-mailov. Rotácia kľúča service role zneplatní len odkazy z posledných dní (sledovanie, nie prístup).
+
+## Čo sa deje v PROD bez `UNSUBSCRIBE_TOKEN_SECRET` (nezávisle od tohto PR)
+- Odosielanie outreach e-mailov (`sendApprovedOutreach`) je **fail-closed**: vráti chybu „Chýba UNSUBSCRIBE_TOKEN_SECRET — bez odhlasovacieho odkazu sa neodosiela“ a nič neodošle.
+- Ranný brief sa odosiela ďalej; odkaz „Odhlásiť“ v pätičke vtedy vedie na `/settings/notifications` namiesto podpísaného odkazu.
+- Podpísané odhlasovacie odkazy sa nedajú ani vyrobiť, ani overiť (`/api/unsubscribe` ich odmietne).
+- Odporúčanie: nastaviť `UNSUBSCRIBE_TOKEN_SECRET` (aspoň 32 znakov) — founder vo Vercel, tento PR to nerobí.
 
 ## Zmena správania, ktorú treba poznať
 Prepočet BRI pre lead, ktorého `agency_id` sa líši od agentúry profilu (napr. lead priradený profilu z inej agentúry cez `assigned_profile_id`), zlyhá s chybou namiesto potichého zápisu.
 `verify.sql` riadok `impact` 20 ukáže, koľko takých leadov je v PROD (cron `recompute-bri` by ich po migrácii hlásil ako `failed`).
 
 ## Postup (founder) — poradie je povinné
-1. **Kód najprv.** Merge PR → Vercel Production `Ready` na tomto commite. Predpoklad: `SUPABASE_SERVICE_ROLE_KEY` a `UNSUBSCRIBE_TOKEN_SECRET` (≥ 32 znakov) sú vo Vercel Production (kľúč bol overený 2026-10-14; teraz **neoverené**).
+1. **Kód najprv.** Merge PR → Vercel Production `Ready` na tomto commite. Predpoklad (stav k 2026-12-29 podľa founderovej kontroly názvov premenných, hodnoty nikto nečítal): Production má `SUPABASE_SECRET_KEY` a **nemá** `SUPABASE_SERVICE_ROLE_KEY` ani `UNSUBSCRIBE_TOKEN_SECRET`. Kód s týmto stavom počíta (vyššie), takže nič nenastavovať netreba. Overiť po deployi: v logu Production nie je správa `createAdminClient: vo Production chýba …`.
+   - **Pozor:** `SUPABASE_SECRET_KEY` musí byť kľúč s rolou service_role (nový `sb_secret_…` z integrácie). Pred REVOKE funguje aj verejný kľúč, takže chybný kľúč by sa prejavil až po migrácii. Dôkaz teda patrí do kroku 6 (zápis `opened_at`/`clicked_at`, cron-y bez `failed`) a pri chybe stačí BLOK B z `rollback.sql`.
+   - **Zmena správania mimo tohto PR:** desiatky volajúcich `createAdminClient()` bez REVOKE dnes v Production bežia na verejnom kľúči; po deployi pobežia na service role (RLS sa pri nich neuplatní). Je to zámer pôvodného kódu, ale pozrieť si logy po deployi.
 2. `verify.sql` proti PROD (read-only) → ulož výstup „pred“. Riadky `impact` rozhodnú, či zmena niečo odmietne.
 3. Ak je PR #1001 tiež na aplikovanie: **najprv jeho migrácia, potom táto** (alebo túto zopakuj — je idempotentná).
 4. Aplikovať migráciu v jednej transakcii (`BEGIN; <obsah súboru>; COMMIT;`). `lock_timeout` je 5 s; pri timeoute zopakovať.

@@ -40,6 +40,8 @@ const brief = (generated_at: string) => ({ id: BRIEF, profile_id: PROFILE, gener
 
 beforeEach(() => {
   vi.stubEnv('UNSUBSCRIBE_TOKEN_SECRET', 'test-unsubscribe-secret-0123456789abcdef')
+  vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '')
+  vi.stubEnv('SUPABASE_SECRET_KEY', '')
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 afterEach(() => {

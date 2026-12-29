@@ -22,7 +22,7 @@ export async function computeBRI(
   try {
     // SECURITY DEFINER RPC s p_profile_id od volajúceho — EXECUTE má iba
     // service_role (balík D); profileId overuje volajúca route / webhook.
-    const supabase = createAdminClient()
+    const supabase = createAdminClient({ requireServiceRole: true })
 
     const { data, error } = await supabase
       .rpc('compute_bri_score_v2', {

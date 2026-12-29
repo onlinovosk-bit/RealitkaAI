@@ -68,7 +68,7 @@ export async function recomputeBRIDetailed(
 
     // Trigger Postgres computation — SECURITY DEFINER RPC, EXECUTE má iba
     // service_role (balík D), preto nie cez session klienta.
-    const { data, error } = await createAdminClient()
+    const { data, error } = await createAdminClient({ requireServiceRole: true })
       .rpc('compute_bri_score', {
         p_lead_id:    leadId,
         p_profile_id: profileId,

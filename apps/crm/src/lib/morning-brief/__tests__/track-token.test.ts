@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   signBriefClickToken,
@@ -11,8 +12,12 @@ const OTHER_BRIEF = '33333333-3333-4333-8333-333333333333'
 const LEAD = '22222222-2222-4222-8222-222222222222'
 const OTHER_LEAD = '44444444-4444-4444-8444-444444444444'
 
+const SERVICE_KEY = 'sb_secret_0123456789abcdef0123456789abcdef'
+
 beforeEach(() => {
   vi.stubEnv('UNSUBSCRIBE_TOKEN_SECRET', 'test-unsubscribe-secret-0123456789abcdef')
+  vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '')
+  vi.stubEnv('SUPABASE_SECRET_KEY', '')
 })
 afterEach(() => vi.unstubAllEnvs())
 
@@ -77,5 +82,55 @@ describe('brief tracking token', () => {
     const t = signBriefOpenToken(BRIEF)!
     vi.stubEnv('UNSUBSCRIBE_TOKEN_SECRET', 'another-secret-0123456789abcdef-xyz')
     expect(verifyBriefOpenToken(BRIEF, t)).toBe(false)
+  })
+
+  describe('without UNSUBSCRIBE_TOKEN_SECRET (Vercel Production today)', () => {
+    beforeEach(() => {
+      vi.stubEnv('UNSUBSCRIBE_TOKEN_SECRET', '')
+    })
+
+    it('derives the key from SUPABASE_SECRET_KEY and round-trips', () => {
+      vi.stubEnv('SUPABASE_SECRET_KEY', SERVICE_KEY)
+      const open = signBriefOpenToken(BRIEF)!
+      const click = signBriefClickToken(BRIEF, LEAD)!
+      expect(open).toBeTruthy()
+      expect(verifyBriefOpenToken(BRIEF, open)).toBe(true)
+      expect(verifyBriefClickToken(BRIEF, LEAD, click)).toBe(true)
+      expect(verifyBriefClickToken(BRIEF, OTHER_LEAD, click)).toBe(false)
+    })
+
+    it('derives the key from SUPABASE_SERVICE_ROLE_KEY as well', () => {
+      vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', SERVICE_KEY)
+      expect(verifyBriefOpenToken(BRIEF, signBriefOpenToken(BRIEF))).toBe(true)
+    })
+
+    it('never uses the raw service key as the HMAC key (the token differs from a direct HMAC)', () => {
+      vi.stubEnv('SUPABASE_SECRET_KEY', SERVICE_KEY)
+      const direct = createHmac('sha256', SERVICE_KEY).update(`brief-track.v1.open.${BRIEF}`).digest('base64url')
+      expect(signBriefOpenToken(BRIEF)).not.toBe(direct)
+      expect(verifyBriefOpenToken(BRIEF, direct)).toBe(false)
+    })
+
+    it('does not derive from a service key that is too short', () => {
+      vi.stubEnv('SUPABASE_SECRET_KEY', 'short')
+      expect(signBriefOpenToken(BRIEF)).toBeNull()
+    })
+
+    it('links signed with the derived key stay valid after UNSUBSCRIBE_TOKEN_SECRET is set later', () => {
+      vi.stubEnv('SUPABASE_SECRET_KEY', SERVICE_KEY)
+      const old = signBriefClickToken(BRIEF, LEAD)!
+      vi.stubEnv('UNSUBSCRIBE_TOKEN_SECRET', 'test-unsubscribe-secret-0123456789abcdef')
+      expect(verifyBriefClickToken(BRIEF, LEAD, old)).toBe(true)
+      const fresh = signBriefClickToken(BRIEF, LEAD)!
+      expect(fresh).not.toBe(old)
+      expect(verifyBriefClickToken(BRIEF, LEAD, fresh)).toBe(true)
+    })
+
+    it('a token from another service key does not verify', () => {
+      vi.stubEnv('SUPABASE_SECRET_KEY', SERVICE_KEY)
+      const t = signBriefOpenToken(BRIEF)!
+      vi.stubEnv('SUPABASE_SECRET_KEY', `${SERVICE_KEY}-rotated`)
+      expect(verifyBriefOpenToken(BRIEF, t)).toBe(false)
+    })
   })
 })

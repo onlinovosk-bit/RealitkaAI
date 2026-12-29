@@ -6,40 +6,54 @@
 // ktorou ich môže spustiť cudzí človek, je táto verejná route. Podpis zaručuje, že zápis vyvolá odkaz, ktorý
 // vyrobil náš e-mail, a nie ľubovoľný `?id=<uuid>` z internetu.
 //
-// Tajomstvo je rovnaké ako pri odhlasovacom odkaze (UNSUBSCRIBE_TOKEN_SECRET, min. 32 znakov), s vlastným
-// prefixom správy, aby sa podpis z jedného účelu nedal použiť na druhý. Bez tajomstva sa token nedá vyrobiť
-// ani overiť (fail-closed): odkaz presmeruje ako doteraz, zápis sa nevykoná.
+// Kľúč: UNSUBSCRIBE_TOKEN_SECRET (min. 32 znakov) s vlastným prefixom správy, aby sa podpis z jedného účelu
+// nedal použiť na druhý. Keď ten nie je nastavený (vo Vercel Production dnes nie je), kľúč sa odvodí
+// z kľúča service_role cez HMAC s pevným štítkom — kľúč sa tým nikde nezverejní. Podpisuje sa primárnym
+// kľúčom, overuje sa oboma, takže neskoršie nastavenie UNSUBSCRIBE_TOKEN_SECRET neznehodnotí odkazy
+// z už odoslaných e-mailov. Bez oboch sa token nedá vyrobiť ani overiť (fail-closed): odkaz presmeruje
+// ako doteraz, zápis sa nevykoná.
 // ================================================================
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { resolveServiceRoleKey } from '@/lib/supabase/service-key'
 
 const MIN_SECRET_LENGTH = 32
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-function secret(): string | null {
-  const s = process.env.UNSUBSCRIBE_TOKEN_SECRET?.trim()
-  return s && s.length >= MIN_SECRET_LENGTH ? s : null
+type Key = string | Buffer
+
+/** Primárny kľúč prvý; odvodený z service_role ako záloha. */
+function signingKeys(): Key[] {
+  const keys: Key[] = []
+  const primary = process.env.UNSUBSCRIBE_TOKEN_SECRET?.trim()
+  if (primary && primary.length >= MIN_SECRET_LENGTH) keys.push(primary)
+  const service = resolveServiceRoleKey()
+  if (service && service.length >= MIN_SECRET_LENGTH) {
+    keys.push(createHmac('sha256', service).update('brief-track.key.v1').digest())
+  }
+  return keys
 }
 
-function mac(key: string, message: string): Buffer {
+function mac(key: Key, message: string): Buffer {
   return createHmac('sha256', key).update(`brief-track.v1.${message}`).digest()
 }
 
 function sign(message: string): string | null {
-  const key = secret()
+  const [key] = signingKeys()
   return key ? mac(key, message).toString('base64url') : null
 }
 
 function verify(message: string, token: string | null | undefined): boolean {
-  const key = secret()
-  if (!key || !token || token.length > 128) return false
+  if (!token || token.length > 128) return false
   let given: Buffer
   try {
     given = Buffer.from(token, 'base64url')
   } catch {
     return false
   }
-  const expected = mac(key, message)
-  return given.length === expected.length && timingSafeEqual(given, expected)
+  return signingKeys().some((key) => {
+    const expected = mac(key, message)
+    return given.length === expected.length && timingSafeEqual(given, expected)
+  })
 }
 
 const openMessage = (briefId: string) => `open.${briefId.toLowerCase()}`
