@@ -50,13 +50,11 @@
 
 <!-- SESSION:START -->
 ## Session: postup v % (zdroj pre `.claude/hooks/session-progress.sh`)
-Cieľ: Hardening runtime konfigurácie Claude (permissions, SQL guard, konektory) — jeden PR
+Cieľ: Analýza maskovania mien a adries pred LLM (Presidio) — iba analýza, bez kódu
 > % = podiel hotových míľnikov (rovnaká váha, nie odhad práce). Míľnik sa odškrtne iba s dôkazom z toho istého turnu.
-- [x] 1 — `.claude/hooks/sql-readonly-guard.mjs`: test SELECT prejde, DDL/zápis/viac príkazov/zlý vstup → ask
-- [x] 2 — `.claude/settings.json` + `apps/crm/.claude/settings.json`: platný JSON, užšie git pravidlá, nové deny/ask
+- [x] 1 — Správa `docs/reports/2026-12-29-pii-names-addresses-analysis.md` pushnutá (`7b92a3d`, PR #932)
+- [x] 2 — Founder schválil odporúčanie (A teraz, B do backlogu, C neskôr)
 - [x] 3 — memory PREPEND (`decisions.md`, `session-summary.md`) a tento blok
-- [x] 4 — Jeden commit, jeden push, draft PR, CI na heade
-- [ ] 5 — Dedikované CCR prostredie (čaká na samostatné schválenie foundera)
 <!-- SESSION:END -->
 
 ## Hotové 2026-10-07 — s dôkazom (REALVIA-SEC-01)

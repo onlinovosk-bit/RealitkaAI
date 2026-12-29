@@ -1,3 +1,13 @@
+## Session 2026-12-29 (analýza Presidio / mená a adresy)
+### Dokončené
+- `docs/reports/2026-12-29-pii-names-addresses-analysis.md`: porovnanie plánu s kódom, zostatok vo voľnom texte, možnosti A/B/C, odporúčanie A + B do backlogu.
+### Rozpracované / Pending
+- PR #932 je stále draft a vetva je asi 31 commitov za `main`; merge iba na founderovo GO a zelené CI na heade.
+- Stripe krok C (priorita #1) čaká na foundera; flagy ostávajú OFF. Dedikované CCR prostredie, fronta PR #935/#925/#933/#934/#913 bez GO nič.
+### Kľúčové súbory zmenené
+- `docs/reports/2026-12-29-pii-names-addresses-analysis.md`, `memory/decisions.md`, `memory/session-summary.md`, `docs/STATUS.md`
+### Ďalší krok
+Stripe krok C: poslať ID novej mesačnej ceny alebo výstup `stripe prices retrieve <id> --expand tiers`.
 ## Session 2026-11-07 (hardening runtime konfigurácie Claude)
 ### Dokončené
 - `.claude/hooks/sql-readonly-guard.mjs`: nový PreToolUse guard pre `execute_sql` (čítanie prejde, zápis/DDL → ask, fail-closed).
