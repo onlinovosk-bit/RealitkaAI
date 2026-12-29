@@ -20,6 +20,7 @@ import { ENTITY_TYPES, EVENT_TYPES } from '@/types/events'
 import type { EntityType, EventType } from '@/types/events'
 
 const PROFILE = '55555555-5555-5555-5555-555555555555'
+const AGENCY = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaa0001'
 const LEAD = '66666666-6666-6666-6666-666666666666'
 
 const mockLogEventDetailed = vi.fn()
@@ -30,11 +31,29 @@ vi.mock('@/lib/supabase/server', () => ({
   createClient: () =>
     Promise.resolve({
       auth: { getUser: () => Promise.resolve({ data: { user: { id: 'auth-1' } } }) },
-      from: () => ({
-        select: () => ({
-          eq: () => ({ single: () => Promise.resolve({ data: { id: PROFILE } }) }),
-        }),
-      }),
+      from: (table: string) => {
+        if (table === 'profiles') {
+          return {
+            select: () => ({
+              eq: () => ({
+                single: () =>
+                  Promise.resolve({ data: { id: PROFILE, agency_id: AGENCY } }),
+              }),
+            }),
+          }
+        }
+        if (table === 'leads') {
+          return {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: () =>
+                  Promise.resolve({ data: { agency_id: AGENCY } }),
+              }),
+            }),
+          }
+        }
+        throw new Error(`unexpected table ${table}`)
+      },
     }),
   createAdminClient: () => ({}),
 }))

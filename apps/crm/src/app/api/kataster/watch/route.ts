@@ -1,7 +1,17 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { resolveAccountTierFromProfile } from "@/lib/license/access";
 
 const MARKET_VISION_LIMIT = 100;
+
+/** Protocol Authority (and founder) may watch without the Market Vision slot cap. */
+export function hasUnlimitedKatasterWatch(profile: {
+  account_tier?: string | null;
+  ui_role?: string | null;
+  role?: string | null;
+} | null): boolean {
+  return resolveAccountTierFromProfile(profile) === "protocol_authority";
+}
 
 export async function GET() {
   const supabase = await createClient();
@@ -53,10 +63,11 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as {
     parcelId?: string;
     leadId?: string;
-    accountTier?: "market_vision" | "authority";
+    // Ignored: clients used to send accountTier to skip the 100-slot cap.
+    // Entitlement is resolved only from the caller's profile below.
+    accountTier?: string;
   };
   const parcelId = body.parcelId?.trim();
-  const accountTier = body.accountTier ?? "market_vision";
 
   if (!parcelId) {
     return NextResponse.json({ ok: false, error: "parcelId je povinné" }, { status: 400 });
@@ -64,7 +75,7 @@ export async function POST(req: Request) {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id")
+    .select("id, account_tier, ui_role, role")
     .eq("auth_user_id", user.id)
     .maybeSingle();
 
@@ -78,7 +89,7 @@ export async function POST(req: Request) {
     .eq("profile_id", profile.id)
     .eq("status", "active");
 
-  if (accountTier !== "authority" && (count ?? 0) >= MARKET_VISION_LIMIT) {
+  if (!hasUnlimitedKatasterWatch(profile) && (count ?? 0) >= MARKET_VISION_LIMIT) {
     return NextResponse.json(
       { ok: false, error: "Limit Market Vision (100) bol dosiahnutý." },
       { status: 403 },

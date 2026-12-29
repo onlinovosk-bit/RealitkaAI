@@ -45,6 +45,9 @@ export type LeadPropertyMatchListItem = PersistedLeadPropertyMatch & {
 
 const MATCH_DB_TIMEOUT_MS = Number(process.env.NEXT_PUBLIC_MATCHING_DB_TIMEOUT_MS ?? "8000");
 
+/** Max lead ids per `.in()` filter (they travel in the URL). */
+const LEAD_ID_FILTER_BATCH = 100;
+
 function isRecoverableMatchingError(err: unknown): boolean {
   const msg = (err instanceof Error ? err.message : String(err ?? "")).toLowerCase();
   return ["timeout", "timed out", "statement timeout", "canceling statement",
@@ -519,14 +522,25 @@ export async function recalculateAllMatches(
     return { mode: "all" as const, totalRows: 0, totalLeads: leads.length, totalProperties: properties.length };
   }
 
-  try {
-    const { error: deleteError } = await withMatchingTimeout(
-      "recalculateAll:delete",
-      Promise.resolve(supabase.from("lead_property_matches").delete().not("id", "is", null))
-    );
+  // Scope the clear to session-agency leads only. RLS on lead_property_matches
+  // uses profile_agencies_for_auth() (all email-linked agencies), while
+  // listLeads/listProperties filter to one session agency_id — a blanket
+  // delete().not("id","is",null) would wipe other agencies and never rebuild them.
+  const leadIds = leads.map((lead) => lead.id);
 
-    if (deleteError) {
-      throw new Error(deleteError.message);
+  try {
+    // `.in()` goes into the request URL. listLeads returns up to 500 ids, which
+    // is too long for one request, so the delete runs in batches.
+    for (let i = 0; i < leadIds.length; i += LEAD_ID_FILTER_BATCH) {
+      const batch = leadIds.slice(i, i + LEAD_ID_FILTER_BATCH);
+      const { error: deleteError } = await withMatchingTimeout(
+        "recalculateAll:delete",
+        Promise.resolve(supabase.from("lead_property_matches").delete().in("lead_id", batch))
+      );
+
+      if (deleteError) {
+        throw new Error(deleteError.message);
+      }
     }
   } catch (err) {
     if (isRecoverableMatchingError(err)) {

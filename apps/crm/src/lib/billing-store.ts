@@ -74,6 +74,19 @@ function isEnterprisePriceId(priceId: string | null | undefined): boolean {
   );
 }
 
+/**
+ * Stripe statuses that may grant/keep paid `profiles.account_tier` from a price ID.
+ * `past_due` matches agency lifecycle grace (collection still retrying).
+ */
+const PROFILE_ENTITLING_STATUSES = new Set(["active", "trialing", "past_due"]);
+
+/**
+ * Statuses that must clear paid profile entitlements (mirror agency lifecycle revoke).
+ * `incomplete` is intentionally excluded: pre-pay create must not grant, but must
+ * also not wipe a profile that still has another live paid subscription.
+ */
+const PROFILE_CLEAR_STATUSES = new Set(["canceled", "unpaid", "incomplete_expired"]);
+
 async function syncAccountTier(
   stripeCustomerIdOrAuthUserId: string,
   priceId: string | null | undefined,
@@ -83,12 +96,34 @@ async function syncAccountTier(
     byAuthUserId?: boolean;
     /** Explicit free downgrade (e.g. subscription.deleted). */
     forceFree?: boolean;
+    /**
+     * Live Stripe `subscription.status`. Required to grant a paid tier from a
+     * price ID — without it (or when status is non-entitling), we must not
+     * elevate `profiles.account_tier` / `ui_role`. Clear statuses force free.
+     */
+    subscriptionStatus?: string | null;
   }
 ): Promise<void> {
   const supabase = createServiceRoleClient();
   if (!supabase) return;
 
-  const tier = opts?.forceFree ? "free" : resolvePlanKeyFromStripePriceId(priceId);
+  let forceFree = opts?.forceFree === true;
+  const status = typeof opts?.subscriptionStatus === "string"
+    ? opts.subscriptionStatus.trim()
+    : "";
+
+  if (!forceFree) {
+    if (status && PROFILE_CLEAR_STATUSES.has(status)) {
+      forceFree = true;
+    } else if (!status || !PROFILE_ENTITLING_STATUSES.has(status)) {
+      // Missing status, `incomplete`, or unknown — never grant paid from price.
+      // Callers that grant must pass an entitling status (checkout synthesizes
+      // `active` only after payment_status=paid).
+      return;
+    }
+  }
+
+  const tier = forceFree ? "free" : resolvePlanKeyFromStripePriceId(priceId);
   // Unknown Stripe prices must not mutate a paid profile to free.
   if (tier === "unknown") return;
 
@@ -114,18 +149,32 @@ async function syncAccountTier(
       .update(update)
       .eq("auth_user_id", stripeCustomerIdOrAuthUserId);
   } else {
-    // Fallback â€“ hÄľadaj cez email zĂˇkaznĂ­ka zo Stripe
+    // Resolve via Stripe customer email → profiles.email (case-insensitive).
+    // Do NOT use auth.admin.listUsers() without pagination — default page size
+    // is 50, so cancel/forceFree silently missed users beyond page 1.
+    // Escape LIKE wildcards so a crafted customer email cannot mass-update.
     const stripe = getStripe();
     if (!stripe) return;
     try {
       const customer = await stripe.customers.retrieve(stripeCustomerIdOrAuthUserId);
       if (customer.deleted || !("email" in customer) || !customer.email) return;
-      const { data: users } = await supabase.auth.admin.listUsers();
-      const match = users?.users?.find((u) => u.email === customer.email);
-      if (!match) return;
-      await supabase.from("profiles").update(update).eq("auth_user_id", match.id);
+      const email = customer.email.trim();
+      if (!email) return;
+      const pattern = email.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
+      const { data: matches, error: lookupError } = await supabase
+        .from("profiles")
+        .select("auth_user_id")
+        .ilike("email", pattern)
+        .limit(2);
+      if (lookupError || !matches || matches.length !== 1 || !matches[0]?.auth_user_id) {
+        return;
+      }
+      await supabase
+        .from("profiles")
+        .update(update)
+        .eq("auth_user_id", matches[0].auth_user_id);
     } catch {
-      // Stripe alebo Supabase lookup zlyhal â€“ tier ostĂˇva nezmenenĂ˝
+      // Stripe alebo Supabase lookup zlyhal — tier ostáva nezmenený
     }
   }
 }
@@ -282,24 +331,91 @@ export const BILLING_PLANS = [
   },
 ] as const;
 
-export async function createBillingCheckoutSession(planKey: string, promoCode?: string) {
+/**
+ * Live / leftover Stripe subscription must block a second classic plan Checkout.
+ * Same predicate as credits-billing-v2 `hasLiveSubscription` / seat
+ * `agencyHasLiveSeatSubscription` (kept local — billing-store already pulls v2;
+ * importing the seat helper would couple classic checkout to the seat module).
+ */
+const LIVE_BILLING_SUBSCRIPTION_STATUSES = [
+  "active",
+  "trialing",
+  "past_due",
+  "unpaid",
+  "incomplete",
+] as const;
+
+export function agencyHasLiveBillingSubscription(row: {
+  subscription_status?: string | null;
+  stripe_subscription_id?: string | null;
+} | null | undefined): boolean {
+  if (!row) return false;
+  const status = (row.subscription_status ?? "").toLowerCase();
+  if ((LIVE_BILLING_SUBSCRIPTION_STATUSES as readonly string[]).includes(status)) return true;
+  return Boolean(row.stripe_subscription_id) && status !== "canceled";
+}
+
+export type BillingCheckoutOutcome =
+  | { kind: "ok"; result: { id: string; url: string | null } }
+  | { kind: "subscription_exists" }
+  | { kind: "unavailable" };
+
+/**
+ * Classic planKey Checkout (`POST /api/billing/checkout`).
+ * Must refuse a second subscription when the agency already has a live/leftover
+ * Stripe sub — otherwise Stripe mints another recurring sub while lifecycle
+ * ignores it as `other_subscription` / unknown customer and the old one keeps invoicing.
+ */
+export async function createBillingCheckoutSession(
+  planKey: string,
+  promoCode?: string,
+): Promise<BillingCheckoutOutcome> {
   const stripe = getStripe();
-  if (!stripe) {
-    // Stripe nie je nakonfigurovanĂ˝, vrĂˇĹĄ null alebo vyhoÄŹ ĹˇpecifickĂş chybu podÄľa potreby
-    return null;
+  const supabase = createServiceRoleClient();
+  if (!stripe || !supabase) {
+    return { kind: "unavailable" };
   }
   const { getCurrentUser, getCurrentProfile } = await loadAuthHelpers();
   const user = await getCurrentUser();
   const profile = await getCurrentProfile();
 
   if (!user?.email) {
-    throw new Error("PouĹľĂ­vateÄľ nemĂˇ email.");
+    throw new Error("Používateľ nemá email.");
+  }
+
+  const profileIds = profile as unknown as {
+    agency_id?: unknown;
+    agencyId?: unknown;
+  } | null;
+  const agencyIdRaw =
+    typeof profileIds?.agency_id === "string"
+      ? profileIds.agency_id.trim()
+      : typeof profileIds?.agencyId === "string"
+        ? profileIds.agencyId.trim()
+        : "";
+  if (!agencyIdRaw) {
+    throw new Error(
+      "Chýba agency_id profilu — plan checkout nie je možné dokončiť.",
+    );
+  }
+
+  // Fail-closed: unread agency state must not open a second paid subscription.
+  const { data: agency, error: agencyErr } = await supabase
+    .from("agencies")
+    .select("subscription_status, stripe_subscription_id")
+    .eq("id", agencyIdRaw)
+    .maybeSingle();
+  if (agencyErr) {
+    throw new Error("Stav predplatného kancelárie sa nepodarilo overiť.");
+  }
+  if (agencyHasLiveBillingSubscription(agency)) {
+    return { kind: "subscription_exists" };
   }
 
   const plan = BILLING_PLANS.find((item) => item.key === planKey);
 
   if (!plan || !plan.priceId) {
-    throw new Error("NeplatnĂ˝ plan alebo chĂ˝ba Stripe price ID.");
+    throw new Error("Neplatný plan alebo chýba Stripe price ID.");
   }
 
   const appUrl = getAppUrl();
@@ -321,21 +437,21 @@ export async function createBillingCheckoutSession(planKey: string, promoCode?: 
     cancel_url: `${appUrl}/billing?checkout=cancel`,
     customer_email: user.email,
     client_reference_id: user.id,
-    // Ak priĹˇiel promo kĂłd z URL, aplikuj coupon â€” inak zobraz pole pre kĂłd
+    // Ak prišiel promo kód z URL, aplikuj coupon — inak zobraz pole pre kód
     ...(promoCode
       ? { discounts: [{ coupon: promoCode }] }
       : { allow_promotion_codes: true }),
     metadata: {
       authUserId: user.id,
       profileId: profile?.id || "",
-      agencyId: (profile as any)?.agencyId || (profile as any)?.agency_id || "",
+      agencyId: agencyIdRaw,
       planKey: plan.key,
     },
   });
 
   return {
-    id: session.id,
-    url: session.url,
+    kind: "ok",
+    result: { id: session.id, url: session.url },
   };
 }
 
@@ -474,6 +590,36 @@ export async function getCurrentBillingStatus(): Promise<CurrentBillingStatus> {
   return promise;
 }
 
+/**
+ * Predplatné, ktoré má `trialGraceFrom` / saas-ops brána vyhodnocovať.
+ * Poradie = priorita (aktívne pred past_due).
+ * Zámerne VYNECHÁVA `canceled` / `incomplete_expired` / `incomplete`:
+ * - canceled / incomplete_expired — leftover po zrušení / expirovanom checkoute
+ * - incomplete — rozpracovaný Checkout (platba ešte neprebehla); rovnaká trieda
+ *   leftoveru ako incomplete_expired. Keby ostal „relevantný“, fakturovaný
+ *   `manual_plan` klient s login e-mailom zhodným so Stripe Customer by dostal
+ *   `hasSubscription: true` → `limited`, hoci `paysOutsideStripe` je true
+ *   (trialGraceFrom pri hasSubscription ignoruje manual_plan).
+ * Fallback na `data[0]` je zakázaný — pozri #938.
+ */
+const RELEVANT_SUBSCRIPTION_STATUSES = [
+  "active",
+  "trialing",
+  "past_due",
+  "unpaid",
+] as const;
+
+export function pickRelevantStripeSubscription<
+  T extends { status?: string | null },
+>(subscriptions: readonly T[] | null | undefined): T | null {
+  if (!subscriptions?.length) return null;
+  for (const status of RELEVANT_SUBSCRIPTION_STATUSES) {
+    const match = subscriptions.find((item) => item.status === status);
+    if (match) return match;
+  }
+  return null;
+}
+
 async function fetchCurrentBillingStatusUncached(stripe: Stripe) {
   const customer = await findStripeCustomerByCurrentUserEmail();
 
@@ -494,11 +640,12 @@ async function fetchCurrentBillingStatusUncached(stripe: Stripe) {
     }),
   ]);
 
-  const activeSubscription =
-    subscriptions.data.find((item) => item.status === "active") ||
-    subscriptions.data.find((item) => item.status === "trialing") ||
-    subscriptions.data[0] ||
-    null;
+  // Len stavy, ktoré majú vlastnú vetvu v `trialGraceFrom` (active/grace/blocked/limited
+  // pre incomplete). `subscriptions.data[0]` sem NESMIE spadnúť: pri `status: "all"` to
+  // často bol zrušený/expirovaný leftover — `hasSubscription: true` + `canceled` potom
+  // preplo fakturovaného klienta (`paysOutsideStripe`) do read-only, hoci v Stripe už
+  // nič živé neplatí.
+  const activeSubscription = pickRelevantStripeSubscription(subscriptions.data);
 
   return {
     hasCustomer: true,
@@ -562,14 +709,30 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
       // handlePricingCheckoutWebhook in the same route. Skipping here prevents
       // a free-tier overwrite when metadata has authUserId but no planKey.
       if (!isPricingCheckoutMetadata(object.metadata)) {
-        const priceId = object.metadata?.planKey
-          ? BILLING_PLANS.find((p) => p.key === object.metadata.planKey)?.priceId
-          : undefined;
-        const authUserId = object.metadata?.authUserId as string | undefined;
-        if (authUserId) {
-          await syncAccountTier(authUserId, priceId, { byAuthUserId: true, resetLock: true });
-        } else if (object.customer) {
-          await syncAccountTier(object.customer as string, priceId, { resetLock: true });
+        const paymentStatus = typeof object.payment_status === "string"
+          ? object.payment_status
+          : "";
+        // Async methods fire session.completed while payment is still unpaid —
+        // do not mint paid profiles.account_tier until Stripe confirms payment.
+        const paymentConfirmed =
+          paymentStatus === "paid" || paymentStatus === "no_payment_required";
+        if (paymentConfirmed) {
+          const priceId = object.metadata?.planKey
+            ? BILLING_PLANS.find((p) => p.key === object.metadata.planKey)?.priceId
+            : undefined;
+          const authUserId = object.metadata?.authUserId as string | undefined;
+          if (authUserId) {
+            await syncAccountTier(authUserId, priceId, {
+              byAuthUserId: true,
+              resetLock: true,
+              subscriptionStatus: "active",
+            });
+          } else if (object.customer) {
+            await syncAccountTier(object.customer as string, priceId, {
+              resetLock: true,
+              subscriptionStatus: "active",
+            });
+          }
         }
       }
 
@@ -588,8 +751,12 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
     }
 
     if (event.type === "customer.subscription.created") {
-      const priceId = (object as Stripe.Subscription).items.data[0]?.price.id;
-      await syncAccountTier(object.customer as string, priceId, { resetLock: true });
+      const subscription = object as Stripe.Subscription;
+      const priceId = subscription.items.data[0]?.price.id;
+      await syncAccountTier(object.customer as string, priceId, {
+        resetLock: true,
+        subscriptionStatus: subscription.status,
+      });
 
       await createActivity({
         leadId: null,
@@ -625,7 +792,10 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
       await syncAccountTier(
         object.customer as string,
         newPriceId,
-        isDowngradeFromEnterprise ? { lockDowngrade: true } : { resetLock: isEnterprise }
+        {
+          ...(isDowngradeFromEnterprise ? { lockDowngrade: true } : { resetLock: isEnterprise }),
+          subscriptionStatus: subscription.status,
+        },
       );
 
       await createActivity({

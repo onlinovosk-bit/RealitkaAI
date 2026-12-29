@@ -4,30 +4,38 @@ import { createBillingCheckoutSession } from "@/lib/billing-store";
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const planKey   = String(body?.planKey ?? "");
+    const planKey = String(body?.planKey ?? "");
     const promoCode = body?.promoCode ? String(body.promoCode) : undefined;
 
     if (!planKey) {
       return errorResponse("Chýba planKey.", 400);
     }
 
-    const result = await createBillingCheckoutSession(planKey, promoCode);
+    const outcome = await createBillingCheckoutSession(planKey, promoCode);
 
-    if (!result) {
+    if (outcome.kind === "subscription_exists") {
+      return errorResponse(
+        "Kancelária už má aktívne predplatné; zmena plánu ide cez správu predplatného.",
+        409,
+        { code: "subscription_exists" },
+      );
+    }
+
+    if (outcome.kind === "unavailable") {
       return errorResponse(
         "Platobný systém (Stripe) nie je nakonfigurovaný. Kontaktujte podporu.",
-        503
+        503,
       );
     }
 
-    if (!result.url) {
+    if (!outcome.result.url) {
       return errorResponse(
         "Stripe checkout URL nebola vrátená. Skontrolujte konfiguráciu Stripe produktov a cien.",
-        502
+        502,
       );
     }
 
-    return okResponse({ result });
+    return okResponse({ result: outcome.result });
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Nepodarilo sa vytvoriť checkout session.";
@@ -38,7 +46,7 @@ export async function POST(request: Request) {
     ) {
       return errorResponse(
         "Plán momentálne nie je dostupný na nákup. V Stripe je potrebné aktivovať produkt/cenu pre tento plán.",
-        400
+        400,
       );
     }
 

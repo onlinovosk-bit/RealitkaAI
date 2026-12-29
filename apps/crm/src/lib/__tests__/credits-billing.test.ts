@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
+  agencyHasLiveSeatSubscription,
   buildSeatCheckoutSessionParams,
   applySeatCheckoutEntitlements,
   applyTopupPurchase,
+  createSeatCheckoutSession,
   parseCheckoutBody,
   requireCheckoutAgencyId,
 } from "@/lib/credits-billing";
@@ -15,11 +17,30 @@ const mockInsert = vi.fn();
 const mockUpdate = vi.fn();
 const mockDeleteEq = vi.fn();
 const mockAgencyUpdateResult = vi.fn();
+const mockAgencyBillingMaybeSingle = vi.fn();
+const mockCheckoutSessionsCreate = vi.fn();
+const mockGetCurrentUser = vi.fn();
+const mockGetCurrentProfile = vi.fn();
 
 vi.mock("@/lib/supabase/admin", () => ({
   createServiceRoleClient: () => ({
     from: mockFrom,
   }),
+}));
+
+vi.mock("stripe", () => ({
+  default: class {
+    checkout = {
+      sessions: {
+        create: (...args: unknown[]) => mockCheckoutSessionsCreate(...args),
+      },
+    };
+  },
+}));
+
+vi.mock("@/lib/auth", () => ({
+  getCurrentUser: (...args: unknown[]) => mockGetCurrentUser(...args),
+  getCurrentProfile: (...args: unknown[]) => mockGetCurrentProfile(...args),
 }));
 
 const applyCreditPurchaseMock = vi.fn();
@@ -87,8 +108,18 @@ describe("credits-billing", () => {
       }
       if (table === "agencies") {
         return {
-          select: () => ({
-            eq: () => ({ single: mockSingle }),
+          select: (cols?: string) => ({
+            eq: () => {
+              // Seat checkout live-sub guard reads status columns via maybeSingle.
+              if (
+                typeof cols === "string" &&
+                cols.includes("subscription_status") &&
+                cols.includes("stripe_subscription_id")
+              ) {
+                return { maybeSingle: mockAgencyBillingMaybeSingle };
+              }
+              return { single: mockSingle, maybeSingle: mockAgencyBillingMaybeSingle };
+            },
           }),
           update: (payload: unknown) => ({
             eq: (...args: unknown[]) => {
@@ -113,6 +144,10 @@ describe("credits-billing", () => {
       return {};
     });
     mockMaybeSingle.mockResolvedValue({ data: null });
+    mockAgencyBillingMaybeSingle.mockResolvedValue({
+      data: { subscription_status: null, stripe_subscription_id: null },
+      error: null,
+    });
     mockSingle.mockResolvedValue({
       data: {
         purchased_credits_balance: 0,
@@ -121,6 +156,107 @@ describe("credits-billing", () => {
       },
     });
     mockInsert.mockResolvedValue({ error: null });
+    mockGetCurrentUser.mockResolvedValue({ id: "user-1", email: "owner@example.com" });
+    mockGetCurrentProfile.mockResolvedValue({ id: "profile-1", agency_id: "agency-1" });
+    mockCheckoutSessionsCreate.mockResolvedValue({
+      id: "cs_seat_new",
+      url: "https://stripe.test/seat-new",
+    });
+    process.env.STRIPE_SECRET_KEY = "sk_test_seat_guard";
+    process.env.NEXT_PUBLIC_APP_URL = "https://app.test";
+  });
+
+  describe("agencyHasLiveSeatSubscription", () => {
+    it("blocks active/trialing/past_due/unpaid/incomplete", () => {
+      for (const status of ["active", "trialing", "past_due", "unpaid", "incomplete"]) {
+        expect(
+          agencyHasLiveSeatSubscription({
+            subscription_status: status,
+            stripe_subscription_id: "sub_x",
+          }),
+        ).toBe(true);
+      }
+    });
+
+    it("blocks leftover stripe_subscription_id unless canceled", () => {
+      expect(
+        agencyHasLiveSeatSubscription({
+          subscription_status: "incomplete_expired",
+          stripe_subscription_id: "sub_leftover",
+        }),
+      ).toBe(true);
+      expect(
+        agencyHasLiveSeatSubscription({
+          subscription_status: "canceled",
+          stripe_subscription_id: "sub_old",
+        }),
+      ).toBe(false);
+    });
+
+    it("allows empty agency with no subscription pointer", () => {
+      expect(agencyHasLiveSeatSubscription(null)).toBe(false);
+      expect(
+        agencyHasLiveSeatSubscription({
+          subscription_status: null,
+          stripe_subscription_id: null,
+        }),
+      ).toBe(false);
+    });
+  });
+
+  describe("createSeatCheckoutSession", () => {
+    beforeEach(() => {
+      // areSeatCheckoutPricesConfigured requires price_[8+] — short stubs used
+      // by buildSeatCheckoutSessionParams unit tests are intentionally invalid.
+      process.env.STRIPE_PRICE_SOLO_SEAT = "price_1SoloSeat00001";
+      process.env.STRIPE_PRICE_TEAM_SEAT = "price_1TeamSeat00001";
+      process.env.STRIPE_PRICE_OFFICE_SEAT = "price_1OfficeSeat001";
+    });
+
+    it("refuses Stripe Checkout when agency already has a live seat subscription", async () => {
+      mockAgencyBillingMaybeSingle.mockResolvedValueOnce({
+        data: { subscription_status: "active", stripe_subscription_id: "sub_old" },
+        error: null,
+      });
+
+      const outcome = await createSeatCheckoutSession({
+        seatTier: "team",
+        quantity: 3,
+      });
+
+      expect(outcome).toEqual({ kind: "subscription_exists" });
+      expect(mockCheckoutSessionsCreate).not.toHaveBeenCalled();
+    });
+
+    it("creates Checkout when prior subscription is canceled", async () => {
+      mockAgencyBillingMaybeSingle.mockResolvedValueOnce({
+        data: { subscription_status: "canceled", stripe_subscription_id: "sub_old" },
+        error: null,
+      });
+
+      const outcome = await createSeatCheckoutSession({
+        seatTier: "solo",
+        quantity: 1,
+      });
+
+      expect(outcome).toEqual({
+        kind: "ok",
+        result: { id: "cs_seat_new", url: "https://stripe.test/seat-new" },
+      });
+      expect(mockCheckoutSessionsCreate).toHaveBeenCalledOnce();
+    });
+
+    it("fails closed when agency billing state cannot be read", async () => {
+      mockAgencyBillingMaybeSingle.mockResolvedValueOnce({
+        data: null,
+        error: { message: "rls" },
+      });
+
+      await expect(
+        createSeatCheckoutSession({ seatTier: "team", quantity: 3 }),
+      ).rejects.toThrow(/Stav predplatného/);
+      expect(mockCheckoutSessionsCreate).not.toHaveBeenCalled();
+    });
   });
 
   describe("buildSeatCheckoutSessionParams", () => {

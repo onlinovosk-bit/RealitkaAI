@@ -4,6 +4,7 @@ import { createActivity } from "@/lib/activities-store";
 import { autoErrorCapture } from "@/lib/auto-error-capture";
 import { createClient } from "@/lib/supabase/server";
 import { checkAiRateLimit } from "@/lib/ai/rate-guard";
+import { sameAgency } from "@/lib/tenant-scope";
 
 export async function POST(request: Request) {
   try {
@@ -13,6 +14,9 @@ export async function POST(request: Request) {
 
     const rateLimitBlock = await checkAiRateLimit(user.id, "tasks:create", 30);
     if (rateLimitBlock) return NextResponse.json(rateLimitBlock, { status: 429 });
+
+    const { data: callerProfile } = await supabase
+      .from("profiles").select("agency_id").eq("auth_user_id", user.id).maybeSingle();
 
     const body = await request.json();
 
@@ -24,6 +28,15 @@ export async function POST(request: Request) {
         },
         { status: 400 }
       );
+    }
+
+    // Fail-closed session agency vs body lead — RLS uses profile_agencies_for_auth()
+    // (multi-agency / confirmed-email), so without this gate a dual-tenant user can
+    // attach tasks to a sibling agency's lead.
+    const { data: leadRow } = await supabase
+      .from("leads").select("agency_id").eq("id", body.leadId).maybeSingle();
+    if (!sameAgency(callerProfile?.agency_id, leadRow?.agency_id)) {
+      return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
     }
 
     const task = await createTask({

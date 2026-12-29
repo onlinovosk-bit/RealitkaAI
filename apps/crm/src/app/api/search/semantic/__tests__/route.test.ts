@@ -4,7 +4,6 @@ import { POST } from "../route";
 const mocks = vi.hoisted(() => ({
   createClient: vi.fn(),
   createAdminClient: vi.fn(),
-  getCurrentUser: vi.fn(),
   getCurrentProfile: vi.fn(),
   generateEmbedding: vi.fn(),
   incrementUsageMetric: vi.fn(),
@@ -15,7 +14,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth", () => ({
-  getCurrentUser: mocks.getCurrentUser,
   getCurrentProfile: mocks.getCurrentProfile,
 }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -38,6 +36,7 @@ const ROWS = [
 ];
 
 // Mock session klienta bez RLS simulácie: izoláciu musí zabezpečiť samotná route (eq agency_id).
+// ILIKE limit() vráti aktuálne filtrované riadky — bez eq(agency_id) by prešiel aj sibling.
 function sessionClient() {
   return {
     auth: { getUser: async () => ({ data: { user: { id: "u-1" } } }) },
@@ -59,7 +58,7 @@ function sessionClient() {
         mocks.or(f);
         return q;
       };
-      q.limit = async () => ({ data: rows.filter((r) => r.agency_id === AGENCY_A), error: null });
+      q.limit = async () => ({ data: rows, error: null });
       q.then = (res: (v: unknown) => unknown) => res({ data: rows, error: null });
       return q;
     },
@@ -85,7 +84,6 @@ describe("POST /api/search/semantic — service_role RPC + tenant izolácia", ()
     vi.spyOn(console, "warn").mockImplementation(() => {});
     mocks.createClient.mockResolvedValue(sessionClient());
     mocks.createAdminClient.mockReturnValue({ rpc: mocks.adminRpc });
-    mocks.getCurrentUser.mockResolvedValue({ id: "u-1" });
     mocks.getCurrentProfile.mockResolvedValue({ id: "p-1", agency_id: AGENCY_A });
     mocks.generateEmbedding.mockResolvedValue({ embedding: [0.1, 0.2], totalTokens: 3 });
     mocks.adminRpc.mockResolvedValue({
@@ -115,15 +113,18 @@ describe("POST /api/search/semantic — service_role RPC + tenant izolácia", ()
     expect(mocks.eq).toHaveBeenCalledWith("agency_id", AGENCY_A);
   });
 
-  it("volajúci bez agency_id: RPC sa nevolá, ide ILIKE fallback", async () => {
+  it("volajúci bez agency_id: 403, RPC ani ILIKE sa nevolá", async () => {
     mocks.getCurrentProfile.mockResolvedValue({ id: "p-1", agency_id: null });
-    const body = await payload(await POST(req()));
+    const res = await POST(req());
+    const json = await res.json();
 
+    expect(res.status).toBe(403);
+    expect(json.ok).toBe(false);
     expect(mocks.adminRpc).not.toHaveBeenCalled();
-    expect(body.mode).toBe("fallback");
+    expect(mocks.or).not.toHaveBeenCalled();
   });
 
-  it("RPC chyba -> ILIKE fallback a varovanie v logu", async () => {
+  it("RPC chyba -> ILIKE fallback s eq(agency_id) — sibling tenant sa nevráti", async () => {
     mocks.adminRpc.mockResolvedValue({
       data: null,
       error: { message: "permission denied for function match_leads" },
@@ -132,6 +133,8 @@ describe("POST /api/search/semantic — service_role RPC + tenant izolácia", ()
 
     expect(body.mode).toBe("fallback");
     expect(mocks.or).toHaveBeenCalled();
+    expect(mocks.eq).toHaveBeenCalledWith("agency_id", AGENCY_A);
+    expect(body.results.map((r) => r.id)).toEqual(["l-own"]);
     expect(console.warn).toHaveBeenCalled();
   });
 });

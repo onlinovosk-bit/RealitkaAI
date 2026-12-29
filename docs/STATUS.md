@@ -1,5 +1,35 @@
 # Revolis.AI — STAV NA JEDNEJ STRÁNKE
 
+> **2026-12-27 V1 predajný stav, Fáza 1 (web):** titulka vedie na registráciu, nepredáva kredity, akcia po termíne zmizne, ceny nad 20 maklérov podľa A+. Draft PR, PROD nezmenená. VOP čakajú na foundera. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-12-27**.
+
+> **2026-12-06 platby kartou + odporúčania:** zlúčené #951, #962, #976, #970 (`ddb6348c`) a po zosúladení s #948 aj #944, #952 (`238c6803`); bez migrácií, CI na main zelené, nasadenie READY. GO foundera „GO platby“ a „GO konflikty“. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-12-06**.
+
+> **2026-12-05 ikony na titulke + Unslop:** emoji na marketingovej titulke nahradené SVG ikonami, skill Unslop v `.claude/skills/unslop/`, oprava dvojitej bodky. #979, GO merge foundera 5. 12. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-12-05**.
+
+> **2026-11-30 technické SEO:** marketing `robots.ts` menuje crawlerov a opakuje existujúce disallow; layout a články majú JSON-LD; sitemap test viaže `lastmod` na `published: true` a obsahuje URL hypoték 2027. Draft PR #974 na `main` `745a214c`. Merge/deploy/PROD nerobené. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-30**.
+
+> **2026-11-30 Blog hypotéky 2027:** zmergované do `main` ako #973 (`745a214c`). Tabuľka % sa NEMENÍ.
+
+> **2026-11-30 blog publish drafts:** `crm-pre-realitnych-maklerov-ako-vybrat` a `ai-inzerat-nehnutelnosti` na `published: true` + sitemap. Zmergované do `main` ako #972 (`84260fde`). Tabuľka % sa NEMENÍ.
+
+> **2026-11-30 blog Q3:** článok `/blog/ceny-nehnutelnosti-3-stvrtrok-2026-male-byty` + sitemap `lastmod`. Zmergované do `main` ako #972. Tabuľka % sa NEMENÍ.
+
+> **2026-11-23 Main Green Gate:** zmergované do `main` ako #964 (`8d61d2f9`). Code Contract Guard na `f100d7e3` bol success. Tabuľka % sa NEMENÍ.
+
+> **2026-11-17 ADAF:** read-only preflight (13 sekcií) a rozhodovacia brána Ústavy v2: founder „A" → **BACKLOG**, odomkne ho Stripe krok C a prvá platiaca agentúra. Nič nenasadené, PROD nezmenená. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-17**.
+
+> **2026-11-16 Control Tower ledger:** `schema_migrations` 136 → 138 (`20261116120000`, `20261116140000`). DDL už bolo. Snapshoty 0. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-16**.
+
+> **2026-11-16 External Subscription Capacity:** percentuálne pooly na AI Control Tower (Grok weekly shared, Claude session/weekly). Zmergované do `main` ako `b981d704` (#957). DDL na PROD aplikované founderom; ledger opravený. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-16**.
+
+> **2026-11-16 zlúčenie CRM draftov:** starší `crm-pre-realitnych-maklerov` ide do checklistu; `published: false`. Zmergované do `main` ako `41819133` (#956). Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-11-16**.
+
+> **2026-11-16 SEO audit:** interné odkazy `/blog`, homepage meta+JSON-LD, úvod `/blog`, dva draft články. Zmergované do `main` ako `933e65b1` (#954). Tabuľka % sa NEMENÍ.
+
+> **2026-11-12 rolling Friday deadline:** follow-up na draft PR #950. Homepage countdown/sticky/FAQ bez hardcoded `23. 10.`; `fridayDeadline()` Europe/Bratislava. Merge/deploy/PROD nerobené. Tabuľka % sa NEMENÍ.
+
+> **2026-11-12 SEO homepage + robots + draft blog:** draft PR na `cursor/seo-homepage-robots-blog-1a71`. Title/meta homepage, CRM privacy metadata + `robots.ts`, článok `/blog/crm-pre-realitnych-maklerov` ako `published: false`. Merge/deploy/PROD nerobené. Tabuľka % sa NEMENÍ.
+
 > **2026-11-06 (UPTM Governance v1.1 + self-audit):** dokumenty a draft PR #35 v UPTM repe; v Revolise sa mení iba pamäť a blok SESSION. Tabuľka % sa NEMENÍ a je STARÁ (posledný prepočet 2026-10-05). Vercel prod env metadata ukazujú `STRIPE_PRICE_V3_SEAT_MONTHLY` prítomné, takže „Stripe 0 %“ je s nimi v rozpore. Revidované číslo sa neuvádza bez merania (chýba hodnota `pricingV2.enabled`).
 
 > **2026-10-26 BLOG:** `/blog` + prvý článok v `apps/marketing` na draft PR; PRODUCTION nezmenená. Tabuľka % sa NEMENÍ.
@@ -50,11 +80,16 @@
 
 <!-- SESSION:START -->
 ## Session: postup v % (zdroj pre `.claude/hooks/session-progress.sh`)
-Cieľ: Analýza maskovania mien a adries pred LLM (Presidio) — iba analýza, bez kódu
+Cieľ: V1 predajný stav
 > % = podiel hotových míľnikov (rovnaká váha, nie odhad práce). Míľnik sa odškrtne iba s dôkazom z toho istého turnu.
-- [x] 1 — Správa `docs/reports/2026-12-29-pii-names-addresses-analysis.md` pushnutá (`7b92a3d`, PR #932)
-- [x] 2 — Founder schválil odporúčanie (A teraz, B do backlogu, C neskôr)
-- [x] 3 — memory PREPEND (`decisions.md`, `session-summary.md`) a tento blok
+- [x] Fáza 0: čistý základ a baseline
+- [x] Fáza 1a: web a stránky o ochrane údajov (kód a testy, nezlúčené)
+- [ ] Fáza 1b: schválené VOP
+- [ ] Fáza 2: platby
+- [ ] Fáza 3: onboarding
+- [ ] Fáza 4: bezpečnosť a stabilita
+- [ ] Fáza 5: hlavný tok produktu
+- [ ] Fáza 6: release a živý nákup
 <!-- SESSION:END -->
 
 ## Hotové 2026-10-07 — s dôkazom (REALVIA-SEC-01)
