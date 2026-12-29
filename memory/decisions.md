@@ -1,3 +1,10 @@
+## 2026-12-29 — BUILD: RLS balík D — volajúci, kontrola vlastníctva a REVOKE (draft PR, migrácia NEAPLIKOVANÁ)
+**GO:** Founder 29. 12. 2026 (zadanie „RLS balík D“ z PR #1001). Merge, PROD Supabase, Stripe a Vercel v GO nie sú.
+**Čo:** volajúci sú na service role už od #846; balík D bol v PROD ručne (2026-10-14), v repe nie. Migrácia `20261229060000_rls_balik_d_close.sql` zapisuje REVOKE (PUBLIC/anon/authenticated) na 7 funkciách a pridáva kontrolu `lead.agency_id = profiles.agency_id` do `compute_bri_score(_v2)`; pixel a klik briefu zapisujú len pri HMAC podpise a leade z agentúry briefu.
+**Dôkaz:** RLS test 18/22 červených pred migráciou, 22/22 po; `tests/rls` 96/96 po `db reset`; `verify.sql` 40/40; typecheck 50 ≤ 54.
+**Otvorené:** PROD stav UNVERIFIED; poradie voči #1001 (jeho migrácia vracia `authenticated` EXECUTE — táto ide po nej); `arbitrage-scan` číta config bez session.
+**Rollback:** `docs/ops/prod-packages/agency-isolation-close-d/rollback.sql`; kód revertom PR.
+
 ## 2026-12-27 — BUILD: pravdivý predajný vstup (V1, Fáza 1, draft PR)
 **GO:** Founder 27. 12. 2026 poslal na vykonanie `docs/prompts/master-prompt-v1-predajny-stav.md`. Merge, flagy a znenie VOP v GO nie sú.
 **Čo:** titulka vedie na `/register`, nepredáva kredity (checkout ich nepredáva), akcia 9 z 12 po 31. 12. 2026 zmizne sama, ceny nad 20 maklérov zodpovedajú variantu A+ (GO 2026-10-21), pätička nesie prevádzkovateľa a právne odkazy. `/privacy-policy` menuje prevádzkovateľa, `/privacy` všetkých sub-procesorov.

@@ -21,7 +21,7 @@ export async function addPricePoint(opts: {
 }): Promise<AddPricePointResult | null> {
   // RPC je SECURITY DEFINER a berie p_profile_id od volajúceho — EXECUTE má iba
   // service_role (balík D). Autorizáciu (profileId zo session) robí volajúca route.
-  const supabase = createAdminClient()
+  const supabase = createAdminClient({ requireServiceRole: true })
 
   const { data, error } = await supabase.rpc('add_price_point', {
     p_profile_id:  opts.profileId,

@@ -1,3 +1,5 @@
+import { resolveServiceRoleKey } from '@/lib/supabase/service-key';
+
 /**
  * Safe operational snapshot for Realvia webhook debugging (no secret values leaked).
  */
@@ -40,7 +42,7 @@ export function buildRealviaInboundConfigSnapshot(): RealviaInboundConfigSnapsho
   const id2 = nonEmpty(process.env.REALVIA_IDENTIFIER_2);
   const shared = nonEmpty(process.env.REALVIA_SHARED_SECRET);
   const supabaseUrl = nonEmpty(process.env.NEXT_PUBLIC_SUPABASE_URL);
-  const serviceRole = nonEmpty(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const serviceRole = nonEmpty(resolveServiceRoleKey() ?? undefined);
   const cronSecret = nonEmpty(process.env.CRON_SECRET);
   const defaultAgency = nonEmpty(process.env.REALVIA_DEFAULT_AGENCY_ID);
 
@@ -56,7 +58,7 @@ export function buildRealviaInboundConfigSnapshot(): RealviaInboundConfigSnapsho
   }
   if (!supabaseUrl || !serviceRole) {
     hints.push(
-      'Supabase URL or SUPABASE_SERVICE_ROLE_KEY missing — webhook returns 500 on storeWebhookLog.',
+      'Supabase URL or SUPABASE_SERVICE_ROLE_KEY / SUPABASE_SECRET_KEY missing — webhook returns 500 on storeWebhookLog.',
     );
   }
   if (!cronSecret) {

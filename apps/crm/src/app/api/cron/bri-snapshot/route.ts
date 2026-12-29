@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   // Idempotency: rotate_bri_snapshots RPC handles daily rotation atomically.
   // TODO: bri_snapshots per-agency table idempotency — not in schema; rely on RPC.
   try {
-    const supabase = createAdminClient()
+    const supabase = createAdminClient({ requireServiceRole: true })
     const { data, error } = await supabase.rpc('rotate_bri_snapshots')
 
     if (error) {

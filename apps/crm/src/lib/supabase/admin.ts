@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { fetchWithTimeout } from "@/lib/supabase/fetch-timeout";
+import { resolveServiceRoleKey } from "@/lib/supabase/service-key";
 
 /**
  * Service role klient – len na serveri (cron, metriky, audit insert).
@@ -7,9 +8,7 @@ import { fetchWithTimeout } from "@/lib/supabase/fetch-timeout";
  */
 export function createServiceRoleClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
-  // SUPABASE_SECRET_KEY = nový „secret key" z integrácie Supabase↔Vercel (rovnaké oprávnenia ako service_role);
-  // záloha, keď je SUPABASE_SERVICE_ROLE_KEY prázdny alebo nenastavený.
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || process.env.SUPABASE_SECRET_KEY?.trim();
+  const key = resolveServiceRoleKey();
 
   if (!url || !key) {
     return null;

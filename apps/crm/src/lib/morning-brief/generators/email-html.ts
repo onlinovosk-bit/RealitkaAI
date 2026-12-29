@@ -4,6 +4,7 @@
 // ================================================================
 import type { MorningBriefData } from '@/types/morning-brief'
 import { unsubscribeUrl } from '@/lib/email/unsubscribe-token'
+import { signBriefClickToken, signBriefOpenToken } from '@/lib/morning-brief/track-token'
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.revolis.ai'
 
@@ -13,10 +14,13 @@ export function renderBriefEmail(brief: MorningBriefData): string {
   const urgencyColor = action.urgency === 'high'
     ? '#1D9E75' : action.urgency === 'medium' ? '#EF9F27' : '#378ADD'
 
+  const openToken = signBriefOpenToken(brief.briefId)
   const trackingPixel =
-    `${BASE_URL}/api/morning-brief/track/open?id=${brief.briefId}`
-  const clickUrl = (leadId: string) =>
-    `${BASE_URL}/api/morning-brief/track/click?brief=${brief.briefId}&lead=${leadId}`
+    `${BASE_URL}/api/morning-brief/track/open?id=${brief.briefId}${openToken ? `&t=${openToken}` : ''}`
+  const clickUrl = (leadId: string) => {
+    const token = signBriefClickToken(brief.briefId, leadId)
+    return `${BASE_URL}/api/morning-brief/track/click?brief=${brief.briefId}&lead=${leadId}${token ? `&t=${token}` : ''}`
+  }
 
   return `<!DOCTYPE html>
 <html lang="sk">

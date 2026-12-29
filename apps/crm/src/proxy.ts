@@ -45,7 +45,7 @@ const PUBLIC_PATHS = new Set([
   //   resend-webhook         — podpis Standard Webhooks (RESEND_WEBHOOK_SECRET, 503 bez neho)
   //   unsubscribe            — HMAC token (UNSUBSCRIBE_TOKEN_SECRET); GET nič nemení
   //   notifications/unsubscribe — starý odkaz, iba presmeruje na nastavenia
-  //   morning-brief/track/*  — UUID briefu, zapisuje len cez RPC record_brief_*
+  //   morning-brief/track/*  — podpísaný odkaz (HMAC, lib/morning-brief/track-token.ts), zapisuje service role cez RPC record_brief_*
   "/api/resend-webhook",
   "/api/unsubscribe",
   "/api/notifications/unsubscribe",

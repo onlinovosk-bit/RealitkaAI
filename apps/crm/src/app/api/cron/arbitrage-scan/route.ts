@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
 
   // Also expire old matches
   try {
-    await createAdminClient().rpc('expire_arbitrage_matches')
+    await createAdminClient({ requireServiceRole: true }).rpc('expire_arbitrage_matches')
   } catch (err) {
     console.error(err)
   }
