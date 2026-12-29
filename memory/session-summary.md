@@ -1,3 +1,18 @@
+## Session 2026-12-29 (RLS balík D, draft PR)
+### Dokončené
+- Overené: volajúci sú na service role od #846; PROD balík D bol ručný (2026-10-14), v repe chýbal → replay nechával 7 funkcií otvorených pre anon/authenticated/PUBLIC.
+- `apps/crm/supabase/migrations/20261229060000_rls_balik_d_close.sql` + `docs/ops/prod-packages/agency-isolation-close-d/` (README, verify.sql 40 kontrol, rollback.sql); kontrola vlastníctva v `compute_bri_score(_v2)`.
+- Podpísané odkazy rannej správy (`lib/morning-brief/track*.ts`), testy: RLS 22, verification 8, unit 33. Report `docs/reports/2026-12-29-rls-balik-d-callers.md`.
+### Rozpracované / Pending
+- Migrácia NEAPLIKOVANÁ; PROD stav UNVERIFIED. Poradie voči #1001: jeho migrácia vracia `authenticated` EXECUTE na `compute_bri_score` a `add_price_point`, táto ide po nej.
+- `arbitrage-scan` číta `arbitrage_config` bez session (expire sa nespustí); `createAdminClient` má tichý fallback na verejný kľúč.
+### Kľúčové súbory zmenené
+- `apps/crm/supabase/migrations/20261229060000_rls_balik_d_close.sql`, `apps/crm/src/lib/morning-brief/track*.ts`, `apps/crm/tests/rls/agency-isolation-close-d-rls.test.ts`.
+### Ďalší krok
+Founder: review, merge po zelenom CI, potom kód → `verify.sql` → migrácia → `verify.sql`.
+
+---
+
 ## Session 2026-12-27 (V1 predajný stav, Fáza 0 a web časť Fázy 1)
 ### Dokončené
 - Baseline na `dc65b19e`: build OK, lint 0, typecheck 50, zmluva API 0 nových; vitest 3853 prešlo, 7 zlyhaní + 1 zlyhaný súbor iba pre chýbajúcu lokálnu Supabase.
