@@ -1,3 +1,13 @@
+## Session 2026-12-30 (A5 — ranný zoznam, len dokumentácia)
+### Dokončené
+- Návrh pravidiel po A4, mapa zdrojov 1c, zosúladenie so Seller Trust a zadanie pre právnika. `plan-lint`: PLAN OK.
+### Rozpracované / Pending
+- B BLOCKED: chýba právne stanovisko, potvrdenie zdrojov, prístupov a samostatné GO. D1–D6 sú návrh testov, nie výsledky.
+### Kľúčové súbory zmenené
+- `docs/reports/2026-12-30-action-queue-a5.md`: prepojenie nálezov na kritériá a návrh sprievodnej správy.
+### Ďalší krok
+Rozhodnúť o adresátovi a odoslaní 13 otázok. Nič sa neodoslalo ani neobjednalo.
+
 ## Session 2026-12-29 (analýza Presidio / mená a adresy)
 ### Dokončené
 - `docs/reports/2026-12-29-pii-names-addresses-analysis.md`: porovnanie plánu s kódom, zostatok vo voľnom texte, možnosti A/B/C, odporúčanie A + B do backlogu.

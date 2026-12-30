@@ -80,8 +80,14 @@
 
 <!-- SESSION:START -->
 ## Session: postup v % (zdroj pre `.claude/hooks/session-progress.sh`)
-Cieľ: V1 predajný stav
+Cieľ: A5 – kontrakt a právne podklady
 > % = podiel hotových míľnikov (rovnaká váha, nie odhad práce). Míľnik sa odškrtne iba s dôkazom z toho istého turnu.
+- [x] Návrh pravidiel a scenáre D1–D6 v [dátovom kontrakte](architecture/action-queue-data-contract.md)
+- [x] Návrh zdrojov v [mape 1c](architecture/master-data-sourcing-map.md) a zosúladenie so Seller Trust
+- [x] [13 otázok pre právnika](legal/zadanie-pravnik-zakaz-telefonovania-2026.md) a [podklady na rozhodnutie](reports/2026-12-30-action-queue-a5.md)
+<!-- SESSION:END -->
+
+## Predchádzajúca session: V1 predajný stav
 - [x] Fáza 0: čistý základ a baseline
 - [x] Fáza 1a: web a stránky o ochrane údajov (kód a testy, nezlúčené)
 - [ ] Fáza 1b: schválené VOP
@@ -90,7 +96,6 @@ Cieľ: V1 predajný stav
 - [ ] Fáza 4: bezpečnosť a stabilita
 - [ ] Fáza 5: hlavný tok produktu
 - [ ] Fáza 6: release a živý nákup
-<!-- SESSION:END -->
 
 ## Hotové 2026-10-07 — s dôkazom (REALVIA-SEC-01)
 - **Realviine prihlasovacie údaje už nekončia v logoch ani v DB.** `collectRequestHeaders` redagovala
