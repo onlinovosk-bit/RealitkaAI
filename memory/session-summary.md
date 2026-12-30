@@ -1,3 +1,15 @@
+## Session 2026-12-30 (audit Action Queue + dátový kontrakt)
+### Dokončené
+- Audit „komu volať dnes": verdikt FAIL (createdAt sa nepropaguje, prvých 50 podľa score, `Neoslovovať`/archív → „Nový"). 3 požadované testy 34/34.
+- `apps/crm/src/lib/action-queue/eligibility.ts` + test (7/7): fail-closed kontrakt, prvý vs opakovaný kontakt. Nezapojené do UI.
+- `docs/architecture/action-queue-data-contract.md`.
+### Rozpracované / Pending
+- Zapojenie čaká na: `lead_events` v mape zdrojov, ručný balancing test (gdpr-advisor chýba), zdroj archivácie/zákazu, server-side výber, gold labels.
+### Kľúčové súbory zmenené
+- `apps/crm/src/lib/action-queue/*`, `docs/architecture/action-queue-data-contract.md`, `memory/decisions.md`, `memory/session-summary.md`
+### Ďalší krok
+Founder: rozhodnúť zdroj pre archiváciu a zákaz kontaktu (stĺpec vs odvodenie) a schváliť zápis `lead_events` do mapy zdrojov.
+
 ## Session 2026-12-29 (analýza Presidio / mená a adresy)
 ### Dokončené
 - `docs/reports/2026-12-29-pii-names-addresses-analysis.md`: porovnanie plánu s kódom, zostatok vo voľnom texte, možnosti A/B/C, odporúčanie A + B do backlogu.

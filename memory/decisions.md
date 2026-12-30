@@ -7210,3 +7210,6 @@ jednu API route, takže `/api/webhooks/realvia` tam je 404 — ale čo je nastav
 na strane Realvie, z repa vidieť nedá a živý probe produkcie bol zamietnutý.
 Autorizovaný E2E smoke (Solov bod 2) je ďalšia brána a potrebuje produkčný
 `CRON_SECRET` ako env premennú session, nie v chate.
+
+## 2026-12-30 — Action Queue dátový kontrakt: BACKLOG zapojenia (BUILD len čistý modul)
+Modul eligibility + test = BUILD (bez zmeny produktu). Zapojenie do dashboardu = BACKLOG: `lead_events` je NOT_IN_MAP, `gdpr-advisor` chýba (BLOCKED), zdroj archivácie/zákazu nie je v `leads`. Dôkaz: audit 143ae2b, testy 34/34 + 7/7.
