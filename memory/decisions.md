@@ -1,3 +1,8 @@
+## 2026-12-30 — A3: archivácia leadu + register zákazu telefonovania: návrh BUILD-READY, nasadenie BACKLOG
+**GO:** founder „možnosť Nový stĺpec s rozšírením podľa kontraktu A3“, rozsah iba návrh. Konštitúcia: nasadenie BACKLOG, kým (a) neodpovie právnik, (b) zdroj zákazu nie je v mape zdrojov, (c) nepríde GO na M1. Dôvod: bez zdokumentovaného základu kontaktovania je prínos fronty nulový; platiaceho klienta to nezískava pred Stripe krokom C.
+**Rozhodnutia v návrhu:** `leads.is_active` nie je zdroj pravdy (nezdokumentovaný drift stĺpec, 100 % `true`); `archive_state` default `unknown` (fail-closed); zákaz = register podľa `agency_id` + HMAC kľúč čísla, append-only audit, RELEASE s dokladom; absencia zákazu ≠ oprávnenie (samostatný základ); `eligibility.ts` sa rozširuje, nie duplikuje.
+**Dôkaz:** PROD SELECT agregáty v tomto turne (bez zápisu). Podrobnosti v návrhu.
+
 ## 2026-12-29 — Maskovanie mien a adries pred LLM (Presidio): BACKLOG (A teraz, B do backlogu, C neskôr)
 **GO:** founder „GO analýza“ a následne „Schváliť odporúčanie“. Prime Directive: nepriamy prínos (GDPR dôvera pri predaji); Stripe krok C ostáva priorita #1. Konštitúcia: BACKLOG, bez skórovania (číslo sa nevymýšľa).
 **Čo:** iba analýza, žiadny kód: `docs/reports/2026-12-29-pii-names-addresses-analysis.md` (commit `7b92a3d`, draft PR #932).
