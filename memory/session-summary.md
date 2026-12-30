@@ -1,3 +1,28 @@
+## Session 2026-12-30 (A3: návrh archivácie + registra zákazu telefonovania)
+### Dokončené
+- `docs/architecture/a3-do-not-call-register-design.md` — kompletný NÁVRH (dátový model, oprávnenia, migrácia + rollback, GDPR otázky, 13 akceptačných kritérií, oddelenie PR #1003). Bez implementácie, migrácie, zmeny RLS, bez PROD zápisu.
+- PROD read-only agregáty (531 leadov): `leads.is_active` je vo všetkých riadkoch `true`, žiadny `Archivovaný`/`Neoslovovať`; `archived_at`/`do_not_contact` neexistujú; 508 rôznych (agentúra, telefón) z 516 → 8 duplicít.
+- Právne zadanie `docs/legal/zadanie-pravnik-zakaz-telefonovania-2026.md` (už v PR #1003).
+### Rozpracované / Pending
+- Nezávislá kontrola návrhu; odpoveď právnika; zdroj „zákazu“ nie je v `master-data-sourcing-map` (otvorená neznáma).
+- PR #1003: konflikt iba v `memory/session-summary.md`; navrhnuté oddelenie hardening/PII od A3 (čaká na GO).
+### Kľúčové súbory zmenené
+- docs/architecture/a3-do-not-call-register-design.md: nový návrh.
+### Ďalší krok
+Nezávislá kontrola návrhu → GO na M1 (aditívna migrácia) až po odpovedi právnika.
+
+## Session 2026-12-30 (audit Action Queue + dátový kontrakt)
+### Dokončené
+- Audit „komu volať dnes": verdikt FAIL (createdAt sa nepropaguje, prvých 50 podľa score, `Neoslovovať`/archív → „Nový"). 3 požadované testy 34/34.
+- `apps/crm/src/lib/action-queue/eligibility.ts` + test (7/7): fail-closed kontrakt, prvý vs opakovaný kontakt. Nezapojené do UI.
+- `docs/architecture/action-queue-data-contract.md`.
+### Rozpracované / Pending
+- Zapojenie čaká na: `lead_events` v mape zdrojov, ručný balancing test (gdpr-advisor chýba), zdroj archivácie/zákazu, server-side výber, gold labels.
+### Kľúčové súbory zmenené
+- `apps/crm/src/lib/action-queue/*`, `docs/architecture/action-queue-data-contract.md`, `memory/decisions.md`, `memory/session-summary.md`
+### Ďalší krok
+Founder: rozhodnúť zdroj pre archiváciu a zákaz kontaktu (stĺpec vs odvodenie) a schváliť zápis `lead_events` do mapy zdrojov.
+
 ## Session 2026-12-29 (analýza Presidio / mená a adresy)
 ### Dokončené
 - `docs/reports/2026-12-29-pii-names-addresses-analysis.md`: porovnanie plánu s kódom, zostatok vo voľnom texte, možnosti A/B/C, odporúčanie A + B do backlogu.
