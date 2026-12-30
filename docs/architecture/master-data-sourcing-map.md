@@ -35,10 +35,10 @@ related:
 Forecasting, Pipeline Velocity, lead scoring, AI triage, Morning Briefs,
 BRI score, client DNA, deal moments/risk, pipeline moves, "Čo ohrozuje mesiac".
 **Zdroj:** `leads`, `activities`, zmeny `status` v čase, timestampy kontaktu.
-**Legálnosť:** 100% tvoje dáta. Žiadny externý zdroj. Žiadne riziko.
-**Ako získať:** TIE DÁTA ZATIAĽ NEEXISTUJÚ (status 442× "Nový", activities
-mŕtve). Vznikajú z POUŽÍVANIA — postav Action Queue (Brief 9), klik "Volať"
-zapíše status+last_contact+activity. Po týždni práce máš dáta na celý zhluk.
+**Legálnosť:** Interný pôvod údajov sám osebe nepreukazuje oprávnenie telefonovať. Pre ranný zoznam platí návrh 1c.
+**Ako získať:** História vzniká používaním CRM. Pôvodný návrh Action Queue (Brief 9)
+počítal so zmenou stavu, `last_contact` a aktivitou. Tie nedokazujú pokus o hovor
+ani úspešné spojenie. Pokrytie treba zmerať pre každý účel osobitne.
 **Toto je tvoj fundament — bez neho je polovica featur prázdna bez ohľadu na
 externé zdroje. Najvyššia priorita.**
 
@@ -48,9 +48,9 @@ portálový import kontaktov.
 **Zdroj:** súbor, ktorý nahrá sám zákazník (`import_jobs`, `import_rows`,
 `leads`). Dve cesty: sprievodca `/api/universal-import/*` a portálový import
 `/api/integrations/portal/import`.
-**Legálnosť:** najjednoduchší prípad v celej mape — prevádzkovateľom je
-kancelária, my sme sprostredkovateľ. Nič sa nezbiera, nič sa nescrapuje;
-zákazník nám dáva to, čo už legálne má. Žiadna nová brána GDPR.
+**Legálnosť:** Súbor dodáva kancelária. Import sám nepreukazuje právny základ
+pre ďalšie oslovenie, úplnosť námietok ani splnenie informačnej povinnosti.
+Pri telefonovaní treba potvrdiť pôvod, účel, roly a podmienky podľa 1c.
 **Rozsah k 2026-10-16 (zmerané, bod 5 + XLSX-IMPORT):**
 - formát: **CSV** (UTF-8, fallback windows-1250) **a `.xlsx`**. Formát sa
   rozoznáva z obsahu súboru (ZIP podpis `PK\x03\x04`), nie z výberu
@@ -74,6 +74,27 @@ Z 523 leadov na PROD je 439 z jednorazového importu Realvie.
 **Otvorené:** deduplikácia podľa telefónu, zjednotenie dvoch ciest do jednej,
 vCard (.vcf). Na PROD zatiaľ **ani jeden .xlsx import neprebehol** — parser je
 overený na fixtures, nie na zákazníkovom súbore.
+
+## ZHLUK 1c — Oprávnenosť telefonického kontaktu (A5)
+
+**NÁVRH · NESCHVÁLENÉ · B BLOCKED.** Tento zápis opisuje pôvod a medzery,
+nepovoľuje použitie zdrojov. Pre [ranný zoznam](action-queue-data-contract.md)
+má prednosť pred všeobecnými príkladmi z 1 a 1b. Stav podľa kódu `143ae2b2`, nie PROD.
+
+| Zdroj a stav | Kto údaj vytvára | Na čo ho možno po schválení použiť a čo nedokazuje |
+|---|---|---|
+| `profiles`, `leads` — existujú | Overená relácia, príjem dopytu, priradenie maklérom | Server overí agentúru, profil, priradenie, surový stav a čas. `is_active` sám nedokazuje archiváciu; autoritatívny zdroj archívu je otvorený. |
+| `import_jobs`, `import_rows`, portálový CSV a Realvia JSON — rôzne cesty | Kancelária dodá súbor; sprievodca, portál alebo JSON mapper ho spracuje | Námietky treba zachytiť pred preskočením riadka, zmenou čísla a deduplikáciou. Nie každý import má uložený riadok. Analytický súhrn ani úspešný import nie sú doklad žiadosti. |
+| `lead_consents`, `gdpr_consent_at` — obmedzený význam | Formulár a jeho serverový príjem | Verzia poučenia, čas a voliteľný odber noviniek. Nie žiadosť o telefonát ani dôkaz, že zákaz neexistuje. |
+| `lead_events` — existuje, pokrytie a prístup NEOVERENÉ | [API pokusu](../../apps/crm/src/app/api/leads/[id]/contact-attempt/route.ts) cez [úložisko](../../apps/crm/src/lib/lead-contact-events/store.ts) | `contact_attempted` + `channel=call` + `occurred_at` znamená ľudský pokus, nie spojenie. Chýba väzba na číslo v čase pokusu a jeho účel. `activities` ani `last_contact_at` ju nenahradia. |
+| Žiadosť o spätný hovor — CHÝBA potvrdený zdroj | Príjem žiadosti podľa [Seller Trust § 5](../legal/seller-trust-legal-trust-contract.md) a evidencia jej zrušenia alebo vybavenia | Výber aj akcia vyžadujú doklad pre konkrétny dopyt, príjemcu, číslo, účel, kanál a časové okno. Konečný stav `(agency_id, request_id)` má prednosť pred všetkými dokladmi dopytu. |
+| Vyhradenie pokusu — CHÝBA potvrdený zdroj | Server pri schválení akcie, oprávnená rola pri zosúladení | Trvalý stav operácie podľa agentúry, čísla a miestneho dňa. Neisté odovzdanie blokuje aj ďalšie dni do doloženého uzavretia. Nie je to záznam hovoru. |
+| `phone_contact_decisions` — NÁVRH, nie dostupná tabuľka | Oprávnený človek, autorizovaný import námietok alebo overený príjem dokladu | Výber aj akcia overia zákaz na čísle v agentúre a osobitný dôvod pre dopyt. Bez zdieľania odtlačkov medzi agentúrami. |
+
+**Ako uzavrieť neznáme:** prevádzkovateľ doloží pôvod, úplnosť historických námietok
+a spôsob overenia žiadosti; právnik posúdi [účely a lehoty](../legal/zadanie-pravnik-zakaz-telefonovania-2026.md).
+Founder osobitne schvaľuje zdroje a prístupy. Dovtedy žiadny výber z týchto návrhov.
+Pri výpadku alebo neúplných dátach nie je prípustný odhad, externé dopĺňanie údajov ani prenos do AI.
 
 ## ZHLUK 2 — KATASTER: GEOMETRIA (parcely)
 **Featury:** Zmena v okolí (mapový základ), Bod zlomu (mapový základ),

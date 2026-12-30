@@ -136,7 +136,7 @@ Shared evidence artefacts today:
 | **Concrete purpose** | One return contact from an **identified** recipient (RK / named broker), on a **chosen** channel, in a **window**, solely about the delivered estimate / further refinement - not a campaign. |
 | **Channel (allowed after GO)** | Phone (live call), email, SMS - **only those the receipt records**. Calendly self-serve is a different channel (third party). |
 | **CANDIDATE basis** | GDPR Art. 6(1)(b) for *handling a callback request about the estimate that the person submitted* - **LAWYER MUST CONFIRM**. Alternative: Art. 6(1)(a) bound **only** to this purpose (not newsletters). **Not** Art. 6(1)(f) without a balancing test for *this* callback. No "legitimate interest in seller follow-up" is approved here. |
-| **par. 116** | If this is a **requested** service reply (not presentation of goods/services under par. 116(2)), CANDIDATE: par. 116(3) does not apply. If the call/SMS sells a listing mandate beyond the requested estimate, **it becomes direct marketing** -> par. 116(3) consent + par. 116(5) evidence. `UNKNOWN - HUMAN DECISION` - owner: counsel (service vs mandate-sale boundary). |
+| **par. 116** | `UNKNOWN - HUMAN DECISION` - counsel must classify a requested service reply separately from a mandate offer and confirm the applicable rules for live calls, automated calls and SMS separately. Do not infer live-call permission or a retention period from the rules for another channel. |
 | **Notice** | Art. 13: who calls, why, on which number/email, when, how to cancel **this** request without affecting the estimate. Today copy promises contact without a named recipient: `contactPromise` in `agency-config.ts`. |
 | **Evidence** | Minimum receipt (section 5). Today: `privacyAck` = "Beriem na vedomie informacie..." - that is **notice acknowledgement**, not a callback request and not marketing consent. Submit also creates a lead and fires triage notify to the owner. |
 | **Retention** | CANDIDATE: duration of handling + limitation/complaint period; consent-evidence under par. 116(5) **only if** classified as direct marketing (4 years from withdrawal). `UNKNOWN` owner: counsel. |
@@ -293,7 +293,7 @@ par. 116(5): if this is direct marketing, durable consent medium **at least 4 ye
 - Web: `{privacy_url}` + `{cancel_url}` with email/phone and `request_kind`.
 - Confirm withdrawal within **30 days** (par. 116(6)) on a durable medium; keep 4 years.
 
-Withdrawing marketing **must not** delete the statutory consent record or abort an unfinished one-shot callback - and cancelling the callback must not require unsubscribing from news.
+A marketing-only withdrawal does not itself cancel a separate service request or authorise a call. Cancelling the callback must not require unsubscribing from news. Stop immediately on a spoken objection; do not wait for a later administrative entry. Retain only evidence with a confirmed basis and period.
 
 ### 6.2 Suppression rule (product contract)
 
@@ -304,9 +304,19 @@ Before **every** send (email, SMS, auto-call, phone-queue insert):
 3. If `request_kind=nurture` and `marketing_opt_in!=true` -> **do not send**.
 4. If `request_kind=one_shot_callback` and callback already fulfilled / window expired -> **do not send** (must not flip into nurture).
 5. If receipt or wording_hash missing -> **do not send** (fail-closed).
-6. par. 116(7)-(10) (do-not-call list, the Office): `UNKNOWN - HUMAN DECISION` whether STF calls are "direct marketing" -> owner counsel. Until then, **CANDIDATE:** live requested service callback is not on that list; marketing calls are.
+6. par. 116 (including do-not-call list): `UNKNOWN - HUMAN DECISION`. No call until counsel confirms which checks apply and any required checks are evidenced.
 
 As-is: ANNEX-H promises unsubscribe, suppression list, frequency cap, audit log - `apps/crm/docs/legal/ANNEX-H-EPRIVACY-OUTREACH-COMPLIANCE.md`. LEGAL-GAP-LIST item 8 marks ePrivacy outbound as a **critical gap**. Per-lead suppression for valuation **is not in code**.
+
+### 6.3 Action Queue: proposed live-call rules (A5, BLOCKED)
+
+For the [morning list](../architecture/action-queue-data-contract.md), check both before selection and immediately before handing the number to the dialler:
+
+- A blanket phone objection covers all matching numbers **within the agency**, including duplicates and later imports. “Global” in 6.2 does not allow exchanging numbers or fingerprints across tenants.
+- A purpose-specific objection blocks that purpose. A receipt revocation targets one receipt. Cancellation or fulfilment closes `(agency_id, request_id)` across all receipts, including late arrivals, not every request of that kind. Neither a new receipt nor an import clears an objection. Unclear scope, incomplete history or an unverified number holder blocks the call.
+- Require the section 5 receipt, linked to the same requester, agency, number, stable request ID, recipient, purpose and valid phone window. Check assignment and prior attempts separately. Removing an objection does not restore an old receipt.
+
+The [phone questionnaire](zadanie-pravnik-zakaz-telefonovania-2026.md) supplements section 10. Counsel must confirm scope, timing, retention and handling of conflicting instructions. No proposed deadline here authorises a phone workflow or overrides section 13.
 
 ---
 
