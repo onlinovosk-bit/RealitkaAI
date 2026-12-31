@@ -1,3 +1,9 @@
+## 2026-12-31 — Critical bug hunt cron jobs: NONE (report-only)
+**Čo:** read-only hunt cron + background jobs na `143ae2b2`. Report `docs/reports/2026-12-31-critical-bug-hunt-cron-jobs.md`.
+**Verdikt:** NONE mimo skip listu (#960 #859 #924 #843 #997 #989 #902 #911 + billing entitlement PRs).
+**Rozhodnutie:** žiadny fix PR. BUILD sa nespúšťa.
+**Rollback:** revert report commitu.
+
 ## 2026-12-29 — Maskovanie mien a adries pred LLM (Presidio): BACKLOG (A teraz, B do backlogu, C neskôr)
 **GO:** founder „GO analýza“ a následne „Schváliť odporúčanie“. Prime Directive: nepriamy prínos (GDPR dôvera pri predaji); Stripe krok C ostáva priorita #1. Konštitúcia: BACKLOG, bez skórovania (číslo sa nevymýšľa).
 **Čo:** iba analýza, žiadny kód: `docs/reports/2026-12-29-pii-names-addresses-analysis.md` (commit `7b92a3d`, draft PR #932).

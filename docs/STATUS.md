@@ -1,3 +1,5 @@
+> **2026-12-31 critical bug hunt cron jobs:** report-only na `143ae2b2`, verdikt NONE mimo skip listu. Tabuľka % sa NEMENÍ.
+
 # Revolis.AI — STAV NA JEDNEJ STRÁNKE
 
 > **2026-12-27 V1 predajný stav, Fáza 1 (web):** titulka vedie na registráciu, nepredáva kredity, akcia po termíne zmizne, ceny nad 20 maklérov podľa A+. Draft PR, PROD nezmenená. VOP čakajú na foundera. Tabuľka % sa NEMENÍ. Posledná aktualizácia SESSION: **2026-12-27**.

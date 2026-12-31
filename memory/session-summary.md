@@ -1,3 +1,14 @@
+## Session 2026-12-31 (critical bug hunt — cron + background jobs)
+### Dokončené
+- `docs/reports/2026-12-31-critical-bug-hunt-cron-jobs.md`: read-only hunt na `143ae2b2`. Verdikt NONE. Skip #960 #859 #924 #843 #997 #989 #902 #911.
+### Rozpracované / Pending
+- Otvorené skip-list PR ostávajú bez merge. Stripe krok C čaká na foundera.
+### Kľúčové súbory zmenené
+- `docs/reports/2026-12-31-critical-bug-hunt-cron-jobs.md`: hunt report
+### Ďalší krok
+Founder GO na ďalšiu stenu; hunt nenašiel nový CRITICAL mimo skip listu.
+RAU route: AUTO-SAFE audit RealitkaAI
+
 ## Session 2026-12-29 (analýza Presidio / mená a adresy)
 ### Dokončené
 - `docs/reports/2026-12-29-pii-names-addresses-analysis.md`: porovnanie plánu s kódom, zostatok vo voľnom texte, možnosti A/B/C, odporúčanie A + B do backlogu.
