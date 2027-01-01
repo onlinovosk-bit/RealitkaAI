@@ -2,7 +2,7 @@ import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import { describe, expect, it } from 'vitest'
 import { blogArticlePath, listAllArticles, type BlogArticle } from '../lib/blog'
-import { checkBlogSeo, checkExistingBlog, formatSeoReport, type SeoCheckInput } from '../lib/blog-seo-check'
+import { checkBlogSeo, checkExistingBlog, formatSeoReport, sitemapPathsFromUrls, type SeoCheckInput } from '../lib/blog-seo-check'
 import { articleBreadcrumbJsonLd, blogPostingJsonLd } from '../lib/json-ld'
 
 const FILLER = 'syntetický text '.repeat(360)
@@ -101,7 +101,15 @@ describe('checkBlogSeo', () => {
     ['sources-missing', 'Úvod podľa NBS.', 'Úvod podľa ECB.'],
     ['link-broken', '(/demo)', '(/blog/neexistuje)'],
     ['link-broken', '(/demo)', '(https://www.revolis.ai/neexistuje)'],
+    ['link-broken', '[Ukážka](/demo)', '[Ukážka](/demo) a [iná\nstránka](/blog/neexistuje)'],
+    ['link-broken', '(/demo)', '(https://www.revolis.ai./neexistuje)'],
+    ['sources-missing', 'Úvod podľa NBS.', 'Úvod podľa Národnej banky Slovenska.'.normalize('NFD') + '\n\n## Iné\n\nECB'],
+    ['sources-missing', '- Národná banka Slovenska: syntetický zdroj.', '- Iný zdroj.\n\n## Dodatok\n\nNBS'],
     ['link-invalid', '(/demo)', '(javascript:alert)'],
+    ['link-broken', '[Ukážka](/demo)', '[Ukážka](/demo) a [iná\nstránka](/blog/neexistuje)'],
+    ['link-broken', '(/demo)', '(https://www.revolis.ai./neexistuje)'],
+    ['sources-missing', 'Úvod podľa NBS.', 'Úvod podľa Národnej banky Slovenska.'.normalize('NFD') + '\n\n## Iné\n\nECB'],
+    ['sources-missing', '- Národná banka Slovenska: syntetický zdroj.', '- Iný zdroj.\n\n## Dodatok\n\nNBS'],
     ['link-invalid', '(/demo)', '(//example.com)'],
     ['link-insecure', '(/demo)', '(http://example.com)'],
     ['link-apex', '(/demo)', '(https://revolis.ai/demo)'],
@@ -111,6 +119,14 @@ describe('checkBlogSeo', () => {
     const report = withBody(from, to)
     expect(report.status).toBe('FAIL')
     expect(rules(report)).toContain(`error:${rule}`)
+  })
+
+  it('accepts wrapped links, anchors and mailto', () => {
+    expect(withBody('[Ukážka](/demo)', '[Naša\nukážka](/demo) [hore](#top) [mail](mailto:test@example.com)').findings).toEqual([])
+  })
+
+  it('treats zero-width text as missing', () => {
+    expect(rules(run([fixture({ author: '\u200B' })]))).toContain('error:field-missing')
   })
 
   it('fails when the body has no H2', () => {
@@ -171,7 +187,11 @@ describe('checkBlogSeo', () => {
           }),
         }),
       )
-    expect(check({ headline: 'iné' })).toEqual(['error:jsonld-mismatch'])
+    for (const field of ['@type', 'headline', 'description', 'datePublished', 'keywords', 'mainEntityOfPage', 'author']) {
+      expect(check({ [field]: 'iné' })).toEqual(['error:jsonld-mismatch'])
+    }
+    const shifted = articleBreadcrumbJsonLd(fixture()).itemListElement.map((item) => ({ ...item, position: 9 }))
+    expect(check({}, { itemListElement: shifted })).toEqual(['error:jsonld-breadcrumb'])
     expect(check({ offers: {} })).toEqual(['error:jsonld-commercial'])
     expect(check({}, { itemListElement: [] })).toEqual(['error:jsonld-breadcrumb'])
   })
@@ -185,15 +205,25 @@ describe('checkBlogSeo', () => {
   it('has no network, model or write access', () => {
     for (const file of ['../lib/blog-seo-check.ts', '../scripts/blog-seo-check.ts']) {
       const source = readFileSync(resolve(__dirname, file), 'utf-8')
-      expect(source).not.toMatch(/\bfetch\s*\(|node:|from ['"](fs|http|https|child_process)['"]|model-gateway|require\(|import\(/)
-      for (const [, spec] of source.matchAll(/from ['"]([^'"]+)['"]/g)) {
-        expect(spec).toMatch(/^\.\.?\/(lib\/)?(blog|json-ld|site|blog-seo-check)$/)
+      expect(source).not.toMatch(
+        /fetch|globalThis|WebSocket|XMLHttpRequest|eval\(|Function\(|node:|model-gateway|require\(|import\s*\(|process\.(?!argv|exit)/,
+      )
+      for (const [, spec] of source.matchAll(/(?:from|import)\s*['"]([^'"]+)['"]/g)) {
+        expect(spec).toMatch(/^(\.\.\/app\/sitemap|\.\.?\/(lib\/)?(blog|json-ld|site|blog-seo-check))$/)
       }
     }
   })
 })
 
 describe('checkExistingBlog', () => {
+  it('reads paths from sitemap URLs and rejects a foreign origin', () => {
+    expect(sitemapPathsFromUrls(['https://www.revolis.ai/', 'https://www.revolis.ai/blog', 'https://example.com/blog'])).toEqual([
+      '/',
+      '/blog',
+      'https://example.com/blog',
+    ])
+  })
+
   it('reports no errors for the current catalog', () => {
     const report = checkExistingBlog()
     expect(report.checked).toBe(listAllArticles().length)

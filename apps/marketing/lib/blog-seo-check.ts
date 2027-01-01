@@ -1,15 +1,18 @@
+import sitemap from '../app/sitemap'
 import { BLOG_INDEX_PATH, blogArticlePath, listAllArticles, type BlogArticle } from './blog'
 import {
   articleBreadcrumbJsonLd,
   blogPostingJsonLd,
   jsonLdContainsForbiddenCommercialSchema,
 } from './json-ld'
-import { MARKETING_SITE_ORIGIN, PUBLIC_SITEMAP_PATHS, marketingUrl } from './site'
+import { MARKETING_SITE_ORIGIN, marketingUrl } from './site'
 
 /**
  * Deterministická SEO kontrola katalógu blogu (lib/blog.ts).
  * Iba číta: nevolá model ani sieť, nič nezapisuje a nič nepublikuje.
  * Výsledok PASS znamená len splnené pravidlá nižšie; nie je to skóre ani odhad poradia.
+ * Hranice: zdroje sa vyžadujú len pri zmienke NBS alebo ECB, cesty na app.revolis.ai
+ * a externé odkazy sa neoverujú a JSON-LD sa kontroluje na generátoroch, nie v HTML.
  * Rozsah zdroja: docs/architecture/master-data-sourcing-map.md, ZHLUK 9.
  */
 
@@ -63,7 +66,11 @@ const INSTITUTIONS: readonly { name: string; pattern: RegExp }[] = [
 ]
 
 function text(value: unknown): string {
-  return typeof value === 'string' ? value : ''
+  return typeof value === 'string' ? value.normalize('NFC') : ''
+}
+
+function isBlank(value: unknown): boolean {
+  return !text(value).replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').trim()
 }
 
 function normalize(value: string): string {
@@ -76,12 +83,35 @@ function isIsoDate(value: string): boolean {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
 }
 
+function isBlockStart(line: string): boolean {
+  return /^#{1,3} /.test(line) || line.startsWith('- ') || line.trim() === '---'
+}
+
+/** Bloky tak, ako ich skladá renderMarkdown: riadky odseku sa spájajú medzerou. */
+function inlineBlocks(body: string): string[] {
+  const lines = body.split('\n')
+  const blocks: string[] = []
+  let i = 0
+  while (i < lines.length) {
+    const line = lines[i++]
+    if (line.trim() === '' || line.trim() === '---') continue
+    if (isBlockStart(line)) {
+      blocks.push(line.replace(/^(#{1,3}|-) /, ''))
+      continue
+    }
+    const para = [line]
+    while (i < lines.length && lines[i].trim() !== '' && !isBlockStart(lines[i])) para.push(lines[i++])
+    blocks.push(para.join(' '))
+  }
+  return blocks
+}
+
 function extractLinks(body: string): string[] {
   const links: string[] = []
-  for (const line of body.split('\n')) {
+  for (const block of inlineBlocks(body)) {
     const pattern = new RegExp(INLINE_PATTERN.source, 'g')
     let match: RegExpExecArray | null
-    while ((match = pattern.exec(line))) {
+    while ((match = pattern.exec(block))) {
       const link = match[0].match(LINK_PATTERN)
       if (link) links.push(link[2])
     }
@@ -140,6 +170,7 @@ function checkLinks(article: BlogArticle, body: string, knownPaths: ReadonlySet<
   }
 
   for (const href of extractLinks(body)) {
+    if (/^(#[^\s]*|mailto:[^\s]+)$/i.test(href)) continue
     if (href.startsWith('/') && !href.startsWith('//') && !href.includes('\\')) {
       checkSitePath(href.split(/[?#]/)[0], href)
       continue
@@ -153,11 +184,12 @@ function checkLinks(article: BlogArticle, body: string, knownPaths: ReadonlySet<
       add('error', 'link-insecure', `Odkaz ${href} nepoužíva https.`)
       continue
     }
-    if (url.host === APEX_HOST) {
+    const host = url.host.replace(/\.$/, '')
+    if (host === APEX_HOST) {
       add('error', 'link-apex', `Odkaz ${href} má použiť ${SITE_HOST}.`)
-    } else if (url.host === SITE_HOST) {
+    } else if (host === SITE_HOST) {
       checkSitePath(url.pathname, href)
-    } else if (url.host === APP_HOST) {
+    } else if (host === APP_HOST) {
       ownLinks += 1
     }
   }
@@ -218,7 +250,7 @@ function checkArticle(
   add: Add,
 ) {
   for (const field of REQUIRED_TEXT_FIELDS) {
-    if (!text(article[field]).trim()) add('error', 'field-missing', `Chýba pole ${field}.`)
+    if (isBlank(article[field])) add('error', 'field-missing', `Chýba pole ${field}.`)
   }
 
   const slug = text(article.slug)
@@ -347,8 +379,17 @@ export function checkBlogSeo(input: SeoCheckInput): SeoCheckReport {
   }
 }
 
+/** Cesty zo skutočného výstupu app/sitemap.ts. Cudzí origin ostane celou URL, takže neprejde. */
+export function sitemapPathsFromUrls(urls: readonly string[]): string[] {
+  const prefix = `${MARKETING_SITE_ORIGIN}/`
+  return urls.map((url) => (url.startsWith(prefix) ? url.slice(MARKETING_SITE_ORIGIN.length) : url))
+}
+
 export function checkExistingBlog(): SeoCheckReport {
-  return checkBlogSeo({ articles: listAllArticles(), sitemapPaths: PUBLIC_SITEMAP_PATHS })
+  return checkBlogSeo({
+    articles: listAllArticles(),
+    sitemapPaths: sitemapPathsFromUrls(sitemap().map((entry) => entry.url)),
+  })
 }
 
 export function formatSeoReport(report: SeoCheckReport): string {

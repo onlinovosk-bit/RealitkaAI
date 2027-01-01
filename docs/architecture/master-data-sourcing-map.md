@@ -163,7 +163,8 @@ email, telefón, maklér. Dopyt (lokalita, typ, rozpočet, izby) z Realvie dnes
 je otvorená neznáma (nižšie).
 
 ## ZHLUK 9 — VLASTNÝ BLOG (len deterministická SEO kontrola)
-**Featury:** kontrola polí, odkazov, zdrojov, sitemap a JSON-LD existujúcich
+**Featury:** kontrola polí, nadpisov, dĺžky, zakázaných slov, odkazov, zdrojov,
+sitemap a JSON-LD existujúcich
 článkov (`apps/marketing/lib/blog-seo-check.ts`). Zapísané 2027-01-01 na GO
 foundera pre tento jeden rez.
 **Zdroj:** katalóg `apps/marketing/lib/blog.ts` v tomto repozitári. Čítajú sa

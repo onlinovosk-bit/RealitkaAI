@@ -5,7 +5,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { checkExistingBlog } from "../../../../apps/marketing/lib/blog-seo-check";
+import type { BlogArticle } from "../../../../apps/marketing/lib/blog";
+import { checkBlogSeo, checkExistingBlog } from "../../../../apps/marketing/lib/blog-seo-check";
 
 const ROOT = join(__dirname, "../../../..");
 const SLUG = "ceny-nehnutelnosti-2026-sadzby-nove-ltv";
@@ -55,5 +56,32 @@ describe("marketing public blog", () => {
     const report = checkExistingBlog();
     expect(report.checked).toBeGreaterThan(0);
     expect(report.findings.filter((finding) => finding.severity === "error")).toEqual([]);
+  });
+
+  it("keeps the SEO check guards active on synthetic articles", () => {
+    const article: BlogArticle = {
+      slug: "synteticky-clanok",
+      title: "Syntetický článok",
+      description: "Syntetický popis.",
+      keyword: "syntetický článok",
+      author: "Testovací Autor",
+      date: "2026-01-15",
+      published: true,
+      body: "# Syntetický článok\n\nÚvod podľa NBS.\n\n## Čo to znamená pre makléra\n\n[Ukážka](/demo)\n\n## Zdroje\n\n- NBS",
+    };
+    const paths = ["/demo", "/blog", "/blog/synteticky-clanok"];
+    const errors = (articles: BlogArticle[], sitemapPaths = paths) =>
+      checkBlogSeo({ articles, sitemapPaths })
+        .findings.filter((finding) => finding.severity === "error")
+        .map((finding) => finding.rule);
+    const withBody = (from: string, to: string) => errors([{ ...article, body: article.body.replace(from, to) }]);
+
+    expect(errors([article])).toEqual([]);
+    expect(withBody("(/demo)", "(/demo) [iná\nstránka](/chyba)")).toContain("link-broken");
+    expect(withBody("## Zdroje", "## Iné")).toContain("sources-missing");
+    expect(errors([{ ...article, date: "2026-02-30" }])).toContain("date-format");
+    expect(errors([article, article])).toContain("duplicate-slug");
+    expect(errors([article], [...paths, "/blog/koncept"])).toContain("sitemap-unpublished");
+    expect(errors([article], ["/demo", "/blog"])).toContain("sitemap-missing");
   });
 });
