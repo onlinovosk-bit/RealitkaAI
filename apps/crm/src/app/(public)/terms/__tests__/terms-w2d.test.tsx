@@ -1,10 +1,21 @@
 // @vitest-environment node
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import TermsPage from "../page";
 import { FORBIDDEN_CLIENT_NAMES, htmlText, LEGACY_PRICE_TOKEN } from "@/components/marketing/__tests__/golden";
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+});
+
+const PROMO = "Prvý rok 3 mesiace zadarmo (platíte 9 z 12)";
+
+// Akcia 9/12 skončila 31. 12. 2026, preto testy bežia s pevným dátumom.
+function setNow(iso: string) {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(iso));
+}
 
 const GUARANTEE = "100 % vrátenie peňazí do 30 dní – bez otázok";
 
@@ -44,6 +55,8 @@ describe("VOP: verejná stránka nikdy neukáže sumu, kým nie je PRICING_PUBLI
 });
 
 describe("VOP: zapnuté V2 aj PRICING_PUBLIC_ENABLED (NÁVRH, cenník v3)", () => {
+  beforeEach(() => setNow("2026-12-01T12:00:00Z"));
+
   const render = () => {
     vi.stubEnv("PRICING_V2_ENABLED", "true");
     vi.stubEnv("PRICING_PUBLIC_ENABLED", "true");
@@ -59,7 +72,14 @@ describe("VOP: zapnuté V2 aj PRICING_PUBLIC_ENABLED (NÁVRH, cenník v3)", () =
     expect(t).toContain("Sieť — 11 a viac maklérov (od 116 € mesačne bez DPH pri ročnej platbe; od 142,68 € s DPH 23 %)");
     expect(t).toContain("50 kreditov mesačne navyše: 26 € mesačne bez DPH (31,98 € s DPH 23 %)");
     expect(t).toContain("0,75 € za kredit bez DPH (0,92 € s DPH 23 %)");
-    expect(t).toContain("Prvý rok 3 mesiace zadarmo (platíte 9 z 12)");
+    expect(t).toContain(PROMO);
+  });
+
+  it("po skončení akcie 9/12 ju VOP neuvádzajú", () => {
+    setNow("2027-01-01T12:00:00Z");
+    const t = render();
+    expect(t).toContain("Start — 1 maklér");
+    expect(t).not.toContain(PROMO);
   });
 
   it("nenesie žiadne zvyšky starých cien ani Owner Cockpit ani meno referenčného klienta", () => {
