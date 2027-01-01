@@ -162,6 +162,25 @@ email, telefón, maklér. Dopyt (lokalita, typ, rozpočet, izby) z Realvie dnes
 **neprichádza žiadnou cestou**. Či ho Realvia CRM vôbec eviduje a vie exportovať,
 je otvorená neznáma (nižšie).
 
+## ZHLUK 9 — VLASTNÝ BLOG (len deterministická SEO kontrola)
+**Featury:** kontrola polí, odkazov, zdrojov, sitemap a JSON-LD existujúcich
+článkov (`apps/marketing/lib/blog-seo-check.ts`). Zapísané 2027-01-01 na GO
+foundera pre tento jeden rez.
+**Zdroj:** katalóg `apps/marketing/lib/blog.ts` v tomto repozitári. Čítajú sa
+polia `slug`, `title`, `description`, `keyword`, `author`, `date`, `published`,
+`body`. Pole `keyword` je ručne zvolený štítok článku, nie meraný objem hľadania.
+**Citácie NBS a ECB:** kontrola iba zisťuje, či článok, ktorý inštitúciu spomína,
+ju uvádza aj v sekcii zdrojov. Odkazy sa nesťahujú a čísla sa nepreberajú.
+**Legálnosť:** vlastný redakčný obsah, ktorý je už v repozitári. Pri poli
+`author` sa overuje len vyplnenie a zhoda s JSON-LD; meno sa neukladá ani
+nevypisuje. Nič sa nezbiera, neukladá ani neodosiela. Právny základ pre iné
+použitie tento zápis neurčuje.
+**Ako získať:** čítanie modulu v teste alebo príkazom `npm run seo:check`
+v `apps/marketing`. Bez siete, bez modelu, bez zápisu a bez publikovania.
+**Mimo rozsahu (ostáva BLOCKED):** odoslanie článkov do modelu, generovanie
+nových článkov, automatický zber z NBS a ECB, objemy kľúčových slov, výsledky
+vyhľadávania, Google Search Console, cudzie weby a CMS.
+
 ---
 
 ## PORADIE OŽIVOVANIA (podľa pomeru hodnota/úsilie)

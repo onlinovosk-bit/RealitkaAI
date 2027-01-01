@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { checkExistingBlog } from "../../../../apps/marketing/lib/blog-seo-check";
 
 const ROOT = join(__dirname, "../../../..");
 const SLUG = "ceny-nehnutelnosti-2026-sadzby-nove-ltv";
@@ -47,5 +48,12 @@ describe("marketing public blog", () => {
 
     expect(crmIndex).toContain('redirect("/landing")');
     expect(crmArticle).toContain('redirect("/landing")');
+  });
+
+  // CI nespúšťa testy v apps/marketing, preto deterministická SEO kontrola beží aj tu.
+  it("passes the deterministic SEO check", () => {
+    const report = checkExistingBlog();
+    expect(report.checked).toBeGreaterThan(0);
+    expect(report.findings.filter((finding) => finding.severity === "error")).toEqual([]);
   });
 });
