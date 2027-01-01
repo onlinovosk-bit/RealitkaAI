@@ -121,12 +121,13 @@ describe('checkBlogSeo', () => {
     expect(rules(report)).toContain(`error:${rule}`)
   })
 
-  it('accepts wrapped links, anchors and mailto', () => {
-    expect(withBody('[Ukážka](/demo)', '[Naša\nukážka](/demo) [hore](#top) [mail](mailto:test@example.com)').findings).toEqual([])
+  it('accepts wrapped links and mailto, and warns on anchors', () => {
+    expect(withBody('[Ukážka](/demo)', '[Naša\nukážka](/demo) [mail](mailto:test@example.com)').findings).toEqual([])
+    expect(rules(withBody('(/demo)', '(/demo) [hore](#top)'))).toEqual(['warning:link-anchor'])
   })
 
   it('treats zero-width text as missing', () => {
-    expect(rules(run([fixture({ author: '\u200B' })]))).toContain('error:field-missing')
+    expect(rules(run([fixture({ author: '\u200B\u00AD' })]))).toContain('error:field-missing')
   })
 
   it('fails when the body has no H2', () => {
@@ -227,6 +228,7 @@ describe('checkExistingBlog', () => {
   it('reports no errors for the current catalog', () => {
     const report = checkExistingBlog()
     expect(report.checked).toBe(listAllArticles().length)
+    expect(report.status).toBe('PASS')
     expect(report.findings.filter((f) => f.severity === 'error')).toEqual([])
   })
 })

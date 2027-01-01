@@ -70,7 +70,7 @@ function text(value: unknown): string {
 }
 
 function isBlank(value: unknown): boolean {
-  return !text(value).replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').trim()
+  return !text(value).replace(/[\u00AD\u180E\u200B-\u200F\u2060-\u2064\u2800\uFEFF]/g, '').trim()
 }
 
 function normalize(value: string): string {
@@ -170,7 +170,11 @@ function checkLinks(article: BlogArticle, body: string, knownPaths: ReadonlySet<
   }
 
   for (const href of extractLinks(body)) {
-    if (/^(#[^\s]*|mailto:[^\s]+)$/i.test(href)) continue
+    if (/^mailto:[^\s]+$/i.test(href)) continue
+    if (href.startsWith('#')) {
+      add('warning', 'link-anchor', `Kotva ${href} nemusí mať cieľ, nadpisy článku nemajú id.`)
+      continue
+    }
     if (href.startsWith('/') && !href.startsWith('//') && !href.includes('\\')) {
       checkSitePath(href.split(/[?#]/)[0], href)
       continue
