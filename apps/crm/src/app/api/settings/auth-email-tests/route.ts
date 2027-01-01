@@ -205,6 +205,31 @@ export async function POST(request: Request) {
       }
 
       const admin = createAdminClient();
+
+      // Same gate as POST /api/invite. This route upserts with
+      // `id = auth.users.id` + `onConflict: "id"`. A prior Settings invite for
+      // the same email already wrote that PK, so a second invite UPDATES the
+      // row in place — unique(email) never fires — and can move agency_id into
+      // the caller's tenant. Confirmed auth users still fail inviteUserByEmail,
+      // but unconfirmed pending invites are stealable without this check.
+      const { data: existingProfile, error: existingProfileError } = await admin
+        .from("profiles")
+        .select("agency_id")
+        .eq("email", testEmail)
+        .maybeSingle();
+      if (existingProfileError) {
+        return NextResponse.json(
+          { ok: false, error: existingProfileError.message },
+          { status: 500 },
+        );
+      }
+      if (existingProfile && existingProfile.agency_id !== profile.agency_id) {
+        return NextResponse.json(
+          { ok: false, error: "Tento email už patrí inej agentúre." },
+          { status: 409 },
+        );
+      }
+
       const { data, error: inviteError } = await admin.auth.admin.inviteUserByEmail(testEmail, {
         data: { full_name: fullName, role: "agent", agency_id: profile.agency_id },
         redirectTo: `${APP_URL}/dashboard`,

@@ -294,6 +294,48 @@ describe("/api/settings/auth-email-tests", () => {
     expect(mocks.inviteUserByEmail).not.toHaveBeenCalled();
   });
 
+  it("refuses invite when email already belongs to another agency (no PK re-home)", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: OWNER } });
+    mocks.resolveProfileForAuthUser.mockResolvedValue({
+      profile: { id: "profile-1", role: "owner", ui_role: "owner_vision", agency_id: AGENCY_A },
+      profileMissingAgency: false,
+    });
+    mockAdminProfilesLookup({
+      id: "pending-other",
+      agency_id: AGENCY_B,
+      email: "pending@example.com",
+    });
+
+    const response = await POST(request("invite", "pending@example.com", { fullName: "Cudzí" }));
+
+    expect(response.status).toBe(409);
+    expect(mocks.inviteUserByEmail).not.toHaveBeenCalled();
+    expect(mocks.profilesUpsert).not.toHaveBeenCalled();
+    await expect(response.json()).resolves.toMatchObject({
+      ok: false,
+      error: "Tento email už patrí inej agentúre.",
+    });
+  });
+
+  it("allows same-agency re-invite for an existing pending profile", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: OWNER } });
+    mocks.resolveProfileForAuthUser.mockResolvedValue({
+      profile: { id: "profile-1", role: "owner", ui_role: "owner_vision", agency_id: AGENCY_A },
+      profileMissingAgency: false,
+    });
+    mockAdminProfilesLookup({
+      id: "invitee-1",
+      agency_id: AGENCY_A,
+      email: "newbie@example.com",
+    });
+
+    const response = await POST(request("invite", "newbie@example.com", { fullName: "Nový" }));
+
+    expect(response.status).toBe(200);
+    expect(mocks.inviteUserByEmail).toHaveBeenCalled();
+    expect(mocks.profilesUpsert).toHaveBeenCalled();
+  });
+
   it("stamps agency_id on invitee profile upsert", async () => {
     mocks.getUser.mockResolvedValue({ data: { user: OWNER } });
     mocks.resolveProfileForAuthUser.mockResolvedValue({

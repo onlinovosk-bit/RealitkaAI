@@ -31,4 +31,17 @@ describe("auth-email-tests tenant scope (verification)", () => {
     expect(routeSrc).toContain("auth_user_id: data.user.id");
     expect(routeSrc).toContain("Chýba agentúra v profile pozývajúceho.");
   });
+
+  it("refuses invite when email already belongs to another agency (no PK re-home)", () => {
+    expect(routeSrc).toContain('select("agency_id")');
+    expect(routeSrc).toMatch(/existingProfile\.agency_id !== profile\.agency_id/);
+    expect(routeSrc).toContain("Tento email už patrí inej agentúre.");
+    const inviteBlock = routeSrc.slice(routeSrc.indexOf('action === "invite"'));
+    const precheckAt = inviteBlock.indexOf("Tento email už patrí inej agentúre.");
+    // Match the call site, not the explanatory comment that also names the API.
+    const inviteCallAt = inviteBlock.search(/\.inviteUserByEmail\s*\(/);
+    expect(precheckAt).toBeGreaterThan(-1);
+    expect(inviteCallAt).toBeGreaterThan(-1);
+    expect(precheckAt).toBeLessThan(inviteCallAt);
+  });
 });
