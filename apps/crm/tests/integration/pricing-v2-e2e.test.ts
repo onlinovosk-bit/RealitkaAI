@@ -526,6 +526,13 @@ describe("(d) zlyhaná platba / stav != active -> žiadny grant", () => {
       if (["unpaid", "canceled", "incomplete_expired"].includes(status)) {
         // Zrušené / unpaid / incomplete_expired: rovnaký downgrade ako pri `deleted` (stav "canceled", tier free).
         expect(agency()).toMatchObject({ subscription_status: "canceled", account_tier: "free", pack_credits: 0 });
+      } else if (status === "paused") {
+        // Pause de-provisions but keeps `paused` so leftover id still blocks Checkout.
+        expect(agency()).toMatchObject({
+          subscription_status: "paused",
+          account_tier: "free",
+          pack_credits: 0,
+        });
       } else {
         expect(agency().subscription_status).toBe(status);
       }

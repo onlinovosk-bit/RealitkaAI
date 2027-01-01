@@ -276,6 +276,9 @@ const ENDED_SUBSCRIPTION_STATES = new Set([
   "unpaid",
   "incomplete_expired",
   "past_due",
+  // Stripe pause (trial without PM, or pause API): invoices stop — leftover
+  // paid plan/tier must not open paysOutsideStripe full access.
+  "paused",
 ]);
 
 export function agencyPaysOutsideStripe(row: AgencyBillingRow): boolean {

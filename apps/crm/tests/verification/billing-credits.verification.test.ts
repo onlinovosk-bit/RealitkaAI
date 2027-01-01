@@ -153,6 +153,26 @@ describe("billing credits panel verification", () => {
     expect(checkoutRoute).toMatch(/status:\s*409|409,/);
   });
 
+  it("Stripe paused de-provisions leftover paid access (no paysOutsideStripe)", () => {
+    const saasOps = fs.readFileSync(path.join(CRM_ROOT, "src/lib/saas-ops.ts"), "utf8");
+    const lifecycle = fs.readFileSync(
+      path.join(CRM_ROOT, "src/lib/billing-lifecycle.ts"),
+      "utf8",
+    );
+    const v2 = fs.readFileSync(path.join(CRM_ROOT, "src/lib/credits-billing-v2.ts"), "utf8");
+    const billingStore = fs.readFileSync(
+      path.join(CRM_ROOT, "src/lib/billing-store.ts"),
+      "utf8",
+    );
+    // Access gate: leftover plan/tier + paused must not open invoice-client full access.
+    expect(saasOps).toMatch(/ENDED_SUBSCRIPTION_STATES[\s\S]*"paused"/);
+    // Agency lifecycle + v2 + profile sync must clear paid entitlements on pause.
+    expect(lifecycle).toMatch(/REVOKING_STATUSES[\s\S]*"paused"/);
+    expect(v2).toContain('status === "paused"');
+    expect(v2).toContain('subscriptionStatus: "paused"');
+    expect(billingStore).toMatch(/PROFILE_CLEAR_STATUSES[\s\S]*"paused"/);
+  });
+
   it("credits expire surfaces DB errors and refuses wipe of current grant", () => {
     const grantEngine = fs.readFileSync(
       path.join(CRM_ROOT, "src/lib/credits/grant-engine.ts"),

@@ -969,6 +969,25 @@ describe("subscription lifecycle for v3 prices (kritériá 4, 5)", () => {
     }
   });
 
+  it("updated: paused revokes paid tier/pack but keeps status paused (no second Checkout)", async () => {
+    db.agencies = [V2_AGENCY()];
+    db.agencyUpdates = [];
+    db.profileUpdates = [];
+    expect(monthlyGrantAmountForAgency(db.agencies[0] as never)).toBe(220);
+    liveSub("paused", [SEAT, 10]);
+    await applyPricingV2SubscriptionEvent(
+      subEvent("customer.subscription.updated", { status: "paused", ...items([SEAT, 10]) }),
+    );
+    expect(db.agencies[0]).toMatchObject({
+      subscription_status: "paused",
+      account_tier: "free",
+      pack_credits: 0,
+      stripe_subscription_id: "sub_1",
+    });
+    expect(monthlyGrantAmountForAgency(db.agencies[0] as never)).toBe(0);
+    expect(hasLivePricingV2Subscription(db.agencies[0])).toBe(true);
+  });
+
   it("recovery: active again restores the grant", async () => {
     db.agencies = [V2_AGENCY({ subscription_status: "past_due" })];
     liveSub("active", [SEAT, 10], [PACK100]);

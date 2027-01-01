@@ -493,7 +493,7 @@ export async function fulfillPricingV2PlanCheckout(
 
   const live = await loadLiveSubscriptionStatus(subscriptionId, deps.stripe);
   if (!live.ok) return false; // Stripe udalosť zopakuje
-  if (REVOKED_SUBSCRIPTION_STATUSES.has(live.status)) {
+  if (REVOKED_SUBSCRIPTION_STATUSES.has(live.status) || live.status === "paused") {
     console.warn("[pricing-v2] plan checkout ignored: subscription is no longer live", {
       sessionId: session.id,
       status: live.status,
@@ -683,10 +683,20 @@ async function revokePricingV2Agency(
   supabase: NonNullable<ReturnType<typeof createServiceRoleClient>>,
   agencyId: string,
   now: string,
+  opts?: { subscriptionStatus?: string },
 ): Promise<boolean> {
+  // Default `canceled` for unpaid/deleted/incomplete_expired. `paused` must stay
+  // `paused` so leftover `stripe_subscription_id` still blocks a second Checkout
+  // (resume, don't re-subscribe) via hasLiveSubscription's id≠canceled rule.
+  const subscriptionStatus = opts?.subscriptionStatus ?? "canceled";
   const { error } = await supabase
     .from("agencies")
-    .update({ subscription_status: "canceled", account_tier: "free", pack_credits: 0, billing_updated_at: now })
+    .update({
+      subscription_status: subscriptionStatus,
+      account_tier: "free",
+      pack_credits: 0,
+      billing_updated_at: now,
+    })
     .eq("id", agencyId);
   if (error) {
     console.warn("[pricing-v2] cancel update failed:", error.message);
@@ -754,6 +764,14 @@ export async function applyPricingV2SubscriptionEvent(
   if (!status) {
     console.warn("[pricing-v2] subscription.updated without live status", { subscriptionId: eventSubscription.id });
     return false;
+  }
+
+  // Pause: de-provision paid tier/pack but keep status `paused` (not rewrite to
+  // canceled) so a second plan Checkout stays blocked until resume/cancel.
+  if (status === "paused") {
+    return revokePricingV2Agency(supabase, agency.id as string, now, {
+      subscriptionStatus: "paused",
+    });
   }
 
   // Zrušené / unpaid / incomplete_expired: rovnaký downgrade ako pri `deleted`.

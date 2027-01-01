@@ -85,7 +85,7 @@ const PROFILE_ENTITLING_STATUSES = new Set(["active", "trialing", "past_due"]);
  * `incomplete` is intentionally excluded: pre-pay create must not grant, but must
  * also not wipe a profile that still has another live paid subscription.
  */
-const PROFILE_CLEAR_STATUSES = new Set(["canceled", "unpaid", "incomplete_expired"]);
+const PROFILE_CLEAR_STATUSES = new Set(["canceled", "unpaid", "incomplete_expired", "paused"]);
 
 async function syncAccountTier(
   stripeCustomerIdOrAuthUserId: string,
