@@ -84,6 +84,54 @@ describe("provisionAfterEmailConfirmed", () => {
   const admin = (data: unknown, error: { message: string } | null = null) =>
     ({ rpc: vi.fn().mockResolvedValue({ data, error }) }) as never;
 
+  const withMailboxes = (rpcData: unknown, insertError: { code: string; message: string } | null = null) => {
+    const rows: Array<{ agency_id: string; email: string; profile_id: null }> = [];
+    const insert = vi.fn(async (row: { agency_id: string; email: string }) => {
+      if (!insertError) rows.push({ ...row, profile_id: null });
+      return { error: insertError };
+    });
+    const client = {
+      rpc: vi.fn().mockResolvedValue({ data: rpcData, error: null }),
+      from: () => ({ select: () => ({ eq: async () => ({ data: rows, error: null }) }), insert }),
+    } as never;
+    return { client, rows, insert };
+  };
+
+  it("nová kancelária dostane schránku na príjem dopytov hneď pri založení", async () => {
+    const db = withMailboxes({ ok: true, created: true, agency_id: "ag1" });
+    const user = { ...confirmedUser, user_metadata: { ...confirmedUser.user_metadata, agency_name: "Nová Reality" } };
+    expect(await provisionAfterEmailConfirmed(user, { env: ON, admin: db.client })).toEqual({
+      ok: true,
+      created: true,
+      agencyId: "ag1",
+    });
+    expect(db.rows).toHaveLength(1);
+    expect(db.rows[0]).toMatchObject({ agency_id: "ag1", active: true });
+    expect(db.rows[0].email).toMatch(/^nova-reality-[0-9a-f]{6}@revolis\.ai$/);
+  });
+  it("opakovaný callback schránku nezduplikuje, chýbajúcu doplní", async () => {
+    const db = withMailboxes({ ok: true, created: false, agency_id: "ag1" });
+    await provisionAfterEmailConfirmed(confirmedUser, { env: ON, admin: db.client });
+    await provisionAfterEmailConfirmed(confirmedUser, { env: ON, admin: db.client });
+    expect(db.rows).toHaveLength(1);
+  });
+  it("zlyhanie schránky nezhodí registráciu, ale zapíše sa do logu", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const db = withMailboxes({ ok: true, created: true, agency_id: "ag1" }, { code: "XX000", message: "boom" });
+    expect(await provisionAfterEmailConfirmed(confirmedUser, { env: ON, admin: db.client })).toEqual({
+      ok: true,
+      created: true,
+      agencyId: "ag1",
+    });
+    expect(log.mock.calls.flat().join(" ")).toContain("mailbox_insert_failed");
+    log.mockRestore();
+  });
+  it("odmietnutý bootstrap (pozvánka) schránku nezakladá", async () => {
+    const db = withMailboxes({ ok: false, error: "invite_exists" });
+    await provisionAfterEmailConfirmed(confirmedUser, { env: ON, admin: db.client });
+    expect(db.insert).not.toHaveBeenCalled();
+  });
+
   it("vlajka vypnutá → nič nezavolá", async () => {
     const a = admin({ ok: true });
     const r = await provisionAfterEmailConfirmed(confirmedUser, { env: {}, admin: a });

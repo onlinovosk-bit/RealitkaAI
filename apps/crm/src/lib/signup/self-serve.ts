@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServiceRoleClient } from "@/lib/supabase/admin";
+import { ensureAgencyMailbox } from "@/lib/inbound/ensure-agency-mailbox";
 
 /**
  * Samoobslužné založenie agentúry (SIGNUP-ARCH). Celé je za vlajkou `SELF_SERVE_SIGNUP_ENABLED`
@@ -147,6 +148,12 @@ export async function provisionAfterEmailConfirmed(
   }
   const row = data as { ok?: boolean; created?: boolean; agency_id?: string; error?: string } | null;
   if (!row?.ok || !row.agency_id) return { ok: false, error: row?.error ?? "unavailable" };
+
+  // Zlyhanie schránky nezhodí registráciu (kancelária už existuje); doplní ju pripojenie Gmailu.
+  const mailbox = await ensureAgencyMailbox(admin, { agencyId: row.agency_id, agencyName: str(meta.agency_name) });
+  if (!mailbox.ok) {
+    console.error(`[self-serve] inbound mailbox missing agency=${row.agency_id} error=${mailbox.error}`);
+  }
   return { ok: true, created: row.created === true, agencyId: row.agency_id };
 }
 

@@ -1,3 +1,15 @@
+## Session 2027-01-02 (schránka na príjem dopytov pri registrácii)
+### Dokončené
+- `apps/crm/src/lib/inbound/ensure-agency-mailbox.ts`: idempotentné založenie adresy kancelárie; volá ho registrácia a pripojenie Gmailu.
+### Rozpracované / Pending
+- Vetva `claude/self-serve-inbound-mailbox`, bez PR, merge a nasadenia.
+- `terms-w2d.test.tsx` padá aj na `main`, lebo akcia skončila 31. 12. 2026; zhodí CI každého PR.
+- Overiť doručenie na novú `@revolis.ai` adresu a zobraziť ju zákazníkovi.
+### Kľúčové súbory zmenené
+- `apps/crm/src/lib/signup/self-serve.ts`, `apps/crm/src/app/api/integrations/gmail-inbound/callback/route.ts`, testy, `memory/`
+### Ďalší krok
+Opraviť `terms-w2d` a otvoriť draft PR.
+
 ## Session 2026-12-29 (analýza Presidio / mená a adresy)
 ### Dokončené
 - `docs/reports/2026-12-29-pii-names-addresses-analysis.md`: porovnanie plánu s kódom, zostatok vo voľnom texte, možnosti A/B/C, odporúčanie A + B do backlogu.

@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
   wipeConnection: vi.fn(),
   rateLimit: vi.fn(),
   incrementUsageMetric: vi.fn(),
+  ensureAgencyMailbox: vi.fn(),
+  agencyNameFor: vi.fn(),
 }));
 
 vi.mock("@/lib/auth", () => ({ getCurrentProfile: mocks.getCurrentProfile }));
@@ -18,6 +20,15 @@ vi.mock("@/lib/inbound/gmail-connect-store", () => ({
   saveConnection: mocks.saveConnection,
   readCiphertext: mocks.readCiphertext,
   wipeConnection: mocks.wipeConnection,
+}));
+
+vi.mock("@/lib/inbound/ensure-agency-mailbox", () => ({ ensureAgencyMailbox: mocks.ensureAgencyMailbox }));
+vi.mock("@/lib/supabase/admin", () => ({
+  createServiceRoleClient: () => ({
+    from: () => ({
+      select: () => ({ eq: (_c: string, id: string) => ({ maybeSingle: async () => ({ data: mocks.agencyNameFor(id) }) }) }),
+    }),
+  }),
 }));
 
 import { GET as connect } from "../connect/route";
@@ -57,6 +68,8 @@ beforeEach(() => {
   mocks.getCurrentProfile.mockResolvedValue(owner);
   mocks.saveConnection.mockResolvedValue({ ok: true });
   mocks.wipeConnection.mockResolvedValue(true);
+  mocks.ensureAgencyMailbox.mockResolvedValue({ ok: true, created: false, email: "a-111111@revolis.ai" });
+  mocks.agencyNameFor.mockReturnValue({ name: "Nová Reality" });
   mocks.rateLimit.mockResolvedValue({ allowed: true, remaining: 9 });
   vi.stubEnv("GOOGLE_GMAIL_INBOUND_CLIENT_ID", "cid");
   vi.stubEnv("GOOGLE_GMAIL_INBOUND_CLIENT_SECRET", "csecret");
@@ -129,6 +142,20 @@ describe("GET /callback", () => {
     stubFetch();
     mocks.saveConnection.mockResolvedValue({ ok: false, error: "db_write_failed" });
     expect(loc(await cb(goodState()))).toContain("reason=db_write_failed");
+  });
+
+  it("pred pripojením zabezpečí adresu kancelárie z profilu; bez nej neohlási úspech ani neuloží token", async () => {
+    stubFetch();
+    expect(loc(await cb(goodState()))).toContain("gmail=connected");
+    expect(mocks.agencyNameFor).toHaveBeenCalledWith(AGENCY);
+    expect(mocks.ensureAgencyMailbox).toHaveBeenCalledWith(expect.anything(), { agencyId: AGENCY, agencyName: "Nová Reality" });
+
+    mocks.saveConnection.mockClear();
+    const calls = stubFetch();
+    mocks.ensureAgencyMailbox.mockResolvedValue({ ok: false, error: "mailbox_insert_failed" });
+    expect(loc(await cb(goodState()))).toContain("reason=mailbox_insert_failed");
+    expect(calls).toEqual([]);
+    expect(mocks.saveConnection).not.toHaveBeenCalled();
   });
 
   it("agent bez práv a neprihlásený nepripojia nič", async () => {

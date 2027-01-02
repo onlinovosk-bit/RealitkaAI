@@ -11,6 +11,8 @@ import {
   verifyConnectState,
 } from "@/lib/inbound/gmail-connect";
 import { saveConnection } from "@/lib/inbound/gmail-connect-store";
+import { ensureAgencyMailbox } from "@/lib/inbound/ensure-agency-mailbox";
+import { createServiceRoleClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,6 +45,17 @@ export async function GET(req: Request) {
   if (!code) return back("error&reason=missing_code");
 
   try {
+    // Bez adresy kancelárie by pripojený Gmail nedoručil ani jeden dopyt (`mailbox_not_found`),
+    // preto „pripojené" ohlásime, až keď existuje. Agentúra sa berie z prihláseného profilu.
+    const admin = createServiceRoleClient();
+    if (!admin) return back("error&reason=db_unavailable");
+    const { data: agency } = await admin.from("agencies").select("name").eq("id", profile.agency_id).maybeSingle();
+    const mailbox = await ensureAgencyMailbox(admin, {
+      agencyId: profile.agency_id,
+      agencyName: typeof agency?.name === "string" ? agency.name : "",
+    });
+    if (!mailbox.ok) return back(`error&reason=${mailbox.error}`);
+
     const conn = await exchangeCodeForConnection(cfg, code, fetch);
     const saved = await saveConnection({
       agencyId: profile.agency_id,

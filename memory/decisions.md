@@ -1,3 +1,12 @@
+## 2027-01-02 — BUILD: nová kancelária dostane schránku na príjem dopytov pri registrácii
+**GO:** Founder 2. 1. 2027 „priprav opravu, aby každá nová kancelária dostala schránku na príjem dopytov hneď pri registrácii". Merge a nasadenie v GO nie sú.
+**Čo:** `bootstrap_self_serve_agency` nezakladá `inbound_mailboxes`, takže samoobslužnej kancelárii končil Gmail pull `mailbox_not_found`. Nové `ensureAgencyMailbox()` beží po založení kancelárie a pri pripojení Gmailu (doplní chýbajúcu). Bez migrácie, flagov a zápisu do PROD.
+**Správanie pri chybe:** registrácia prejde a chyba ide do logu; pripojenie Gmailu bez adresy neohlási úspech.
+**Dôkaz:** nové testy najprv padli, potom prešli; celý CRM vitest má rovnakých 8 zlyhaní + 1 súbor ako `143ae2b` (7 RLS/Supabase, 1 `terms-w2d` po konci akcie 31. 12. 2026); typecheck 50 (strop 54), eslint zmenených súborov 0, build OK. PROD read-only: 0 samoobslužných registrácií, UNIQUE(email), service_role má INSERT.
+**Neoverené:** doručenie na novú adresu cez Cloudflare (Worker nie je v repe); živá registrácia od začiatku do konca; pripojenie Gmailu v PROD.
+**Otvorené:** adresu zákazník v aplikácii nevidí; potrebuje ju, ak nemá Gmail.
+**Rollback:** revert commitu; založené riadky môžu ostať.
+
 ## 2026-12-29 — Maskovanie mien a adries pred LLM (Presidio): BACKLOG (A teraz, B do backlogu, C neskôr)
 **GO:** founder „GO analýza“ a následne „Schváliť odporúčanie“. Prime Directive: nepriamy prínos (GDPR dôvera pri predaji); Stripe krok C ostáva priorita #1. Konštitúcia: BACKLOG, bez skórovania (číslo sa nevymýšľa).
 **Čo:** iba analýza, žiadny kód: `docs/reports/2026-12-29-pii-names-addresses-analysis.md` (commit `7b92a3d`, draft PR #932).
